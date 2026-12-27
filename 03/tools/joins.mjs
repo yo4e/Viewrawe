@@ -42,3 +42,5 @@ check(laptop.getObjectByName('keytop').geometry,2*78);
 check(laptop.getObjectByName('well').geometry,2-2*78);
 import {shell} from '../objects/computer.js';
 check(shell(),2);
+import {glass} from '../objects/lamp.js';
+check(glass(),2);

@@ -140,3 +140,33 @@ export function satinTile(){
     v[2]=.51+n(x/16,y/16)*.58+.45*n(x/8,y/8)+.139*layer+.12*grit-d;
   });
 }
+
+// Directionless patina with locally burnished scratches. Scratches here
+// affect polish as well as the normal, so they appear in raking light.
+export function patinaTile(){
+  const w=512,rand=rnd(86211),n=noise(rand,256);
+  const lines=new Float32Array(w*w);
+  for(let j=0;j<872;j++){
+    const x=rand()*w,y=rand()*w;
+    const a=rand()*6.283,d=rand()*.009-.004;
+    const len=6+Math.floor(107*rand()**3);
+    const amount=.01+.33*rand()**3;
+    for(let i=0;i<len;i++){
+      const k=i-len*.5,ax=x+Math.sin(a+d*k)*k,ay=y+Math.cos(a+d*k)*k;
+      const X=Math.floor(ax),Y=Math.floor(ay);
+      const h=amount*Math.sin(i*Math.PI/len)*(.4+rand()*.75);
+      for(let x0=X;x0<=X+1;x0++)for(let y0=Y;y0<=Y+1;y0++)
+        lines[(x0&511)+512*(y0&511)]+=h*(1-Math.abs(ax-x0))*(1-Math.abs(ay-y0));
+    }
+  }
+  return field(w,(x,y,v)=>{
+    const grit=rand()+rand()-1;
+    const f=n(x/16,y/16),e=n(x/8,y/8),d=n(x/2,y/2);
+    const g=n(x/64,y/64)+n(x/32,y/32)*.71;
+    const scratch=lines[x+512*y];
+    const tarnish=.54*g+.43*f+.37*e+.36*d+.227*grit;
+    v[0]=.5+.14*grit+.27*d+.27*e+.24*f+scratch*1.61;
+    v[1]=grit*.093+d*.109+e*.12-.46*scratch;
+    v[2]=.47+tarnish-.86*scratch;
+  },1.48);
+}

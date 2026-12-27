@@ -1,10 +1,82 @@
+// Parallax corrected radiance probes. Capture once per region, in the same
+// WebGL scene, while every off-axis caster is still available. A close object
+// must not appear from the inside in its own reflected environment.
 import * as T from '../vendor/three.module.js';
-export {bakeProbe} from '../02/probe.js';
-export async function readProbe(name){
-  const t=await new T.TextureLoader().loadAsync('02/light/'+name+'.webp');
-  t.mapping=T.CubeUVReflectionMapping;
-  t.flipY=t.generateMipmaps=false;
-  t.minFilter=t.magFilter=T.LinearFilter;
-  t.colorSpace=T.SRGBColorSpace;
-  return t;
+export const points={
+  room:{p:[-.12,1.31,-.83]},
+  writing:{p:[.004,.853,-1.15]},
+  ceramic:{p:[.15,.835,-1.39],omit:'cup'},
+  jade:{p:[-.83,1.103,-1.417],omit:'shade'},
+  lamp:{p:[-.769,.918,-1.313]},
+  keyboard:{p:[-.436,.805,-1.323]},
+  flora:{p:[-.83,.827,-1.114],omit:'spectacles'}
+};
+export function attachProbe(m,probes){
+  const u=m.userData;
+  const tag=u.probe||(u.nib||u.journal||u.desk?'writing':null);
+  if(!tag)return;
+  if(probes){
+    m.envMap=probes[tag];
+    m.envMapIntensity=u.nib?7.35:u.desk?4.3:5.1;
+  }
+  const configure=m.onBeforeCompile,cache=m.customProgramCacheKey();
+  m.customProgramCacheKey=()=>cache+tag;
+  m.onBeforeCompile=s=>{
+    configure(s);
+    // All cloned, flattened batches use physical world positions.
+    s.uniforms.sampleCentre={value:new T.Vector3(...points[tag].p)};
+    s.fragmentShader='uniform vec3 sampleCentre;\n'+s.fragmentShader.replace(
+      /reflectVec=normalize\(reflectedPoint-vec3\([^)]*\)\);/,
+      'reflectVec=normalize(reflectedPoint-sampleCentre);');
+  };
+}
+export async function readProbes(){
+  const probes={},loader=new T.TextureLoader();
+  await Promise.all(Object.keys(points).map(async name=>{
+    const t=await loader.loadAsync('03/light/'+name+'.webp');
+    t.mapping=T.CubeUVReflectionMapping;
+    t.flipY=t.generateMipmaps=false;
+    t.minFilter=t.magFilter=T.LinearFilter;
+    t.colorSpace=T.SRGBColorSpace;
+    probes[name]=t;
+  }));
+  return probes;
+}
+
+export function bakeProbes(renderer,scene,groups){
+  const filter=new T.PMREMGenerator(renderer),type=T.HalfFloatType;
+  const lut=new Uint8ClampedArray(65536);
+  for(let i=0;i<32768;i++){
+    const t=T.DataUtils.fromHalfFloat(i)/5;
+    lut[i]=255*(t<=.0031308?t*12.92:1.055*t**(1/2.4)-.055);
+  }
+  function encode(pmrem){
+    const {width:w,height:h}=pmrem;
+    const can=document.createElement('canvas');
+    can.width=w;can.height=h;
+    const c=can.getContext('2d'),pixels=c.createImageData(w,h);
+    const raw=new Uint16Array(w*h*4);
+    renderer.readRenderTargetPixels(pmrem,0,0,w,h,raw);
+    for(let i=0;i<raw.length;i++)pixels.data[i]=i%4===3?255:lut[raw[i]];
+    c.putImageData(pixels,0,0);
+    const url=can.toDataURL('image/webp',.99);
+    can.width=1;can.height=1;
+    return url;
+  }
+  const result={};
+  const rt=new T.WebGLCubeRenderTarget(256,{type});
+  const eye=new T.CubeCamera(.0036,22,rt);
+  for(const [key,{p,omit}] of Object.entries(points)){
+    for(const mesh of groups)mesh.visible=!omit||mesh.material.userData.exclude!==omit;
+    eye.position.set(...p);
+    eye.update(renderer,scene);
+    const pmrem=filter.fromCubemap(rt.texture);
+    result[key]=encode(pmrem);
+    if(key==='room'){
+      scene.environment=pmrem.texture;scene.environmentIntensity=1.1;
+    }else pmrem.dispose();
+  }
+  for(const mesh of groups)mesh.visible=true;
+  rt.dispose();filter.dispose();
+  return result;
 }

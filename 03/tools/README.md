@@ -31,3 +31,11 @@ python3 03/tools/fields.py work 03/light
 ## 03 ノートPCの試作
 
 [キーボード](../../docs/plates-03/stages/03-keys.webp) と [側面の端子](../../docs/plates-03/stages/03-ports.webp) は初回の照明確認後、筐体に溝を切り直し、PCの受光面も計算した結果。再計算では上の手順で最後にもう一つ引数 `work/deck.rgba` を付ける。PC専用の再試験は最後の二引数を `work/deck.rgba deck` とする。試作時はほかの領域を10、PCと頂点を24で計算。光沢はランプが見える割合と視線に依存する。スピーカーの細孔は解析的な陰影で、USBの端子部は筐体に穴を開けた形状。
+
+## 04 ガラスと真鍮の試作
+
+[シェード](../../docs/plates-03/stages/04-shade.webp) と [傾きを固定するねじ](../../docs/plates-03/stages/04-screw.webp) は、局所的な反射の計算を導入した時点での実描画。光沢の計算用に、物体を除外して室内の光を全方向から取得する。途中の光データは試作ごとの重複を避けるため、必要に応じソースから再生成する。実験03用の計算器で全受光面を出力した後、Chrome と playwright-core を入れた環境で以下を実行する。
+
+```sh
+node 03/tools/probe.mjs
+```

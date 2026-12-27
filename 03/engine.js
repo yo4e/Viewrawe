@@ -1,5 +1,5 @@
 import {planar} from './mirrors.js';
-import {readProbe,bakeProbe} from './probe.js';
+import {readProbes,bakeProbes,attachProbe} from './probe.js';
 import {cutList} from '../src/visibility.js';
 import {fibres} from '../src/fibre.js';
 import * as T from '../vendor/three.module.js';
@@ -28,8 +28,8 @@ export async function build(renderer,makeScene,progress) {
   const camera=new T.PerspectiveCamera(53,1,.0055,32);
   const state={travel:{value:false},detail:{value:1},gi:{value:1},phase:{value:0}};
   const bake=new URLSearchParams(location.search).has('bake');
-  const [{mat,backdrop},room,desk,lighting,bytes]=await Promise.all([
-    surfaces(),bake?null:readProbe('room'),bake?null:readProbe('desk-probe'),fields(),
+  const [{mat,backdrop},probes,lighting,bytes]=await Promise.all([
+    surfaces(),bake?null:readProbes(),fields(),
     fetch('03/light/vertices.bin').then(r=>{
       if(!r.ok)throw Error('Light data HTTP '+r.status);
       return r.arrayBuffer();
@@ -47,11 +47,7 @@ export async function build(renderer,makeScene,progress) {
   const total=groups.reduce((n,o)=>n+o.geometry.index.count/3,0);
   for(const material of new Set(groups.map(o=>o.material))){
     illuminate(material,state);
-    const u=material.userData;
-    if(!bake&&(u.nib||u.journal||u.desk)){
-      material.envMap=desk;
-      material.envMapIntensity=(u.nib?7.6:4.35);
-    }
+    attachProbe(material,probes);
   }
   scene.add(...groups);
   scene.background=backdrop;
@@ -63,12 +59,10 @@ export async function build(renderer,makeScene,progress) {
   const hdr=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
   const type=hdr?T.HalfFloatType:T.UnsignedByteType;
   if(bake){
-    const result=bakeProbe(renderer,scene,false);
-    const local=bakeProbe(renderer,scene,true);
-    scene.environment=result.texture;scene.environmentIntensity=1.10;
-    window.encodeProbe=()=>[result.encode(),local.encode()];
+    const result=bakeProbes(renderer,scene,groups);
+    window.encodeProbe=()=>result;
   }else{
-    scene.environment=room;scene.environmentIntensity=5.50;
+    scene.environment=probes.room;scene.environmentIntensity=5.50;
   }
   performance.mark('lightingReady');
   const frustum=new T.Frustum(),clip=new T.Matrix4();

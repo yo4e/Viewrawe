@@ -1,0 +1,250 @@
+// Traditional cased glass and spun brass. The shade tilts around the two
+// pivots and the pull falls vertically from its switch in the tilted socket.
+import * as T from '../../vendor/three.module.js';
+import {group,turn,mesh,material,Skin,tau,repeat,mix,smooth} from '../forms.js';
+import {strand,plate,block,cylinder,soften} from '../mill.js';
+const {sin,cos,abs,PI}=Math;
+
+export function brassSet(mat){
+  const brass=material(mat,'brass','metal',0xd6a65e,{metalness:.85,roughness:.32},0x976536);
+  const clean=material(mat,'gilt','metal',0xe4b96c,{metalness:.91,roughness:.259},0xac7137);
+  const aged=material(mat,'bronze','metal',0x9a6435,{metalness:.741,roughness:.419},0x724528);
+  const brown=material(mat,'bronze','metal',0x593821,{metalness:.61,roughness:.451},0x3f2c24);
+  return {brass,aged,clean,brown};
+}
+function spun(parent,mat,rows,n=72,x=0,y=0,z=0,fn){
+  const surface=turn(rows,n,(r,h,a,b=0)=>{
+    const d=fn?fn(r,h,a,b):r;
+    return [d*cos(a),h,d*sin(a),b,r];
+  });
+  return mesh(parent,mat,soften(surface),x,y,z);
+}
+function mould(g,m,y,r,h=2,n=56){
+  const b=Math.min(h*.48,.75);
+  return spun(g,m,[[0,0],[r-b,0],[r-.33*b,.18*b],[r,.84*b],[r,h-b*.84],
+    [r-.33*b,h-.18*b],[r-b,h],[0,h]],n,0,y);
+}
+
+function base(g,mat,metal){
+  const {brass,aged,clean,brown}=metal;
+  const felt=mat('cloth',0x222620,{roughness:.96});
+  spun(g,felt,[[0,0],[70.9,0],[71.72,.21],[72,.73],[72,2.36],[0,2.36]],96);
+  // One continuous profile, including the two turned beads, narrow
+  // patinated recesses, foot, throat and rounded cast spindle.
+  const rows=[
+    [0,2.24],[72,2.24],[73,2.33,.7],[74,2.53,.42],[75.33,2.82],
+    [76.68,3.43],[77.62,4.11],[78,4.91],[78.08,5.44],[78.04,6.12],
+    [77.84,6.49],[77.55,6.73],[77.16,6.81],[76.89,6.97,.47],[76.85,7.37,.85],
+    [76.93,7.58,.59],[77.32,7.72],[77.69,8.13],[77.81,8.76],[77.62,9.45],
+    [77.24,10.02],[76.28,10.89],[74.72,11.76],[72.81,12.57],[72.24,13.2,.4],
+    [72.08,14.49,.74],[72.23,14.88],[72.48,15.23],[72.55,15.71],
+    [72.45,16.12],[72.16,16.41],[71.67,16.62],[70.91,16.69],[70.46,16.94,.58],
+    [70.27,17.48,.29],[69.9,18.19],[69.42,18.79],[68.69,19.16],[67.74,19.39],
+    [66.79,19.4,.33],[66.53,19.25,.88],[66.29,19.13,.81],[66.04,19.35],
+    [65.64,19.51],[63.97,19.71],[61.71,20.11],[59.17,20.8],[57.69,21.31],
+    [55.81,22.22],[53.12,23.44],[52.69,23.56,.22],[52.03,23.55,.86],
+    [51.76,23.72,.36],[51.54,24.08],[51.07,24.45],[50.57,24.74],
+    [48,25.93],[45,27.08],[42,28.02],[39,28.7],[36,29.23],[33,29.79],[31,30.31],
+    [29.68,30.96],[28.63,31.69],[27.64,32.76],[27.04,34.15],[26.58,34.86,.42],
+    [25.96,35,.78],[25.43,35.08,.7],[24.56,35.36],[24.11,35.6],[23.66,36.38],
+    [23.51,37.61],[23.31,38.27,.23],[23,38.45,.54],[0,38.45]
+  ];
+  spun(g,brass,rows,130).name='Spinning';
+  mould(g,clean,38.45,24,2.31);
+  spun(g,aged,[
+    [0,40.76],[23.21,40.76,.5],[23.79,41.17],[24.11,41.82],[24.14,42.36],
+    [23.88,43.09],[23.26,43.81],[21.66,44.55],[18.21,45.81],[17.19,46.45,.48],
+    [16.79,47.81,.61],[16.88,48.67],[17.56,50.84],[18.91,54],[19.49,57.09],
+    [19.78,60.51],[19.37,64.47],[18.43,67.45],[16.51,70.95],[12.46,75.07],
+    [11,77],[10.45,78.5],[10.28,81],[0,81]
+  ],96,0,0,0,(r,y,a)=>r+.49*smooth((y-47)/8)*(1-smooth((y-72)/7))*cos(12*a));
+  mould(g,clean,81,13.81,3.9);
+  const staff=[[0,84.9],[12.71,84.9],[12.7,85.36],[11.22,86.69],[10.56,88.25],
+    [10.29,90.18],[10.58,90.67],[11.44,91.07],[11.52,92.29],
+    [10.84,92.99],[9.68,93.47],[9.17,94.19]];
+  for(let i=0;i<=13;i++)staff.push([9.14,94.88+i*6.2]);
+  staff.push([9.19,176],[9.4,176.46],[11.28,176.93],[11.66,177.51],[11.71,178.39],
+    [11.36,179.15],[10.69,179.31],[10.48,180.15],[11.35,182.59],[13.14,184.95],
+    [13.84,185.61],[13.93,187.41],[0,187.41]);
+  spun(g,brass,staff,96,0,0,0,(r,y,a)=>r-.618*smooth((y-94)/3.2)*(1-smooth((y-172)/3.9))*(.5+.5*cos(16*a))**2);
+  mould(g,clean,187.41,14.29,2.17);
+  spun(g,aged,[
+    [0,189.58],[13.16,189.58],[15.08,190.68],[16.09,191.89],[16.28,193.26],
+    [16.04,194.91],[15.01,196.09],[13.07,197.64],[12.34,198.91],[12,201.28],
+    [12,204.87],[12.61,207.19],[14.72,210.26],[17.59,214.19],[18.78,218.03],
+    [19,222],[18.52,226.1],[17.46,229.91],[14.38,233.33],[10.22,235.82],
+    [7.75,236.96],[7.13,238.19],[0,238.19]
+  ],72);
+  mould(g,brown,238.19,7.74,1.93);
+  mould(g,clean,240.12,8.54,2.87);
+}
+
+
+// Joined interior and exterior including the rolled lip. Top and bottom
+// caps are single poles, not stacks of coplanar end discs.
+export function glass(){
+  const s=new Skin(),n=176;
+  let prev;
+  const profile=[
+    [54.36,0,0,0],[54.34,48,3,0],[54.18,77,6,0],[53.55,90,11,0],
+    [52.4,98,17,0],[50.76,104,23,0],[48.21,109,29,0],[44.65,113,35,0],
+    [40.21,116,41,0],[34.32,118,47,0],[26.83,119,52.6,0],[18.42,120,56.9,0],
+    [7.5,120.56,60.08,0],[-2.7,120.88,62.1,0],[-12,120.83,63.21,0],
+    [-22,120.57,63.64,0],[-30,120.8,64.1,0],[-35,121.28,64.6,0],
+    [-39,121.87,65.1,0],[-42,122.04,65.38,0],[-44.15,122.14,65.5,0],
+    [-45.37,122.31,65.67,.06],[-46.12,122.8,66.1,.61],[-46.73,123.64,66.91,.97],
+    [-47.05,124.91,68.11,1],[-47.12,126.36,69.48,1],[-46.83,127.56,70.61,1],
+    [-46.27,128.49,71.42,1],[-45.37,128.99,71.89,1],[-44.31,129.11,72.04,1],
+    [-43.1,128.97,71.89,1],[-41.26,128.51,71.46,1],[-39.2,127.89,70.92,1],
+    [-36.41,127.22,70.14,1],[-33.57,126.72,69.68,1],[-30,126.56,69.47,1],
+    [-23,126.58,69.19,1],[-14,126.84,68.58,1],[-4,126.92,67.61,1],
+    [6.2,126.66,66.19,1],[14,126.11,64.28,1],[22,125.57,61.65,1],
+    [28.54,124.61,58.78,1],[34.47,123.16,55.51,1],[39.62,121.89,51.94,1],
+    [44.34,120,47.66,1],[48.81,117.87,42.42,1],[52.74,114.66,36.37,1],
+    [55.85,111.11,30.07,1],[58.03,107.29,24.21,1],[59.54,102.99,18.28,1],
+    [60.54,98.14,12.46,1],[61.06,89.58,7.34,1],[61.25,76,4,1],
+    [61.29,47,2.66,1],[61.3,0,0,1]
+  ];
+  for(const [y,A,B,green] of profile){
+    const ring=A===0?Array(n).fill(s.add(0,y,0,green,y)):repeat(n,(i,t)=>{
+      const a=tau*t,u=cos(a),v=sin(a);
+      const r=1/(abs(u)**3.77+abs(v)**3.77)**(1/3.77);
+      const w=smooth(B/31);
+      const ripple=w*(.174*cos(4*a+.028*y)+.082*sin(9*a+.036*y)+.078*cos(15*a-.047*y));
+      const lift=w*(.188*sin(5*a+.033*y)+.075*sin(8*a-.021*y));
+      return s.add((A+ripple)*u*r,y+lift,(B+ripple)*v*r,green,y);
+    });
+    if(prev)s.bridge(prev,ring);prev=ring;
+  }
+  return soften(s.geometry());
+}
+
+function hardware(g,metal){
+  const {brass,clean,aged,brown}=metal;
+  for(const sign of [-1,1]){
+    strand(g,brass,5.57,[[16.7*sign,222,0],[40*sign,222,0],[72*sign,222,0],
+      [95*sign,222.7,0],[110*sign,225,0],[124*sign,231.94,.31],[133*sign,241,.66],
+      [141*sign,255.1,1.12],[144.86*sign,274,2.02],[145*sign,303.15,3],[145*sign,333,3]],72,20);
+    const near=group(g,'Socket neck',sign*17.32,222,0);
+    near.rotation.z=-sign*Math.PI/2;
+    spun(near,aged,[[0,-1.26],[8.24,-1.26],[8.19,1.5],[7.68,1.86],[7.54,3.29],[6.8,4.27],[6.17,5.6],[0,5.6]],36);
+    const socket=group(g,'Tilt screw',sign*145,333,3);
+    socket.rotation.z=-sign*Math.PI/2;
+    socket.rotation.x=sign*.51;
+    spun(socket,brown,[[0,-20],[10.7,-20],[11.7,-19.78],[12.54,-18.94],[12.54,-17.71],[0,-17.71]],48);
+    spun(socket,brass,[[0,-17.71],[12.64,-17.71],[13.19,-17.24],[13.28,-15.72],
+      [12.66,-14.7],[10.02,-13.51],[9.1,-12],[8.95,-10.88],[9.27,-10],[11.1,-8.8],
+      [12.8,-8.35],[13.76,-7.39],[13.97,-6.19],[13.97,.89],[13.82,1.85],
+      [12.57,2.71],[11.9,2.91],[0,2.91]],52);
+    // A knurled collar and recessed screw. The groove is cut into the face
+    // by two halves with polished shoulders and a dark screwdriver slot.
+    spun(socket,clean,[[0,2.91],[10.48,2.91],[10.94,3.42],[10.94,6.71],
+      [10.4,7.37],[9.89,7.59],[7.34,7.63],[0,7.63]],112,0,0,0,(r,h,a)=>
+      r+(h>3&&h<7?.224*cos(56*a):0));
+    mould(socket,brown,7.63,7.02,.56,48);
+    const q=group(socket,'Nut',0,8.19,0,.57);
+    for(const d of [-1,1]){
+      const s=new Skin();
+      const rings=[];
+      for(const [y,r] of [[0,6.54],[1.53,6.54],[1.99,6.25],[2.19,5.77]]){
+        const a=Math.asin(.713/r);
+        const row=repeat(25,i=>{
+          const t=a+(Math.PI-2*a)*i/24;
+          return s.add(d*r*cos(t),y,d*r*sin(t));
+        });
+        rings.push(row);
+      }
+      for(let j=1;j<rings.length;j++)s.bridge(rings[j-1],rings[j]);
+      const last=rings.at(-1),first=rings[0];
+      for(let k=2;k<last.length;k++){
+        s.index.push(last[0],last[k],last[k-1],first[0],first[k-1],first[k]);
+      }
+      mesh(q,aged,soften(s.geometry()));
+    }
+    const shank=group(g,'Collar',145*sign,312,3);
+    mould(shank,aged,0,6.73,5.82,36);
+    mould(shank,clean,5.82,7.44,2.06,36);
+  }
+}
+
+function chain(g,metal){
+  const {aged,clean,brass,brown}=metal;
+  const x=104,y=298,z=20.1;
+  strand(g,brown,3.95,[[104,320,8],[104,312,15],[104,305,19.3],[104,y,z]],12,14);
+  const line=group(g,'Pull chain',x,y,z);
+  mould(line,clean,-3.14,4.77,3.14,28);
+  mould(line,aged,-5.37,3.67,2.23,24);
+  const count=26,spacing=5.12;
+  // Pressed beads with a pierced seat around each link.
+  const bead=turn([[0,-2],[.63,-2],[1.22,-1.68],[1.79,-1.02],
+    [2.01,-.31],[1.96,.5],[1.69,1.16],[1.22,1.66],[.61,1.97],[0,1.97]],18);
+  for(let k=0;k<count;k++){
+    const cy=-8.86-k*spacing;
+    const ball=mesh(line,k%7?clean:brass,bead,0,cy,0);
+    ball.rotation.y=k*1.618;
+    // A short link needs samples in free space between the beads.
+    // An end-only cylinder would interpolate two occluded endpoints.
+    const span=k===0?3.62:1.55;
+    spun(line,aged,[[0,0],[.44,0],[.49,.16],[.49,.29],[.385,.41],
+      [.362,span*.5],[.378,span-.36],[.48,span-.22],[.48,span],[0,span]],10,0,cy+1.81);
+
+  }
+  const lower=-8.86-(count-1)*spacing;
+  spun(line,aged,[[0,0],[1.06,0],[1.09,.31],[.81,.73],[.54,.97],[.47,2.27],[.416,3.39],[.601,3.71],[.64,4.5],[0,4.5]],14,0,lower-6.21);
+  spun(line,brass,[
+    [0,0],[1.38,.12],[2.77,.63],[4.1,1.47],[5.34,2.92],[5.97,4.76],[6.18,6.71],
+    [5.91,8.38],[5.03,10.26],[4.06,11.81],[3.48,13.42],[3.25,15.07],
+    [3.29,16.5],[3.7,17.29],[4.15,18.26],[4.11,19.46],[3.74,20.29],[3.38,20.58],
+    [2.34,20.88],[2.23,21.7],[0,21.7]
+  ],40,0,lower-27.62);
+  mould(line,clean,lower-11.07,3.98,1.11,32);
+}
+
+function flex(g,mat,metal){
+  const rubber=mat('plain',0x1c1816,{roughness:.5});
+  const braid=material(mat,'braid','plain',0x3f2c1f,{roughness:.79});
+  // Follow the rolled desk edge and allow clearance for the hanging cord.
+  const tube=strand(g,braid,2.84,[
+    [-65,8,-32],[-88,5.8,-46],[-108,3.22,-54],[-131,2.86,-54.7],[-157,2.86,-42],
+    [-179,2.91,-20],[-187,2.86,-11],[-192,.9,-4],[-195,-5,0],[-198,-32,4],
+    [-203,-165,11],[-197,-329,5],[-186,-547,-31],[-184,-705,-88],
+    [-189,-750,-121],[-191,-765,-147],[-182,-767,-203],[-154,-767,-312],
+    [-113,-767,-361],[-47,-767,-389],[4,-760,-405],[18,-733,-414],[20,-698,-434]
+  ],258,14);
+  const uv=tube.geometry.attributes.uv,l=tube.geometry.parameters.path.getLength()*1000;
+  for(let i=0;i<uv.count;i++)uv.setX(i,l*uv.getX(i));
+  const outlet=group(g,'Outlet',20,-698,-482);
+  outlet.rotation.x=Math.PI*.5;
+  plate(outlet,metal.brown,0,-.4,0,82,7.27,79,6.7,.87);
+  mould(outlet,metal.aged,6.87,30.36,5.32);
+  mould(outlet,rubber,12.18,17.24,29.41);
+  for(let i=0;i<7;i++)mould(outlet,rubber,41.4+i*1.74,6.3-i*.34,1.78,22);
+  for(const sign of [-1,1]){
+    cylinder(outlet,metal.clean,sign*32,7.34,sign*31,2.25,1.1,16);
+    block(outlet,rubber,sign*32,7.94,sign*31,2.96,.08,.49);
+  }
+}
+export function lamp(g,mat){
+  const metal=brassSet(mat);
+  base(g,mat,metal);
+  hardware(g,metal);
+  const shade=group(g,'Opaline',0,333,3);
+  shade.rotation.x=-.143;
+  const opal=material(mat,'cased','plain',0xffffff,{roughness:.162},0x7c9174);
+  mesh(shade,opal,glass());
+  const socket=group(shade,'Lampholder',0,0,0);
+  socket.rotation.z=-PI/2;
+  const ceramic=mat('plain',0x291d14,{roughness:.298});
+  mould(socket,ceramic,75.45,17.89,38.8);
+  mould(socket,metal.aged,104.37,20.77,18.94);
+  mould(socket,metal.clean,102.01,21.06,2.36);
+  for(const x of [78,84,90,96])mould(socket,metal.brass,x,18.58,2.53);
+  const filament=material(mat,'bulb','plain',0xfff0cd,{emissive:0xffdea3,emissiveIntensity:6.76,roughness:.29});
+  filament.userData.bulb=true;
+  spun(socket,filament,[
+    [0,-87],[6,-86.75],[10,-85.48],[13.5,-83.61],[15.82,-81.19],[17.14,-78.44],
+    [17.88,-75.26],[18,-72],[18,47],[17.91,51],[17.59,54],[16.24,57],
+    [13.76,60.49],[11.72,63],[10.81,65],[10.66,77],[0,77]
+  ],48);
+  chain(g,metal);flex(g,mat,metal);
+}

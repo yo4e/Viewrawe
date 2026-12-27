@@ -31,7 +31,7 @@ export function kilnShader(s,component){
     finish(s,`
       float vis=smoothstep(.005,.26,received.g);
       outgoingLight-=totalSpecular*(1.-finish*mix(.26,1.,vis));
-      outgoingLight+=finish*glaze*fresnel*vis*gables(vRoom,R,material.roughness);
+      outgoingLight+=finish*glaze*fresnel*vis*.24*gables(vRoom,R,material.roughness);
       // Light diffusing through the thin, milky lip.
       float through=smoothstep(.854,.861,vRoom.y);
       outgoingLight+=through*vec3(.038,.028,.018)*glaze;

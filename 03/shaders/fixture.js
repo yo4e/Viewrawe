@@ -32,7 +32,7 @@ export function fixture(s,u){
         float G=.5/max(.0001,gv+gl);
         float D=a2/(q*q);
         vec3 F=mix(f0,vec3(1.),pow(1.-clamp(dot(v,h),0.,1.),5.));
-        sum+=F*(D*G*nl/(dd+.0031));
+        sum+=F*(D*G*nl/(dd+.0169));
       }
       return sum*(visible*sourceScale/6.)*vec3(.171,.102,.046);
     }
