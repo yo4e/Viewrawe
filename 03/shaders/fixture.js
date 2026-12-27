@@ -61,14 +61,14 @@ export function fixture(s,u){
       float onTop=smoothstep(.7989,.79918,vRoom.y)*(1.-smoothstep(.482,.498,bound));
       vec4 bindingSample=texture2D(coverLight,bookSpace+.5);
       received=mix(received,bindingSample.rgb*bindingSample.rgb*4.,receiver*onTop);
-      float bindingGlow=mix(vGlow,clamp(2.*bindingSample.a-1.,0.,1.),receiver*onTop);
+      float bindingGlow=mix(vGlow,clamp((255.*bindingSample.a-128.)/127.,0.,1.),receiver*onTop);
     `);
   }
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 Nlamp=inverseTransformDirection(normal,viewMatrix);
     vec3 Vlamp=inverseTransformDirection(geometryViewDir,viewMatrix);
     outgoingLight+=finish*lampGGX(vRoom,Nlamp,Vlamp,material.roughness,material.specularColor,
-      ${u.cover?'bindingGlow':keyboard?'mix(vGlow,clamp(2.*deckSample.a-1.,0.,1.),deckAmount)':'vGlow'}
+      ${u.cover?'bindingGlow':keyboard?'mix(vGlow,clamp((255.*deckSample.a-128.)/127.,0.,1.),deckAmount)':'vGlow'}
       ${u.finish==='chassis'?'*(1.-bore)*(1.-port)':''});
     #include <opaque_fragment>
   `);

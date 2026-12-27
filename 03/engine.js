@@ -1,3 +1,4 @@
+import {sunlight} from './sky.js';
 import {diffuseSeeds} from './diffusion.js';
 import {frayed} from './fray.js';
 import {rug} from './rug.js';
@@ -15,7 +16,7 @@ import {surfaces} from '../src/surface.js';
 
 // RGB stores square roots of linear irradiance, A the fraction of the
 // tubular lamp seen from each surface. Both share the same GPU buffer.
-function transport(groups,bytes){
+function transport(groups,bytes,sun){
   let n=0;
   for(const {geometry:g,material:m} of groups){
     const size=4*g.attributes.position.count;
@@ -23,6 +24,7 @@ function transport(groups,bytes){
     const data=new T.InterleavedBuffer(bytes.subarray(n,n+size),4);
     g.setAttribute('bounce',new T.InterleavedBufferAttribute(data,3,0,true));
     g.setAttribute('glow',new T.InterleavedBufferAttribute(data,1,3,true));
+    g.setAttribute('sunlit',new T.BufferAttribute(sun.subarray(n/4,(n+size)/4),1,true));
     if(m.userData.lamina){
       // The opposite vertex in each front/back pair was lit by the
       // other hemisphere. Reuse its three transport bytes as a varying.
@@ -50,17 +52,19 @@ export async function build(renderer,makeScene,progress) {
     if(!response.ok)throw Error('Shape '+name+' HTTP '+response.status);
     return new Int16Array(await response.arrayBuffer());
   };
-  const [{mat,backdrop},probes,lighting,bytes,pattern,solved,pages]=await Promise.all([
+  const cache=async name=>{
+    const r=await fetch('03/light/'+name+'.bin');
+    if(!r.ok)throw Error('Light data '+name+' HTTP '+r.status);
+    return r.arrayBuffer();
+  };
+  const [{mat,backdrop},probes,lighting,bytes,sky,pattern,solved,pages]=await Promise.all([
     surfaces(),bake?null:readProbes(),fields(),
-    fetch('03/light/vertices.bin').then(r=>{
-      if(!r.ok)throw Error('Light data HTTP '+r.status);
-      return r.arrayBuffer();
-    }),
+    cache('vertices'),cache('sun'),
     rest('loom'),rest('warp'),loadSheets()
   ]);
-  Object.assign(state,lighting);
+  const sun=sunlight(sky,bytes.byteLength/4);
+  Object.assign(state,lighting,sun.uniforms);
   state.alpine={value:backdrop};
-  state.outerView={value:new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(0,-2.798839603,0)))};
   progress('書斎の道具を組み立てています');
   await new Promise(requestAnimationFrame);
   performance.mark('materialsReady');
@@ -68,7 +72,7 @@ export async function build(renderer,makeScene,progress) {
   performance.mark('modellingReady');
   const groups=compile(model);
   performance.mark('geometryReady');
-  const vertices=transport(groups,new Uint8Array(bytes));
+  const vertices=transport(groups,new Uint8Array(bytes),sun.samples);
   diffuseSeeds(groups);
   const total=groups.reduce((n,o)=>n+o.geometry.index.count/3,0);
   for(const material of new Set(groups.map(o=>o.material))){
@@ -78,7 +82,7 @@ export async function build(renderer,makeScene,progress) {
   scene.add(...groups);
   scene.background=backdrop;
   scene.backgroundIntensity=4.85;
-  scene.backgroundRotation.set(0,2.798839603,0);
+  scene.backgroundRotation.set(0,-sun.rotation,0);
   const small=matchMedia('(pointer:coarse)').matches;
   progress('窓の光を計算しています');
   await new Promise(requestAnimationFrame);

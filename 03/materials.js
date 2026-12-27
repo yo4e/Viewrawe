@@ -1,3 +1,4 @@
+import {solar} from './shaders/sun.js';
 import {harvest} from './shaders/harvest.js';
 import {crackMap} from './objects/crazing.js';
 import {celadon} from './shaders/celadon.js';
@@ -54,5 +55,6 @@ export function illuminate(m,state){
     s.fragmentShader='uniform float mirror, surface;\n'+s.fragmentShader;
     fixture(s,u);receive(s,u.receive);
     if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component);bindSurface(s,component);paperSurface(s,component,u);saddleSurface(s,component);nap(s,component);stitchSurfaces(s,u);trimSurface(s,component);oak(s,component);foundationSurface(s,component);beams(s,component);plasterSurface(s,component);windowFinish(s,component);paper(s,component);earth(s,component);leaves(s,component);celadon(s,component);harvest(s,component)}
+    solar(s,u);
   };
 }

@@ -191,7 +191,7 @@ V incoming(bool back,V d,float u,float v){
     float cloud=expf(-dx*dx-dy*dy);
     return back?V{4.62f,5.03f,6.17f}:V{2.66f,3.1f,3.92f}*(.72f+.55f*v)+V{29.4f,28.3f,26.9f}*cloud;
 }
-V windowLight(V p,V n,int S,int id,Method selected=Method::Production){
+V windowLight(V p,V n,int S,int id,Method selected=Method::Production,float *coverage=nullptr){
     V sum{};
     for(int k=0;k<2;k++){
         bool back=k==1;
@@ -350,7 +350,7 @@ V windowLight(V p,V n,int S,int id,Method selected=Method::Production){
             sum=sum+L*weight;
         }
     }
-    if(sky.enabled)return sum+sky.beam(p,n,S,id);
+    if(sky.enabled)return sum+sky.beam(p,n,S,id,coverage);
     // Bright cloud bank well beyond the window. Unlike the local sky
     // gradient it has a fixed direction in the world. Trace a broad lobe
     // through the transom so the penumbra widens with caster distance.
@@ -514,8 +514,13 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
         int k=(level==2&&fabsf(u)<.255f)?S*2:S;
         int half=max(4,(k+1)/2);
         auto estimate=[&](int id,float &light){
-            return windowLight(s.p,s.n,half,id+3371)+fixture(s.p,s.n,half,id+573,&light)+
-                   transport(s,field,half,id+236);
+            float sun=0,bulb=0;
+            V total=windowLight(s.p,s.n,half,id+3371,Method::Production,&sun)+
+                fixture(s.p,s.n,half,id+573,&bulb)+transport(s,field,half,id+236);
+            // The book and keyboard lie under the fixture. Elsewhere
+            // alpha resolves solar incidence under fine occluders.
+            light=(level==4||level==5)?bulb:sun;
+            return total;
         };
         float u2=0,v2=0;
         V a=estimate(i,u2),b=estimate(i+87251,v2);
@@ -528,26 +533,27 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
     // Padding for bilinear and mip filtering across curved leaf silhouettes.
     if(level==1||level==2||level==5||level==7||level==8)for(int k=0;k<12;k++){
         tmp=data;
+        auto oldCoverage=gloss;
         for(int i=W+1;i<(H-1)*W-1;i++)if(data[i].y==0)
-            for(int j:{i-1,i+1,i-W,i+W})if(data[j].y>0){tmp[i]=data[j];break;}
+            for(int j:{i-1,i+1,i-W,i+W})if(data[j].y>0){tmp[i]=data[j];gloss[i]=oldCoverage[j];break;}
         data.swap(tmp);
     }
     // Restrict the alpha range to keep RGB precision through browser
     // image decoders which internally premultiply transparency.
     for(auto &x:gloss)x=.5f+.5f*x;
-    save(path,data,level==4||level==5?&gloss:nullptr);
+    save(path,data,&gloss);
 }
 
 #ifndef VIEWRAWE_MEASURE
 int main(int argc,char**argv){
-    if(argc<4){fprintf(stderr,"light scene.dat vertex.bin samples [desk.rgb book.rgb point.rgb wide.rgb cover.rgba deck.rgba cabinet.rgb boards.rgb rug.rgb]\n");return 1;}
+    if(argc<4){fprintf(stderr,"light scene.dat vertex.bin samples [desk.rgba book.rgba point.rgba wide.rgba cover.rgba deck.rgba cabinet.rgba boards.rgba rug.rgba]\n");return 1;}
     auto start=chrono::steady_clock::now();
     auto report=[&](const char* s){fprintf(stderr,"%s %.2f s\n",s,chrono::duration<double>(chrono::steady_clock::now()-start).count());};
     sky.load();
     readScene(argv[1]);report("BVH");
     int S=max(4,atoi(argv[3])),M=int(P.size());
     fprintf(stderr,"%zu tris, %d vertices, base samples %d\n",tris.size(),M,S);
-    vector<float> glow(M);
+    vector<float> glow(M),solar(M);
     vector<V> direct(M),first(M),second(M),field(M);
     parallel(M,[&](int i){
         auto s=vertex(i);
@@ -556,7 +562,7 @@ int main(int argc,char**argv){
         // Smooth sheets viewed against the light reveal sampling error
         // before textured surfaces do. Spend extra rays only on those.
         if(tag[i]==Sheet)count=max(144,count);
-        direct[i]=windowLight(s.p,s.n,count,i)+fixture(s.p,s.n,count,i+53,&glow[i]);
+        direct[i]=windowLight(s.p,s.n,count,i,Method::Production,&solar[i])+fixture(s.p,s.n,count,i+53,&glow[i]);
     });
     smooth(direct,2);report("windows");
     // Low-frequency screen radiance participates in both indirect passes.
@@ -576,9 +582,12 @@ int main(int argc,char**argv){
         field[i]=direct[i]+first[i]+second[i]*1.24f;
     }
     vector<V> visibility(M);
-    for(int i=0;i<M;i++)visibility[i].x=glow[i];
+    for(int i=0;i<M;i++)visibility[i]={glow[i],solar[i],0};
     smooth(visibility,2);
-    for(int i=0;i<M;i++)glow[i]=visibility[i].x;
+    for(int i=0;i<M;i++){
+        glow[i]=visibility[i].x;solar[i]=visibility[i].y;
+    }
+    saveSky(argv[2],solar);
     save(argv[2],field,&glow);report("vertices");
     for(int i=0;i<M;i++)field[i]=field[i]+screen(i);
     if(argc==6&&string(argv[5])=="boards"){

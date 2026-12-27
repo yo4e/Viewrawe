@@ -30,7 +30,8 @@ int main(int argc,char **argv){
     if(argc<2)return 1;
     const int high=argc>=3?max(32,atoi(argv[2])):2048;
     const int low=argc>=4?max(8,atoi(argv[3])):23;
-    if(argc>=6&&string(argv[5])=="alps")sky.load();
+    if(argc>=6&&string(argv[5])=="alps")sky.load(thinCloud);
+    if(argc>=6&&string(argv[5])=="afternoon")sky.load();
     readScene(argv[1]);
     printf("Reference %d, test %d, %d points, 6 shifts per method\n",high,low,points);
     printf("     method      mean     RMSE       MAE    maximum\n");

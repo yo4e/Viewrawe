@@ -4,15 +4,20 @@
 // radiometric calibration of the room.
 struct Weather {
     float slope, gain, transmission, diffusion, radius;
+    float neutralAir=0,neutralGround=0,groundLift=0;
+    V balance={1,1,1};
 };
 constexpr Weather thinCloud={-.68f,6.5f,.052f,.263f,.027f};
+
+constexpr Weather afternoon={-.694f,7.1f,.039f,.267f,.032f,
+                             .23f,.68f,.43f,{1.052f,1.003f,.921f}};
 
 struct Sky {
     static constexpr int W=128,H=64;
     bool enabled=false;
     V table[W*H],sun,energy,right,up;
     float rotation,radius;
-    void load(Weather w=thinCloud,const char *filename="03/tools/alps.bin"){
+    void load(Weather w=afternoon,const char *filename="03/tools/alps.bin"){
         FILE *src=fopen(filename,"rb");
         if(!src){fprintf(stderr,"Cannot find %s\n",filename);exit(4);}
         float source[5];
@@ -27,16 +32,19 @@ struct Sky {
         V integral={source[2],source[3],source[4]};
         // Portion that travels in a small cone. Scatter another
         // fraction into the upper hemisphere and absorb the rest.
-        energy=integral*(w.gain*w.transmission/pi);
+        energy=w.balance*integral*(w.gain*w.transmission/pi);
         V haze=integral*(sun.y*w.diffusion/pi);
         for(int y=0;y<H;y++){
             float h=cosf((y+.5f)*pi/H);
             float rim=clamp(5.f*h+.44f,0.f,1.f);
             V bounce={.183f,.203f,.145f};
+            bounce=bounce+V{1.f,1.f,1.12f}*w.groundLift;
             V fill=haze*(bounce*(1.f-rim)+V{1,1,1}*(rim*(.86667f+.2f*max(h,0.f))));
             for(int x=0;x<W;x++){
                 V &c=table[y*W+x];
-                c=(c+fill)*w.gain;
+                float L=dot(c,{.2126f,.7152f,.0722f});
+                float white=w.neutralAir*rim+w.neutralGround*(1.f-rim);
+                c=(c*(1.f-white)+V{L,L,L}*white+fill)*w.balance*w.gain;
             }
         }
         enabled=true;
@@ -49,7 +57,7 @@ struct Sky {
         return (table[j+i]*(1.f-u)+table[j+k]*u)*(1.f-v)+
                (table[j+W+i]*(1.f-u)+table[j+W+k]*u)*v;
     }
-    V beam(V p,V n,int S,int id)const{
+    V beam(V p,V n,int S,int id,float *coverage)const{
         if(p.z<=-1.978f||dot(n,sun)<-radius||energy.y<=0)return {};
         const float z=p.z+2.082f;
         V q=p+sun*(z/-sun.z);
@@ -68,6 +76,38 @@ struct Sky {
             float cosine=dot(n,d);
             if(cosine>0 && ray<true>(p,d,t).i<0)sum+=cosine;
         }
+        if(coverage)*coverage=sum/K;
         return energy*(sum/K);
     }
 } sky;
+
+// Most vertices never see the sun. Store the camera/lighting transform
+// and run-length encoded cosine integrals in a single sidecar. The colour
+// cache still uses one aligned RGBA byte group per vertex.
+void saveSky(string vertices,const vector<float>& solar){
+    auto p=vertices.find_last_of("/\\");
+    string path=vertices.substr(0,p+1)+"sun.bin";
+    FILE *dst=fopen(path.c_str(),"wb");
+    if(!dst)exit(4);
+    uint32_t count=solar.size();
+    fwrite(&count,4,1,dst);
+    fwrite(&sky.rotation,4,1,dst);
+    fwrite(&sky.sun,12,1,dst);
+    fwrite(&sky.energy,12,1,dst);
+    fwrite(&sky.radius,4,1,dst);
+    vector<unsigned char> v(count);
+    for(size_t i=0;i<v.size();i++)v[i]=clamp(int(solar[i]*255.f+.5f),0,255);
+    size_t j=0;
+    while(j<count){
+        size_t a=j;
+        while(j<count&&v[j]==0&&j-a<65535)j++;
+        uint16_t black=j-a;
+        a=j;
+        while(j<count&&v[j]!=0&&j-a<65535)j++;
+        uint16_t raw=j-a;
+        fwrite(&black,sizeof black,1,dst);
+        fwrite(&raw,sizeof raw,1,dst);
+        if(raw)fwrite(&v[a],1,raw,dst);
+    }
+    if(ferror(dst)||fclose(dst))exit(4);
+}
