@@ -92,7 +92,7 @@ export function carpet(root,mat,painting,solved){
   const marks=supports(root);
   const g=group(root,'Madder wool');
   const shape=loom(marks);
-  const dye=chart(painting);
+  const dye=painting.isTexture?painting:chart(painting);
   const m=material(mat,'tufted','plain',0xffffff,
     {roughness:.926,vertexColors:true,map:dye},0x804633);
   m.userData.pileBed=true;

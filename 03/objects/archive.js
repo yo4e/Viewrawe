@@ -1,7 +1,7 @@
 // Bureau pigeonholes and the low bookcase across the room. Place each
 // sloping volume against an actual partition. The last few tenths are the
 // thickness of the hinge roll and are included in the measured bounds.
-import {rnd} from '../forms.js';
+import {group,rnd} from '../forms.js';
 import {millwork} from './joinery.js';
 import {shelve} from './volumes.js';
 const {PI}=Math;
@@ -124,24 +124,16 @@ function pile(g,lib,count,high,id){
 }
 
 export function library(root,mat,lib){
-  // Find the previous fixtures by their authored datums, not by child
-  // index; other props may have already been replaced.
-  function renew(x,z,name){
-    const g=root.children.find(o=>o.isGroup&&o.position.x===x&&o.position.z===z);
-    if(!g)throw Error('Missing furniture '+name);
-    g.clear();g.name=name;
-    return g;
-  }
-  bookcase(renew(-1.676,.34,'Bookcase'),mat,lib);
+  bookcase(group(root,'Bookcase',-1592,0,340,Math.PI/2),mat,lib);
   const stacks=[
-    [-1.659,.17,3,-1.585,.17,825.5],[-1.672,.711,2,-1.586,.731,825.5],
-    [-1.34,-1.58,5,-1.345,-1.554,0],[1.016,-1.35,7,.917,-1.319,0],[1.303,-1.46,4,1.373,-1.513,0]
+    [3,-1.585,.17,825.5,1.55],[2,-1.586,.731,825.5,1.41],
+    [5,-1.345,-1.554,0,-.22],[7,.917,-1.319,0,.32],[4,1.373,-1.513,0,.12]
   ];
   let id=42;
-  for(const [x,z,count,nx,nz,y] of stacks){
-    const g=renew(x,z,'Stack '+id);
-    g.position.set(nx,y*.001,nz);
-    pile(g,lib,count,y>0,id);
+  for(const [count,x,z,y,yaw] of stacks){
+    const stack=group(root,'Stack '+id,0,y,0,yaw);
+    stack.position.set(x,y*.001,z);
+    pile(stack,lib,count,y>0,id);
     id+=count;
   }
 }
