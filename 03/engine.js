@@ -58,7 +58,8 @@ export async function build(renderer,makeScene,progress) {
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(53,1,.0055,32);
   const state={fibres:{value:1},travel:{value:false},detail:{value:1},gi:{value:1},phase:{value:0}};
-  const bake=new URLSearchParams(location.search).has('bake');
+  const query=new URLSearchParams(location.search);
+  const bake=query.has('bake');
   const rest=async name=>{
     const response=await fetch('03/'+name+'.bin');
     if(!response.ok)throw Error('Shape '+name+' HTTP '+response.status);
@@ -94,9 +95,13 @@ export async function build(renderer,makeScene,progress) {
     attachProbe(material,probes);
   }
   scene.add(...groups);
-  scene.background=backdrop;
-  scene.backgroundIntensity=4.85;
-  scene.backgroundRotation.set(0,-sun.rotation,0);
+  // Both openings have their own transmitted sky. Avoid an additional
+  // cubemap and avoid temporarily overriding the equirectangular sampler.
+  if(query.has('dome')&&query.has('lab')){
+    scene.background=backdrop;
+    scene.backgroundIntensity=4.85;
+    scene.backgroundRotation.set(0,-sun.rotation,0);
+  }
   const small=matchMedia('(pointer:coarse)').matches;
   progress('窓の光を計算しています');
   await new Promise(requestAnimationFrame);
@@ -112,7 +117,6 @@ export async function build(renderer,makeScene,progress) {
   }
   performance.mark('lightingReady');
   const frustum=new T.Frustum(),clip=new T.Matrix4();
-  const query=new URLSearchParams(location.search);
   const legacy=query.has('lab')&&query.has('bins');
   let cut=legacy?cutList(groups):null;
   const guide=survey(groups);

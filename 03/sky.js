@@ -33,7 +33,7 @@ export function sunlight(data,count){
   air.minFilter=T.LinearMipmapLinearFilter;air.magFilter=T.LinearFilter;air.generateMipmaps=true;
   air.needsUpdate=true;
   return {samples,rotation,uniforms:{
-    air:{value:air},reflectionPass:{value:0},coating:{value:1},
+    ground:{value:1},meadowDetail:{value:1},air:{value:air},reflectionPass:{value:0},coating:{value:1},
     sunAxis:{value:direction},sunPower:{value:power},sunRadius:{value:radius},sunGloss:{value:1},
     outerView:{value:new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationY(rotation))}
   }};

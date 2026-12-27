@@ -1,6 +1,7 @@
 import {craft,brdf,finish} from './shared.js';
 import {glazing} from '../objects/sash.js';
 const windows=glazing();
+export const nearGrass=4.12;
 
 export function glass(s,key){
   const w=windows.find(l=>l.key===key);
@@ -26,13 +27,13 @@ export function glass(s,key){
     uniform sampler2D air,alpine,patinaField,satinField,floatField;
     uniform vec3 glassOrigin,glassNormal,glassTangent,glassUp;
     uniform vec2 glassScale;
-    uniform float detail,mirror,reflectionPass;
+    uniform float detail,mirror,reflectionPass,ground,meadowDetail;
     uniform sampler2D ${key}Image;
     uniform float ${key}Valid;
     uniform mat3 outerView;
     // Distant peaks do not move with the visitor. Below the horizon,
     // intersect an elevated eye ray with a meadow at a finite distance.
-    vec3 daylight(vec3 v){
+    vec3 approximation(vec3 v){
       // A smoothstep between panorama and ground directions can
       // reverse the vertical derivative at the horizon. Compress slope
       // instead. For x >= 0 the derivative of x*b/(x+b) is positive.
@@ -50,9 +51,65 @@ export function glass(s,key){
       motion.y=0.;
       dir.xz+=motion*max(0.,-v.y)/altitude;
       dir.y=max(v.y,0.)-norm*depression;
-      vec3 d=normalize(outerView*dir);
-      vec2 lonlat=vec2(atan(d.z,d.x)*.159154943+.5,asin(clamp(d.y,-1.,1.))*.318309886+.5);
-      vec3 day=texture2D(alpine,lonlat).rgb;
+      return dir;
+    }
+    // Grass slopes under the horizon, away from the panorama origin.
+    // The small cone approximates the hill, not the mountain silhouettes.
+    // Both gables use a single capture position. Solve in reciprocal
+    // range to keep all intermediates finite at grazing incidence.
+    float fall(vec2 p){
+      float r=max(.00001,length(p));
+      return .061*r+.034*p.y+(.025-.030*p.y/r)*p.x;
+    }
+    vec3 fieldRay(vec3 v,out float k){
+      vec3 eye=cameraPosition;
+      float h=max(2.5,eye.y+3.76);
+      k=0.;
+      for(int i=0;i<5;i++){
+        float a=-v.y-fall(v.xz+eye.xz*k);
+        // Smooth the join within about a fifth of one degree.
+        float u=clamp(.5+a/.006,0.,1.);
+        k=(max(a-.003,0.)+.003*u*u)/h;
+      }
+      return v+k*vec3(eye.x,eye.y+3.76-1.74,eye.z);
+    }
+    vec2 latitude(vec3 ray){
+      vec3 d=normalize(outerView*ray);
+      return vec2(atan(d.z,d.x)*.159154943+.5,asin(clamp(d.y,-1.,1.))*.318309886+.5);
+    }
+    // Wrap longitude derivatives before mip selection. At the join of
+    // the panorama a step through 1.0 is still a short angular step.
+    vec3 outside(vec2 uv,out float footprint){
+      vec2 x=dFdx(uv),y=dFdy(uv);
+      x.x-=round(x.x);y.x-=round(y.x);
+      vec2 cells=vec2(textureSize(alpine,0));
+      footprint=log2(max(1.,max(length(x*cells),length(y*cells))));
+      return textureGrad(alpine,uv,x,y).rgb;
+    }
+    vec3 daylight(vec3 v){
+      float k;
+      vec3 dir=fieldRay(v,k);
+      if(ground<.5)dir=approximation(v);
+      vec2 lonlat=latitude(dir);
+      float area;
+      vec3 day=outside(lonlat,area);
+      if(ground>.5&&meadowDetail>.5){
+        // The original capture was closer to the grass. Suppress its
+        // magnified vertical grain, then add the short-wavelength part
+        // of the same meadow at a fixed, higher projection elevation.
+        // Both signals are tied to the *hit*, not the viewing angle.
+        vec2 high=latitude(dir-vec3(0.,${nearGrass}*k,0.));
+        float cells=float(textureSize(alpine,0).x);
+        float sm=log2(max(1.,cells/816.));
+        vec3 base=textureLod(alpine,lonlat,max(sm,area)).rgb;
+        float wide;
+        vec3 field=outside(high,wide);
+        vec3 local=textureLod(alpine,high,max(sm+.18,wide)).rgb;
+        float lawn=smoothstep(.027,.083,(base.g-base.b)/(base.g+.05));
+        float response=clamp((field.g+.083)/(local.g+.083),.32,2.3)-1.;
+        float part=smoothstep(.003,.016,k)*(1.-smoothstep(.239,.49,k));
+        day=mix(day,base*(1.+response*.642),part*lawn);
+      }
       // A second, low-frequency development of the same landscape
       // supplies actual relative radiance for glossy surfaces. Recover
       // only the local contrast from the tone-mapped 4K image.
