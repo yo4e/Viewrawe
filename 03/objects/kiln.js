@@ -1,5 +1,6 @@
 // Thrown stoneware. The pulled handle and body are one oriented surface
 // of genus one, including the recessed bottom, foot and interior.
+import {capillary} from './capillary.js';
 import * as T from '../../vendor/three.module.js';
 import {Skin,tau,repeat,mix,smooth,rnd,turn,mesh,material} from '../forms.js';
 const {sin,cos,abs,exp,pow,max,min,sqrt,PI}=Math;
@@ -156,45 +157,83 @@ function body(){
 // Capillary rise toward the actual inner profile, not a circular disc.
 // The flat centre reflects the scene. Microlenses meet the meniscus at
 // the same height function used by the liquid.
-function rise(d){return .98*exp(-1.63*d)+.22*exp(-.51*d)}
+export const wet=capillary();
+const {rise}=wet;
+export function wetRadius(a){
+  const y=coffeeY+rise(0),f=2*y%1,y0=y-f/2;
+  return mix(wall(y0,a),wall(y0+.5,a),f);
+}
+export function frothWidth(a){
+  const hill=(p,m)=>pow(max(0,cos(a-p)),m);
+  const w=.54+3.82*hill(-.48,12)+4.49*hill(3.61,7)+1.86*hill(2.54,140)+.65*hill(.14,36);
+  return max(.02,w*(.92+.092*sin(a*31+.57*sin(12*a))+.118*cos(19*a)+.068*sin(49*a))+.4*sin(11*a+.19)+.19*sin(67*a));
+}
+export function caps(){
+  const random=rnd(1937),all=[];
+  // A few larger spheres seed irregular clusters. Reject overlaps in the
+  // horizontal projection, including neighbouring drops on the steep lip.
+  for(let j=0;j<4700;j++){
+    const n=all.length;
+    if(n>=675)break;
+    const chance=random(),a=chance<.39?-.48+(random()+random()-1)*.78:
+      chance<.68?3.61+(random()+random()-1)*.758:random()*tau;
+    const w=frothWidth(a);
+    const r=.079+(.765*pow(random(),3)+.062*random())*(n<60?1:n<202?.56:.264);
+    let d=.64+r+pow(random(),1.44)*max(.04,w-1.26*r);
+    if(random()<.062)d+=random()*1.652;
+    if(d+r>w+1.98||w<.85&&random()<.88)continue;
+    const R=wetRadius(a)-d,x=R*cos(a),z=R*sin(a);
+    if(all.some(o=>(o.x-x)**2+(o.z-z)**2<(o.r+r+.008)**2))continue;
+    const lift=.46+.391*random();
+    all.push({x,z,d,r,lift});
+  }
+  return all;
+}
 function brew(g,mat){
-  const liquid=material(mat,'brew','plain',0x371705,{roughness:.087},0x2f1104);
+  const liquid=material(mat,'brew','plain',0x301607,{roughness:.072},0x241106);
   liquid.userData.reflector='coffee';
   const pool=new Skin();
   let prev;
-  for(const d of [-.06,0,.055,.124,.209,.32,.46,.63,.82,1.06,1.38,1.8,2.34,2.99,3.8,4.9,6,8,11,14,17,21,25,29,33,37,39,40]){
+  const rings=[-.045,0];
+  for(let d=0;d<39.7;)rings.push(d+=min(1.6,.044+.094*d));
+  for(const d of rings){
+    if(d>=40.45)continue;
     const ring=repeat(sides,i=>{
-      const a=i*da,y=coffeeY+rise(d),r=wall(y,a)-d;
-      return pool.add(cos(a)*r,y,sin(a)*r,d,a);
+      const a=i*da,y=coffeeY+rise(d),r=mix(wetRadius(a),wet.R,smooth((d-28)/10))-d;
+      return pool.add(cos(a)*r,y,sin(a)*r,d,frothWidth(a));
     });
     if(prev)pool.bridge(prev,ring);
     prev=ring;
   }
-  pool.bridge(prev,Array(sides).fill(pool.add(0,coffeeY,0,41,0)));
-  pool.attach(g,liquid);
-  const film=material(mat,'bubble','plain',0x8f5024,{roughness:.105});
+  pool.bridge(prev,Array(sides).fill(pool.add(0,coffeeY,0,wet.R,0)));
+  const water=pool.geometry(),N=water.attributes.normal,P=water.attributes.position;
+  for(let i=0;i<P.count-1;i++){
+    const d=pool.uv[2*i];
+    const a=da*(i%sides);
+    // The derivative of distance from the irregular line of contact
+    // has a small azimuthal component. Preserve it in specular reflection.
+    const rho=(wetRadius(a+.001)-wetRadius(a-.001))/.002;
+    const z=rho/Math.max(1,wetRadius(a)-d)*(1-smooth((d-28)/10));
+    const s=wet.sine(d),k=1/sqrt(1+s*s*z*z);
+    N.setXYZ(i,-s*k*(cos(a)+z*sin(a)),k*sqrt(1-s*s),-s*k*(sin(a)-z*cos(a)));
+  }
+  N.setXYZ(P.count-1,0,1,0);
+  mesh(g,liquid,water);
+  const film=material(mat,'bubble','plain',0x8f5024,{roughness:.085});
   film.userData.reflector='coffee';
-  const random=rnd(1937),foam=new Skin(),all=[];
-  for(let j=0;j<1550;j++){
-    const h=random();
-    const a=h<.54?-.5+(random()+random()-1)*.69:
-      h<.81?2.32+(random()+random()-1)*.61:random()*tau;
-    const r=.085+(.81*Math.pow(random(),4)+.094*random())*(j<120?1:j<370?.59:.29);
-    const d=1.03+r+random()**3*(.9+2.6*abs(sin(a*4-.2))**8);
-    const R=wall(coffeeY+rise(d),a)-d;
-    const x=R*cos(a),z=R*sin(a);
-    if(all.some(([u,v,s])=>(u-x)**2+(v-z)**2<(s+r+.013)**2))continue;
-    all.push([x,z,r]);
-    const lift=.39+.38*random();
-    const n=r>.42?14:r>.22?9:6;
-    const count=r>.42?6:r>.22?4:2;
+  const foam=new Skin();
+  for(const {x,z,d,r,lift} of caps()){
+    const n=r>.42?20:r>.24?12:r>.135?9:7;
+    const count=r>.42?8:r>.24?5:r>.135?4:3;
+    const sphere=r*(1+lift*lift)/(2*lift),sweep=Math.asin(r/sphere);
     let old;
     for(let k=0;k<count;k++){
-      const v=k/count,b=v*PI*.5,rr=r*cos(b);
+      const v=k/count,b=(1-v)*sweep,rr=sphere*sin(b);
       const ring=repeat(n,(_,t)=>{
-        const dx=rr*cos(t*tau),dz=rr*sin(t*tau);
-        const y=rise(d-dx*cos(a)-dz*sin(a))+sin(b)*r*lift;
-        return foam.add(dx+x,coffeeY+y-.018,dz+z,v,r);
+        const u=x+rr*cos(t*tau),w=z+rr*sin(t*tau);
+        const depth=wetRadius(Math.atan2(w,u))-Math.hypot(u,w);
+        const y=rise(depth)+sphere*(cos(b)-cos(sweep));
+        return foam.add(u,coffeeY+y-.018,w,v,r);
       });
       if(old)foam.bridge(old,ring);
       old=ring;

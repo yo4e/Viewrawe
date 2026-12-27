@@ -55,59 +55,110 @@ export function kilnShader(s,component){
       outgoingLight-=totalSpecular*(1.-finish*smoothstep(0.,.34,received.g));
     `);
   }
+  if(component==='brew'||component==='bubble'){
+    s.fragmentShader=`
+    uniform sampler2D cremaField;
+    uniform float optics;
+    // Unpolarised Fresnel between air and a water-based solution.
+    float waterReflection(float c){
+      const float eta=1.337;
+      float t=sqrt(max(0.,1.-(1.-c*c)/(eta*eta)));
+      vec2 D=vec2(c,t);
+      vec2 rho=(D-eta*D.yx)/(D+eta*D.yx);
+      return .5*dot(rho,rho);
+    }
+    // Distance in mm to the interior side of the vessel, approximated by
+    // the cylinder at the local line of contact. The base closes the ray.
+    float across(vec2 p,float r,vec3 ray){
+      float u=dot(p,ray.xz),a=max(.000001,dot(ray.xz,ray.xz));
+      float edge=sqrt(max(0.,u*u+a*(r*r-dot(p,p))));
+      return max(0.,(edge-u)/a);
+    }
+    `+s.fragmentShader;
+  }
   if(component==='brew'){
-    s.fragmentShader='uniform sampler2D coffeeImage,cremaField; uniform float coffeeValid,aperture;\n'+s.fragmentShader;
+    s.fragmentShader='uniform sampler2D coffeeImage; uniform float coffeeValid,aperture;\n'+s.fragmentShader;
     brdf(s,`
       vec2 p=1000.*(vRoom.xz-vec2(.15,-1.39));
-      vec4 crema=texture2D(cremaField,p/51.+.5);
-      vec2 u=normalize(p+.0001);
-      float swirl=sin(p.x*.55+.19*p.y+sin(p.y*.32+sin(.118*p.x))*1.37)+sin(p.y*.52+.19*p.x);
-      float mask=pow(max(0.,dot(u,normalize(vec2(.97,.24)))),18.)
-                +pow(max(0.,dot(u,normalize(vec2(-.5,-.8)))),9.);
-      float reach=.86+mask*(3.8+3.*(crema.a-.5))+.44*sin(u.x*26.+u.y*8.);
-      float foam=1.-smoothstep(-.66,1.1,craftUV.x-reach+(crema.a-.5)*3.56+(crema.r-.5)*2.2);
-      foam*=smoothstep(.25,.84,craftUV.x)*smoothstep(.01,.44,crema.r);
-      float ring=1.-smoothstep(.12,2.42,craftUV.x);
-      vec3 beans=mix(vec3(.034,.009,.0025),vec3(.153,.038,.005),ring)*(.87+.052*swirl+.26*(crema.a-.5));
-      vec3 froth=vec3(.54,.246,.065)*(.38+1.09*crema.r);
-      diffuseColor.rgb=mix(beans,froth,foam*surface);
-      normal=normalize(normal+mat3(viewMatrix)*vec3(crema.g-.502,0.,crema.b-.502)*.31*foam*detail);
+      vec4 crema=texture2D(cremaField,p/36.+.5);
+      vec4 fleck=texture2D(cremaField,p.yx/14.71+.2);
+      float dWall=max(.0,craftUV.x);
+      float radius=length(p)+dWall;
+      float swirl=sin(p.x*.33-.12*p.y+sin(p.y*.23+sin(.118*p.x))*1.64)+sin(p.y*.29+.19*p.x);
+      float scum=craftUV.y+.48+2.19*(crema.a-.51)+1.24*(fleck.a-.52)+1.13*(crema.r-.5);
+      float film=1.-smoothstep(-.32,.41,abs(.54-dWall)+.46-scum);
+      float foam=film*smoothstep(.39,1.48,dWall)*smoothstep(.04,.38,crema.r)*surface;
+      vec3 beans=vec3(.027,.007,.0019)*(.91+.021*swirl+.12*(crema.a-.5));
+      vec3 froth=vec3(.55,.252,.086)*(.35+.925*crema.r+.38*(fleck.r-.5)+.23*crema.a);
+      diffuseColor.rgb=mix(beans,froth,foam);
+      vec2 slope=.79*(crema.gb-.502)+.32*(fleck.bg-.502);
+      normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y)*.48*foam*detail);
     `);
     finish(s,`
-      // The near-planar pool sees the reflected interior wall, window and
-      // shelf. Switch to the curved interface lobe at the meniscus.
-      vec2 sampleAt=p/83.+.5;
-      vec2 convection=.00083*vec2(swirl,sin(.23*p.x+.44*p.y+swirl*.31));
-      // Convolve the distant reflected image with a pupil independent
-      // of the thin surface in focus. Stratify using the film sample.
+      vec3 toEye=normalize(cameraPosition-vRoom);
+      vec3 nWater=inverseTransformDirection(normal,viewMatrix);
+      float f=waterReflection(facing);
+      vec3 ray=refract(-toEye,nWater,1./1.337);
+      float depth=min(across(p,radius,ray),67.53/max(.001,-ray.y));
+      float airHeight=1000.*(vRoom.y-.84953);
+      // Approximate the second segment (from the wall to the sky)
+      // as straight up. Turbidity and spectrum here are artistic fits.
+      float path=depth*(1.-min(0.,ray.y));
+      vec3 throughLiquid=exp(-vec3(.239,.757,1.48)*path);
+      vec3 wallShade=vec3(.214,.271,.213)*mix(vec3(.51),received,gi);
+      vec3 volume=mix(totalDiffuse,wallShade,throughLiquid*optics*(1.-foam));
+      // For distant objects, project the directions on the off-axis
+      // reflection target. Reject matches outside the pool or underneath
+      // the reflected wall. Use the angular room probe for missing rays.
+      vec2 virtualEye=1000.*(cameraPosition.xz-vec2(.15,-1.39));
+      float h=1000.*(cameraPosition.y-.84953);
+      vec2 hit=virtualEye+R.xz*h/max(.001,R.y);
+      float reach=airHeight+R.y*across(p,radius,R);
+      float border=smoothstep(9.23,11.67,reach);
+      vec2 flatRay=p-toEye.xz*airHeight/max(.01,toEye.y);
+      float projectRay=optics*smoothstep(.0003,.006,length(nWater.xz));
+      vec2 q=mix(flatRay,hit,projectRay);
+      vec2 centre=q/83.+.5+.00051*vec2(swirl,sin(.23*p.x+.44*p.y+swirl*.31));
       float pupil=aperture*min(.0029,length(cameraPosition-vRoom)*.016)/.083;
       vec2 axis=vec2(cos(phase*6.283),sin(phase*6.283));
       vec3 inside=vec3(0.);
-      vec2 centre=sampleAt+convection;
       for(int j=0;j<6;j++){
         axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
-        inside+=texture2D(coffeeImage,centre+axis*sqrt((float(j)+.5)/6.)*(.002+1.07*pupil)).rgb;
+        inside+=texture2D(coffeeImage,centre+axis*sqrt((float(j)+.5)/6.)*(.0015+1.07*pupil)).rgb;
       }
       inside/=6.;
-      float f0=.0204;
-      float f=f0+(1.-f0)*pow(1.-facing,5.);
-      float planarWeight=coffeeValid*smoothstep(.31,2.35,craftUV.x);
-      vec3 sky=gables(vRoom,R,.075)*.38;
-      vec3 spec=mix(totalSpecular*.53+sky*f,inside*f,planarWeight);
-      // A scattering volume cannot reproduce triangle-scale shadows
-      // from the sparse spokes under its flat interior. Diffuse response
-      // there uses a broad lighting estimate, fading to GI at the wall.
-      float middle=smoothstep(1.7,8.,craftUV.x);
-      vec3 coffeeBulk=diffuseColor.rgb*vec3(.53,.44,.36);
-      outgoingLight+=(coffeeBulk-totalDiffuse)*middle*gi;
-      outgoingLight+=finish*spec*(1.-foam*.69*surface)-totalSpecular;
-      outgoingLight+=vec3(.046,.014,.001)*foam*surface*crema.r;
+      vec2 rimAt=q+R.xz*(11.42/max(.0001,R.y));
+      float good=(1.-smoothstep(36.5,40.,length(q)))*(1.-smoothstep(36.,41.,length(rimAt)));
+      float proj=coffeeValid*mix(1.,good,projectRay);
+      vec3 outside=totalSpecular*f/max(.04,fresnel.r)+gables(vRoom,R,.072)*f*.11;
+      vec3 dry=vec3(.118,.14,.105)*(.21+.66*clamp(reach*.1,.0,1.));
+      vec3 spec=mix(dry*f,outside,border);
+      spec=mix(spec,inside*f,proj*mix(1.,border,projectRay));
+      outgoingLight+=(volume*(1.-f)-totalDiffuse)-totalSpecular;
+      outgoingLight+=finish*spec*(1.-foam*.78);
+      outgoingLight+=vec3(.024,.012,.003)*foam*crema.r;
     `);
   }
   if(component==='bubble'){
+    brdf(s,`
+      vec2 p=1000.*(vRoom.xz-vec2(.15,-1.39));
+      vec4 fleck=texture2D(cremaField,p/36.+.5);
+      float dome=craftUV.x;
+      float lens=smoothstep(.02,.62,dome)*smoothstep(.093,.47,craftUV.y);
+      diffuseColor.rgb=mix(vec3(.215,.095,.028),vec3(.044,.013,.004),lens)*(.717+.674*fleck.a);
+    `);
     finish(s,`
-      outgoingLight+=fresnel*gables(vRoom,R,.095)*.71;
-      outgoingLight+=vec3(.118,.052,.009)*pow(1.-craftUV.x,3.);
+      float firstSurface=waterReflection(facing);
+      float rim=pow(max(.0,1.-craftUV.x),2.5);
+      float height=1000.*(vRoom.y-.84953);
+      float side=height+across(p,40.6,R)*R.y;
+      float apertureWeight=smoothstep(9.,12.,side);
+      vec3 angular=totalSpecular*firstSurface/max(.04,fresnel.r);
+      vec3 reflectance=angular+firstSurface*gables(vRoom,R,.076)*.24;
+      vec3 occluded=mix(vec3(.024,.006,.002),vec3(.18,.17,.13),smoothstep(.0,3.,side));
+      outgoingLight-=totalSpecular;
+      outgoingLight+=finish*mix(firstSurface*occluded,reflectance,apertureWeight)*(1.7-firstSurface*.7);
+      outgoingLight+=vec3(.053,.023,.007)*rim;
     `);
   }
 }

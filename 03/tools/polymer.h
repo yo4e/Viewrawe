@@ -1,23 +1,23 @@
-// Surface diffusion in one convex vinyl block. Normalised radial profile,
+// Surface diffusion in one connected material. Normalised radial profile,
 // area-lumped quadrature in mm. Do not transport light to the wrapper.
 // A common symmetric normaliser and a retained self-weight leave a
 // constant field unchanged and conserve area-weighted flux per channel.
-void softenPolymer(vector<V>& light){
+void exchangeFlux(vector<V>& light,Kind kind,const char* name,float scale,float reach,V strength){
     vector<int> points;
     V low{100,100,100},high=low*(-1);
-    for(int i=0;i<int(tag.size());i++)if(tag[i]==Vinyl){
+    for(int i=0;i<int(tag.size());i++)if(tag[i]==kind){
         points.push_back(i);low=lo(low,P[i]);high=hi(high,P[i]);
     }
     if(points.empty())return;
     int n=points.size(),base=points.front();
-    if(points.back()-base+1!=n){fprintf(stderr,"Separate polymers must not exchange light\n");exit(7);}
+    if(points.back()-base+1!=n){fprintf(stderr,"Separate bodies must not exchange light\n");exit(7);}
     vector<float> area(n),mass(n);
-    for(auto &t:tris)if(tag[t.a]==Vinyl){
+    for(auto &t:tris)if(tag[t.a]==kind){
         V v=cross(t.e,t.f);
         float a=sqrtf(dot(v,v))*(1.e6f/6.f);
         area[t.a-base]+=a;area[t.b-base]+=a;area[t.c-base]+=a;
     }
-    constexpr float scale=.324f,reach=5.2f,pi=3.14159265f;
+    constexpr float pi=3.14159265f;
     const V span=(high-low)*(1000.f/reach);
     int dx=int(span.x)+3,dy=int(span.y)+3,dz=int(span.z)+3;
     vector<vector<int>> cell(dx*dy*dz);vector<int> at(n);
@@ -52,7 +52,7 @@ void softenPolymer(vector<V>& light){
         neighbours(i,[&](int j,float w){
             exchange=exchange+(light[base+j]-v)*(w/max(mass[i],mass[j]));
         });
-        result[i]=v+exchange*V{.798f,.741f,.687f};
+        result[i]=v+exchange*strength;
     });
     double flux[3]={},error[3]={};
     for(int i=0;i<n;i++){
@@ -66,6 +66,6 @@ void softenPolymer(vector<V>& light){
     }
     double worst=0.;
     for(int i=0;i<3;i++)worst=max(worst,abs(error[i])/max(1.e-9,flux[i]));
-    fprintf(stderr,"Polymer %d vertices, maximum relative flux change %.3g\n",n,worst);
+    fprintf(stderr,"%s %d vertices, maximum relative flux change %.3g\n",name,n,worst);
     if(worst>1.e-5)exit(9);
 }
