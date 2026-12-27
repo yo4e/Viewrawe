@@ -2,18 +2,9 @@ import {writePatches} from '../receivers.js';
 // Scene interchange in metres, linear sRGB, 32-bit little-endian components.
 import * as T from '../../vendor/three.module.js';
 import {compile} from '../../src/cluster.js';
-import {room} from '../scene.js';
+import {model as assembled} from './model.mjs';
 import fs from 'node:fs';
-const mat=(kind,color,options={})=>{
-  const m=new T.MeshStandardMaterial({color,...options});
-  m.userData.kind=kind;
-  return m;
-};
-function data(name){
-  const b=fs.readFileSync(new URL('../'+name+'.bin',import.meta.url));
-  return new Int16Array(b.buffer,b.byteOffset,b.byteLength/2);
-}
-const model=room(mat,data('loom'),data('warp'));
+const model=assembled();
 model.traverse(o=>{
   if(!o.isMesh)return;
   for(const k of ['position','normal','uv']){

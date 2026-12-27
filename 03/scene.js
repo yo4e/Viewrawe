@@ -1,3 +1,4 @@
+import {containers} from './objects/pots.js';
 import {pictures} from './objects/herbarium.js';
 import {entry} from './objects/entry.js';
 import {fittings} from './objects/ironwork.js';
@@ -38,6 +39,9 @@ export function room(mat,pattern,solved,pages){
   const prints=root.children.filter(o=>o.isGroup&&[.865,-1.009,-.971].includes(o.position.x));
   if(prints.length!==3)throw Error('Unknown frames');
   root.remove(...prints);pictures(root,mat,pages);
+  const plants=root.children.filter(o=>o.isGroup&&[.381,-1.64].includes(o.position.x));
+  if(plants.length!==2)throw Error('Unknown plants');
+  root.remove(...plants);containers(root,mat);
   const original=root.children.find(o=>o.material?.userData.kind==='floor');
   root.remove(original);boards(root,mat);
   function replace(label,make){
