@@ -1,0 +1,73 @@
+// Finite planar receivers. From the reflected eye each surface is its own
+// off-axis image plane. Its near clip plane rejects objects on the dry side
+// of the virtual camera, without needing a screen-space hit or history.
+import * as T from '../vendor/three.module.js';
+const vec=(x,y,z)=>new T.Vector3(x,y,z);
+export const receivers=[
+  {key:'coffee',origin:vec(.15,.84953,-1.39),normal:vec(0,1,0),axis:vec(1,0,0),w:.083,h:.083}
+];
+export function mirrorState(){
+  const result={mirror:{value:1}};
+  for(const {key} of receivers){
+    result[key+'Image']={value:null};
+    result[key+'Valid']={value:0};
+  }
+  return result;
+}
+export function planar(renderer,scene,groups,cut,state,type,small){
+  const view=new T.PerspectiveCamera(),field=new T.Frustum(),clip=new T.Matrix4();
+  const delta=vec(),basis=new T.Matrix4();
+  const stats={passes:0,triangles:0,calls:0};
+  const glass=groups.filter(m=>m.material.userData.reflector);
+  const planes=receivers.map(o=>{
+    const {w,h,axis,normal}=o;
+    const up=axis.clone().cross(normal).normalize();
+    const area=groups.filter(m=>m.material.userData.reflector===o.key);
+    const angle=new T.Quaternion().setFromRotationMatrix(basis.makeBasis(axis,up,normal.clone().negate()));
+    const rt=new T.WebGLRenderTarget(1,1,{type,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
+    return {...o,up,area,angle,rt,eye:vec(100,100,100),still:false};
+  });
+  function reflect(camera,frustum){
+    stats.passes=stats.triangles=stats.calls=0;
+    const save=renderer.getRenderTarget();
+    const still=!state.travel.value;
+    let changed=false;
+    for(const o of planes){
+      const {origin,axis,up,normal,w,h,angle,eye,rt,area,key}=o;
+      const valid=state[key+'Valid'];
+      valid.value=0;
+      if(!state.mirror.value||!area.some(m=>frustum.intersectsBox(m.geometry.boundingBox)))continue;
+      delta.subVectors(camera.position,origin);
+      const height=delta.dot(normal);
+      const px=w*renderer.domElement.height*camera.projectionMatrix.elements[5]/(2*Math.max(.008,delta.length()));
+      if(height<.001||px<9)continue;
+      const resolution=still?(small?448:832):(small?192:320);
+      const width=Math.min(resolution,Math.max(128,Math.ceil(px/128)*128));
+      valid.value=T.MathUtils.smoothstep(px,9,29);
+      // Reuse the reflected image across sub-pixel jitter. Keep the pupil
+      // of a very close lens small enough to preserve the reflected rim.
+      if(rt.width===width&&o.still===still&&eye.distanceToSquared(camera.position)<(still?1.42e-6:1e-13))continue;
+      rt.setSize(width,Math.round(width*h/w));
+      eye.copy(camera.position);o.still=still;
+      view.position.copy(eye).addScaledVector(normal,-2*height);
+      view.quaternion.copy(angle);
+      view.updateMatrixWorld();
+      const x=-delta.dot(axis),y=-delta.dot(up);
+      view.near=height;view.far=height+12;
+      view.projectionMatrix.makePerspective(x-w*.5,x+w*.5,y+h*.5,y-h*.5,view.near,view.far);
+      view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
+      field.setFromProjectionMatrix(clip.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse));
+      cut(field,true);
+      for(const m of glass)m.visible=false;
+      renderer.setRenderTarget(rt);
+      renderer.render(scene,view);
+      state[key+'Image'].value=rt.texture;
+      changed=true;
+      stats.passes++;
+      stats.calls+=renderer.info.render.calls;
+      stats.triangles+=renderer.info.render.triangles;
+    }
+    if(changed)renderer.setRenderTarget(save);
+  }
+  return {reflect,stats};
+}
