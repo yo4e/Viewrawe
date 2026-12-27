@@ -4,7 +4,16 @@
 export const atlasSize=[1280,1120];
 export const patches={
   slide: {rect:[0,0,1280,176],at:[-481,656,-966.5],face:'xy',size:[848,116]},
-  pedestal:{rect:[0,176,640,944],at:[178,398,-966.5],face:'xy',size:[420,633]}
+  pedestal:{rect:[0,176,640,944],at:[178,398,-966.5],face:'xy',size:[420,633]},
+  pigeonEast:{rect:[640,176,396,136],at:[127,782,-1634],face:'xz',size:[492,164]},
+  pigeonWest:{rect:[1036,176,244,136],at:[-795.5,782,-1634],face:'xz',size:[310,164]},
+  letterShelf:{rect:[640,312,408,128],at:[-378.5,861,-1634],face:'xz',size:[526,162]},
+  letterLo:{rect:[1048,312,232,128],at:[-795.5,875,-1634],face:'xz',size:[310,162]},
+  letterHi:{rect:[1048,440,232,128],at:[-795.5,963,-1634],face:'xz',size:[310,162]},
+  tags:{rect:[640,440,408,128],at:[-378.5,815.5,-1556],face:'xy',size:[524,152]},
+  bookcase1:{rect:[640,568,640,176],at:[-1585,111.5,340],face:'zx',size:[1260,313]},
+  bookcase2:{rect:[640,744,640,176],at:[-1585,464.5,340],face:'zx',size:[1260,313]},
+  bookcase3:{rect:[640,920,640,200],at:[-1592,825.5,340],face:'zx',size:[1370,344]}
 };
 const axis={x:[1,0,0],y:[0,1,0],z:[0,0,1]};
 export function plane({at,face,size}){

@@ -9,7 +9,15 @@ const mat=(kind,color,options={})=>{
   m.userData.kind=kind;
   return m;
 };
-const groups=compile(room(mat));
+const model=room(mat);
+model.traverse(o=>{
+  if(!o.isMesh)return;
+  for(const k of ['position','normal','uv']){
+    const data=o.geometry.attributes[k];
+    if(data&&!data.array.every(Number.isFinite))throw Error('Invalid '+k+' in '+o.name+' under '+o.parent.name);
+  }
+});
+const groups=compile(model);
 const file=fs.openSync(process.argv[2],'w');
 let count=0,tri=0;
 function put(a){fs.writeSync(file,a)}

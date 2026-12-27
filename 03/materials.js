@@ -1,3 +1,5 @@
+import {paperSurface} from './shaders/papers.js';
+import {bindSurface} from './shaders/bindery.js';
 import {receive} from './receivers.js';
 import {wood} from './shaders/wood.js';
 import {optics} from './shaders/optic.js';
@@ -33,6 +35,6 @@ export function illuminate(m,state){
     previous(s);
     s.fragmentShader='uniform float mirror, surface;\n'+s.fragmentShader;
     fixture(s,u);receive(s,u.receive);
-    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component)}
+    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component);bindSurface(s,component);paperSurface(s,component,u)}
   };
 }

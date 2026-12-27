@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {kiln} from '../objects/kiln.js';
 export function check(g,chi){
   const {position:p,normal:n}=g.attributes;
+  for(const item of Object.values(g.attributes))assert.ok(item.array.every(Number.isFinite));
   const e=new Map(),dups=[],I=g.index.array;
   let volume=0,area=0,sliver=0,reversed=0;
   const a=new T.Vector3(),b=a.clone(),c=a.clone(),N=a.clone(),d=a.clone();
@@ -101,3 +102,21 @@ for(const [a,b] of [[8,8],[16,128],[32,32],[128,256],[11,11]]){
   }
 }
 console.log('Wood/foam lattice wrap OK');
+import {bindery,bounds,shelve} from '../objects/volumes.js';
+const shelf=new T.Group(),volumes=bindery(raw);
+for(const near of [false,true]){
+  const b=volumes.volume(shelf,5,4,32,243,136,near);
+  for(const o of b.children)check(o.geometry,2);
+  const xyz=bounds(b);
+  assert.ok(Math.abs(xyz[1][1]-243)<.01&&Math.abs(xyz[0][2]+136)<.01);
+  for(const z of [0,Math.PI/2,-.23]){
+    shelve(b,0,12,-84,z,.073);
+    assert.ok(Math.abs(bounds(b)[0][1]-12)<.001);
+  }
+}
+import {packet,wax,face} from '../objects/papers.js';
+check(packet(212,111,2.6,11,0,0,.056,1.7),2);
+check(wax(),2);
+for(const close of [true,false])check(face(187,103,19.4,-2,6,-.029,close),2);
+import {surround} from '../objects/labels.js';
+check(surround(),0);

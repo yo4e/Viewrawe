@@ -1,3 +1,7 @@
+import {trays} from './objects/labels.js';
+import {papers} from './objects/papers.js';
+import {library,pigeonholes} from './objects/archive.js';
+import {bindery} from './objects/volumes.js';
 import {cabinet} from './objects/case.js';
 import {flora} from './objects/flora.js';
 import {lamp} from './objects/lamp.js';
@@ -18,6 +22,12 @@ export function room(mat){
   replace('Banker',lamp);
   const base=root.getObjectByName('Bureau').children[0];
   base.clear();cabinet(base,mat);
+  const lib=bindery(mat);
+  const shelves=root.getObjectByName('Bureau').children[1];
+  shelves.clear();
+  const kit=pigeonholes(shelves,mat,lib);
+  trays(shelves,kit,mat);papers(shelves,mat,lib);
+  library(root,mat,lib);
   replace('Kiln • celadon',kiln);
   let landscape;
   root.getObjectByName('Lakeshore').traverse(o=>{
@@ -27,6 +37,8 @@ export function room(mat){
   replace('Lakeshore',(g,m)=>computer(g,m,landscape));
   replace('Alpine flora',flora);
   root.updateMatrixWorld(true);
+  const seal=root.getObjectByName('seal');
+  const markCentre=seal.position.clone().set(0,0,0).applyMatrix4(seal.matrixWorld);
   function mark(label,probe,exclude){
     root.getObjectByName(label).traverse(o=>{
       if(o.isMesh)Object.assign(o.material.userData,{probe,exclude});
@@ -41,6 +53,7 @@ export function room(mat){
   root.traverse(o=>{
     if(!o.isMesh)return;
     const m=o.material;
+    if(m.userData.seal)m.userData.centre=markCentre;
     if(m.userData.finish==='reader'){
       m.userData.centre=o.position.clone().set(0,0,0).applyMatrix4(o.matrixWorld);
       m.userData.axis=o.position.clone().set(0,1,0).transformDirection(o.matrixWorld);
