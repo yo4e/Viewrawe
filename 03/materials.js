@@ -1,3 +1,6 @@
+import {networkPixels} from './objects/rays.js';
+import {tile} from './forms.js';
+import {leaves} from './shaders/leaves.js';
 import {earth} from './shaders/earth.js';
 import {gallery,paper} from './shaders/gallery.js';
 import {glass,windowFinish} from './shaders/window.js';
@@ -19,13 +22,13 @@ import {pores} from '../02/walnut.js';
 import {fixture} from './shaders/fixture.js';
 import {mirrorState} from './mirrors.js';
 import {saddleSurface} from './shaders/saddle.js';
-import {floatTile,xylemTile,shoeMarks,woolTile,napTile,strainTile,grainTile,rayTile,glazeTile,corkTile,cremaTile,satinTile,patinaTile} from './matter.js';
+import {areoles,floatTile,xylemTile,shoeMarks,woolTile,napTile,strainTile,grainTile,rayTile,glazeTile,corkTile,cremaTile,satinTile,patinaTile} from './matter.js';
 import * as T from '../vendor/three.module.js';
 import {illuminate as incoming} from '../02/daylight.js';
 import {kilnShader} from './shaders/kiln.js';
 
 export async function fields(){
-  const state={focalRug:{value:0},rugDetail:{value:1},threadDetail:{value:1},focalThread:{value:0},vessels:{value:pores()},receiver:{value:1},relief:{value:1},finish:{value:1},sourceScale:{value:1},figure:{value:1}};
+  const state={ribsField:{value:tile(networkPixels(),768)},areoleField:{value:areoles()},translucent:{value:1},focalRug:{value:0},rugDetail:{value:1},threadDetail:{value:1},focalThread:{value:0},vessels:{value:pores()},receiver:{value:1},relief:{value:1},finish:{value:1},sourceScale:{value:1},figure:{value:1}};
   const loader=new T.TextureLoader();
   await Promise.all(['book','desk','point','wide','cover','deck','cabinet','boards','rug'].map(async key=>{
     const t=await loader.loadAsync('03/light/'+key+'.webp');
@@ -47,6 +50,6 @@ export function illuminate(m,state){
     if(u.pane){glass(s,u.pane);return}
     s.fragmentShader='uniform float mirror, surface;\n'+s.fragmentShader;
     fixture(s,u);receive(s,u.receive);
-    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component);bindSurface(s,component);paperSurface(s,component,u);saddleSurface(s,component);nap(s,component);stitchSurfaces(s,u);trimSurface(s,component);oak(s,component);foundationSurface(s,component);beams(s,component);plasterSurface(s,component);windowFinish(s,component);paper(s,component);earth(s,component)}
+    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component);bindSurface(s,component);paperSurface(s,component,u);saddleSurface(s,component);nap(s,component);stitchSurfaces(s,u);trimSurface(s,component);oak(s,component);foundationSurface(s,component);beams(s,component);plasterSurface(s,component);windowFinish(s,component);paper(s,component);earth(s,component);leaves(s,component)}
   };
 }

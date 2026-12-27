@@ -16,12 +16,23 @@ import {surfaces} from '../src/surface.js';
 // tubular lamp seen from each surface. Both share the same GPU buffer.
 function transport(groups,bytes){
   let n=0;
-  for(const {geometry:g} of groups){
+  for(const {geometry:g,material:m} of groups){
     const size=4*g.attributes.position.count;
     if(n+size>bytes.length)throw Error('Lighting and geometry differ');
     const data=new T.InterleavedBuffer(bytes.subarray(n,n+size),4);
     g.setAttribute('bounce',new T.InterleavedBufferAttribute(data,3,0,true));
     g.setAttribute('glow',new T.InterleavedBufferAttribute(data,1,3,true));
+    if(m.userData.lamina){
+      // The opposite vertex in each front/back pair was lit by the
+      // other hemisphere. Reuse its three transport bytes as a varying.
+      const twin=new Uint8Array(3*size/4);
+      for(let i=0;i<size/4;i++){
+        if(g.attributes.color.getZ(i)!==1-(i%2))throw Error('Unpaired lamina');
+        const k=n+(i^1)*4;
+        for(let j=0;j<3;j++)twin[3*i+j]=bytes[k+j];
+      }
+      g.setAttribute('opposite',new T.BufferAttribute(twin,3,true));
+    }
     n+=size;
   }
   if(n!==bytes.length)throw Error('Unexpected light field length');

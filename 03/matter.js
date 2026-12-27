@@ -459,3 +459,28 @@ export function floatTile(){
     v[2]=.5+tint;
   },1.47);
 }
+
+// Areoles between the minor veins. The nearest two cell distances provide
+// a thin continuous line at the shared wall. Larger veins use the axes
+// of the actual leaf, never a repeating texture.
+export function areoles(){
+  const rand=rnd(83391),n=noise(rand,256),w=512,K=32;
+  const sites=Array.from({length:K*K},()=>[.18+rand()*.64,.18+rand()*.64,rand()]);
+  return field(w,(x,y,v)=>{
+    const u=x/16+.142*n(x/8,y/8,64),t=y/16+.106*n(y/8,x/8,64);
+    const ix=Math.floor(u),iy=Math.floor(t);
+    let small=12,next=12,h=.5;
+    for(let j=iy-1;j<=iy+1;j++)for(let i=ix-1;i<=ix+1;i++){
+      const q=sites[(i&31)+(j&31)*K];
+      const d=(i+q[0]-u)**2+(j+q[1]-t)**2;
+      if(d<small){next=small;small=d;h=q[2]}
+      else if(d<next)next=d;
+    }
+    const dist=Math.sqrt(next)-Math.sqrt(small);
+    const wall=1.-smooth(dist/.193);
+    const bump=n(x/4,y/4,128),cells=n(x/2,y/2);
+    v[0]=.113+wall*.793+.101*(rand()-.5);
+    v[1]=.176*wall+.116*bump+.04*cells+.017*rand();
+    v[2]=.5+.19*(h-.5)+.091*cells+.34*bump+.251*n(x/32,y/16,16,32)+.323*n(x/64,y/64,8);
+  });
+}
