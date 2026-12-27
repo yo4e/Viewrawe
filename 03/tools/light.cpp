@@ -392,14 +392,24 @@ Surface vertex(int i){
     V n=unit(N[i]);
     return {P[i]+n*(tag[i]==Room?.00019f:.000012f),n};
 }
-V transport(Surface s,const vector<V>& incident,int K,int id){
+#include "balance.h"
+V transport(Surface s,const vector<V>& incident,int K,int id,float mode=0){
     V p=s.p,n=s.n;
     V b=unit(cross(n,fabsf(n.y)<.93f?V{0,1,0}:V{1,0,0})),t=cross(n,b);
     V sum{};
     float phase=scramble(id+31),jitter=scramble(id+71);
+    Mouth port(p,n,K,mode);
+    int m=port.count,h=K-m;
+    float du=m?scramble(id+37):0,dv=m?scramble(id+122):0;
     for(int j=0;j<K;j++){
-        float a=2*pi*frac(.618033989f*j+phase),r=(j+jitter)/K;
-        V d=(b*cosf(a)+t*sinf(a))*sqrtf(r)+n*sqrtf(1-r);
+        V d;
+        if(j<h){
+            float a=2*pi*frac(.618033989f*j+phase),r=(j+jitter)/h;
+            d=(b*cosf(a)+t*sinf(a))*sqrtf(r)+n*sqrtf(1-r);
+        }else{
+            d=port.aim((j-h+du)/m,frac(.618033989f*(j-h)+dv));
+            if(dot(n,d)<=0.f)continue;
+        }
         auto hit=ray<false>(p,d,8.f);
         if(hit.i==-1)continue;
         auto &tri=tris[hit.i];
@@ -410,7 +420,12 @@ V transport(Surface s,const vector<V>& incident,int K,int id){
         // A paper underside transmits only a fraction of the incoming light.
         V face=cross(tri.e,tri.f);
         if(dot(face,d)>0.f)L=L*(tag[tri.a]==Leaf?.15f:.04f);
-        sum=sum+lo(V{3.5f,3.5f,3.5f},L);
+        float weight=1;
+        if(m){
+            float c=max(1.e-12f,dot(n,d));
+            weight=K*c/(h*c+m*port.density(d));
+        }
+        sum=sum+lo(V{3.5f,3.5f,3.5f},L)*weight;
     }
     return sum*(1.f/K);
 }
@@ -456,98 +471,119 @@ void save(const char *path,const vector<V>& data,const vector<float> *glow=nullp
 }
 #include "polymer.h"
 #include "filter.h"
+#include "revisit.h"
 // Independent fields in receiver space. Sample the leaf itself, not
 // whatever happens to be visible above it. Otherwise pencil parallax would
 // reveal a hole when looking underneath the tip. x,z in metres; +z is down.
 V rotateXZ(float x,float z,float yaw){
     return {cosf(yaw)*x+sinf(yaw)*z,0,-sinf(yaw)*x+cosf(yaw)*z};
 }
-void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
+// All receiver paths originate from the corresponding physical point.
+// Keep this lookup shared with the independent sample-count trials.
+bool receiver(int level,int W,int H,int i,Surface &s,float &depth,bool &keyRim){
+    float u=((i%W+.5f)/W-.5f),v=((i/W+.5f)/H-.5f);
+    if(level==6){
+        int x=i%W,y=i/W,key=0;
+        for(const auto &p:patches){
+            ++key;
+            if(x<p.x||y<p.y||x>=p.x+p.w||y>=p.y+p.h)continue;
+            float a=(x-p.x+.5f)/p.w-.5f,b=(y-p.y+.5f)/p.h-.5f;
+            s={p.at+p.u*a+p.v*b+p.n*.000018f,p.n};
+            depth=float(key);
+            break;
+        }
+        if(depth<0)return false;
+    }else if(level==7||level==8){
+        // Keep the receivers independent at the transition to the rug.
+        // The floor sees the knotted fringe even if we look beneath it.
+        const bool floor=level==7;
+        const V origin=floor?V{3.864f*u,.013f,.11f+4.14f*v}:V{.04f+2.524f*u,.021f,.22f+2.184f*v};
+        if(floor&&fabsf(origin.x-.04f)<1.193f&&fabsf(origin.z-.22f)<1.022f)return false;
+        Hit h=floor?ray<false,3>(origin,{0,-1,0},.022f):ray<false,4>(origin,{0,-1,0},.022f);
+        if(h.i<0)return false;
+        const auto &t=tris[h.i];
+        V n=unit(N[t.a]*(1-h.u-h.v)+N[t.b]*h.u+N[t.c]*h.v);
+        if(n.y<.54f)return false;
+        s={t.p+t.e*h.u+t.f*h.v+n*.000023f,n};
+    }else if(level==0){
+        s={{-.069f+.46f*u,.770018f,-1.15f+.37f*v},{0,1,0}};
+    }else if(level==3){
+        s={{-.29f+1.46f*u,.770018f,-1.34f+.80f*v},{0,1,0}};
+    }else if(level==4){
+        V q=rotateXZ(.166f*u,.218f*v,.158f);
+        s={{-.831f+q.x,.799218f,-1.136f+q.z},{0,1,0}};
+    }else if(level==5){
+        const int x=i%W,y=i/W;
+        const Chart *chart=nullptr;
+        for(auto &m:charts)if(x>=m.x&&x<m.x+m.w&&y>=m.y&&y<m.y+m.h){chart=&m;break;}
+        if(!chart)return false;
+        keyRim=chart->kind==17;
+        float a=(x-chart->x+.5f)/chart->w-.5f,b=(y-chart->y+.5f)/chart->h-.5f;
+        if(chart->transpose)swap(a,b);
+        V q=rotateXZ(a*chart->width,b*chart->depth+chart->z,.073f);
+        V origin=V{-.436f,.797f,-1.317f}+q;
+        auto hit=ray<false,2>(origin,{0,-1,0},.025f,chart->kind);
+        if(hit.i<0)return false;
+        const auto &t=tris[hit.i];
+        V n=unit(N[t.a]*(1-hit.u-hit.v)+N[t.b]*hit.u+N[t.c]*hit.v);
+        if(n.y<.946f||cross(t.e,t.f).y<=0)return false;
+        s={t.p+t.e*hit.u+t.f*hit.v+n*.000013f,n};
+        if(s.p.y<chart->minY)return false;
+    }else{
+        V q=level==1?V{.30f*u,0,.225f*v}:
+            V{.078f,0,.001f}+rotateXZ(.050f*u,.2f*v,atan2f(-64,164));
+        V origin=V{-.069f,.85f,-1.15f}+rotateXZ(q.x,q.z,-.135f);
+        Hit h=ray<false,true>(origin,{0,-1,0},.1f);
+        if(h.i<0)return false;
+        Tri &t=tris[h.i];
+        V n=unit(N[t.a]*(1-h.u-h.v)+N[t.b]*h.u+N[t.c]*h.v);
+        s={t.p+t.e*h.u+t.f*h.v+n*.000012f,n};
+    }
+    if(level!=6)depth=s.p.y+.021f;
+    return true;
+}
+struct Pair {V rgb;float auxiliary,variance;};
+Pair integrate(Surface s,const vector<V>& field,int i,int level,int k,bool keyRim,float mode=0){
+    int half=max(4,(k+1)/2);
+    // These narrow strips see rare high-energy secondary hits. Keep
+    // direct-light sampling unchanged and stratify additional paths.
+    const int indirect=keyRim?max(112,half):half;
+    auto estimate=[&](int id,float &light){
+        float sun=0,bulb=0;
+        V total=windowLight(s.p,s.n,half,id+3371,Method::Production,&sun)+
+            fixture(s.p,s.n,half,id+573,&bulb)+transport(s,field,indirect,id+236,mode);
+        // The book and keyboard lie under the fixture. Elsewhere
+        // alpha resolves solar incidence under fine occluders.
+        light=(level==4||level==5)?bulb:sun;
+        return total;
+    };
+    float u2=0,v2=0;
+    V a=estimate(i,u2),b=estimate(i+87251,v2);
+    return {(a+b)*.5f,(u2+v2)*.5f,.25f*signalPower(a-b)};
+}
+int budget(int level,int W,int i,int S){
+    float u=(i%W+.5f)/W-.5f;
+    return (level==2&&fabsf(u)<.255f)?S*2:S;
+}
+void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path,int mode=-1,bool rescan=true){
+    if(mode<0)mode=level==5?30:(level==7||level==8)?0:10;
     vector<V> data(W*H);
     vector<float> depth(W*H,-1.f),gloss(W*H,0.f),variance(W*H);
     parallel(W*H,[&](int i){
-        float u=((i%W+.5f)/W-.5f),v=((i/W+.5f)/H-.5f);
-        Surface s;
-        bool keyRim=false;
-        if(level==6){
-            int x=i%W,y=i/W,key=0;
-            for(const auto &p:patches){
-                ++key;
-                if(x<p.x||y<p.y||x>=p.x+p.w||y>=p.y+p.h)continue;
-                float a=(x-p.x+.5f)/p.w-.5f,b=(y-p.y+.5f)/p.h-.5f;
-                s={p.at+p.u*a+p.v*b+p.n*.000018f,p.n};
-                depth[i]=float(key);
-                break;
-            }
-            if(depth[i]<0)return;
-        }else if(level==7||level==8){
-            // Keep the receivers independent at the transition to the rug.
-            // The floor sees the knotted fringe even if we look beneath it.
-            const bool floor=level==7;
-            const V origin=floor?V{3.864f*u,.013f,.11f+4.14f*v}:V{.04f+2.524f*u,.021f,.22f+2.184f*v};
-            if(floor&&fabsf(origin.x-.04f)<1.193f&&fabsf(origin.z-.22f)<1.022f)return;
-            Hit h=floor?ray<false,3>(origin,{0,-1,0},.022f):ray<false,4>(origin,{0,-1,0},.022f);
-            if(h.i<0)return;
-            const auto &t=tris[h.i];
-            V n=unit(N[t.a]*(1-h.u-h.v)+N[t.b]*h.u+N[t.c]*h.v);
-            if(n.y<.54f)return;
-            s={t.p+t.e*h.u+t.f*h.v+n*.000023f,n};
-        }else if(level==0){
-            s={{-.069f+.46f*u,.770018f,-1.15f+.37f*v},{0,1,0}};
-        }else if(level==3){
-            s={{-.29f+1.46f*u,.770018f,-1.34f+.80f*v},{0,1,0}};
-        }else if(level==4){
-            V q=rotateXZ(.166f*u,.218f*v,.158f);
-            s={{-.831f+q.x,.799218f,-1.136f+q.z},{0,1,0}};
-        }else if(level==5){
-            const int x=i%W,y=i/W;
-            const Chart *chart=nullptr;
-            for(auto &m:charts)if(x>=m.x&&x<m.x+m.w&&y>=m.y&&y<m.y+m.h){chart=&m;break;}
-            if(!chart)return;
-            keyRim=chart->kind==17;
-            float a=(x-chart->x+.5f)/chart->w-.5f,b=(y-chart->y+.5f)/chart->h-.5f;
-            if(chart->transpose)swap(a,b);
-            V q=rotateXZ(a*chart->width,b*chart->depth+chart->z,.073f);
-            V origin=V{-.436f,.797f,-1.317f}+q;
-            auto hit=ray<false,2>(origin,{0,-1,0},.025f,chart->kind);
-            if(hit.i<0)return;
-            const auto &t=tris[hit.i];
-            V n=unit(N[t.a]*(1-hit.u-hit.v)+N[t.b]*hit.u+N[t.c]*hit.v);
-            if(n.y<.946f||cross(t.e,t.f).y<=0)return;
-            s={t.p+t.e*hit.u+t.f*hit.v+n*.000013f,n};
-            if(s.p.y<chart->minY)return;
-        }else{
-            V q=level==1?V{.30f*u,0,.225f*v}:
-                V{.078f,0,.001f}+rotateXZ(.050f*u,.2f*v,atan2f(-64,164));
-            V origin=V{-.069f,.85f,-1.15f}+rotateXZ(q.x,q.z,-.135f);
-            Hit h=ray<false,true>(origin,{0,-1,0},.1f);
-            if(h.i<0)return;
-            Tri &t=tris[h.i];
-            V n=unit(N[t.a]*(1-h.u-h.v)+N[t.b]*h.u+N[t.c]*h.v);
-            s={t.p+t.e*h.u+t.f*h.v+n*.000012f,n};
-        }
-        if(level!=6)depth[i]=s.p.y+.021f;
-        int k=(level==2&&fabsf(u)<.255f)?S*2:S;
-        int half=max(4,(k+1)/2);
-        // These narrow strips see rare high-energy secondary hits. Keep
-        // direct-light sampling unchanged and stratify additional paths.
-        const int indirect=keyRim?max(112,half):half;
-        auto estimate=[&](int id,float &light){
-            float sun=0,bulb=0;
-            V total=windowLight(s.p,s.n,half,id+3371,Method::Production,&sun)+
-                fixture(s.p,s.n,half,id+573,&bulb)+transport(s,field,indirect,id+236);
-            // The book and keyboard lie under the fixture. Elsewhere
-            // alpha resolves solar incidence under fine occluders.
-            light=(level==4||level==5)?bulb:sun;
-            return total;
-        };
-        float u2=0,v2=0;
-        V a=estimate(i,u2),b=estimate(i+87251,v2);
-        data[i]=(a+b)*.5f;
-        gloss[i]=(u2+v2)*.5f;
-        variance[i]=.25f*signalPower(a-b);
+        Surface s;bool keyRim=false;
+        if(!receiver(level,W,H,i,s,depth[i],keyRim))return;
+        auto q=integrate(s,field,i,level,budget(level,W,i,S),keyRim,mode);
+        data[i]=q.rgb;gloss[i]=q.auxiliary;variance[i]=q.variance;
     });
-    filterReceiver(W,H,level,S,depth,variance,data,gloss);
+    if(rescan){
+        int newBudget=max(1536,S*3);
+        int changed=revisit(W,H,level,S,depth,variance,data,gloss,{1,.009f},[&](int i){
+            Surface s;bool keyRim=false;float local=-1;
+            if(!receiver(level,W,H,i,s,local,keyRim))abort();
+            return integrate(s,field,i+1148077,level,newBudget,keyRim);
+        });
+        fprintf(stderr,"receiver %d: %d / %d points revisited at %d\n",level,changed,W*H,newBudget);
+    }else filterReceiver(W,H,level,S,depth,variance,data,gloss);
     vector<V> tmp(W*H);
     // Padding for bilinear and mip filtering across curved leaf silhouettes.
     if(level==1||level==2||level==5||level==7||level==8)for(int k=0;k<12;k++){
@@ -594,7 +630,7 @@ int main(int argc,char**argv){
         return h<.41f?V{.08f,.094f,.126f}:h<.78f?V{.76f,.57f,.39f}:V{.22f,.33f,.49f};
     };
     for(int i=0;i<M;i++)field[i]=direct[i]+screen(i);
-    parallel(M,[&](int i){first[i]=transport(vertex(i),field,tag[i]==Sheet?max(144,S):S,i);});
+    parallel(M,[&](int i){first[i]=transport(vertex(i),field,tag[i]==Sheet?max(144,S):S,i,(tag[i]==Ground||tag[i]==Rug)?0:10);});
     smooth(first,2);report("one bounce");
     parallel(M,[&](int i){second[i]=transport(vertex(i),first,max(tag[i]==Sheet?72:4,S/2),i+981);});
     smooth(second,2);report("two bounces");
