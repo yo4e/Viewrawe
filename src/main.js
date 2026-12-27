@@ -1,0 +1,115 @@
+import {webGL,build} from './engine.js';
+import {study} from './study.js';
+import {Film} from './film.js';
+import {views,Navigation} from './navigation.js';
+import {Quality} from './quality.js';
+
+const $=s=>document.querySelector(s);
+const loading=$('#loading'), canvas=$('canvas');
+const stage=s=>$('#stage').textContent=s;
+const next=()=>new Promise(requestAnimationFrame);
+function failed(e){
+  console.error(e);loading.classList.remove('done');
+  stage('書斎を開けませんでした。WebGL 2 と通信環境をご確認ください。');
+  $('.track').hidden=true;$('#retry').hidden=false;
+  $('#retry').onclick=()=>location.reload();
+}
+async function open(){
+  performance.mark('boot');
+  const start=performance.now(),r=webGL(canvas);
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();failed('WebGL context lost');
+  });
+  canvas.addEventListener('webglcontextrestored',()=>location.reload());
+  stage('素材を読み込んでいます');
+  await next();
+  const world=await build(r,study,stage);
+  const film=new Film(r,world),quality=new Quality(world.small);
+  const dlg=$('dialog'),buttons=new Map(),meter=$('#meter');
+  const ui={
+    pose(key,mag){
+      for(const [k,b] of buttons)if(b.getAttribute('aria-pressed')!==String(key===k))b.setAttribute('aria-pressed',String(key===k));
+      const label=Number(mag.toFixed(1))+'×';
+      if($('#times').textContent!==label)$('#times').textContent=label;
+    },
+    open:()=>dlg.open,help:()=>{nav.keys.clear();if(!dlg.open)dlg.showModal()},
+    hide:()=>{
+      const clean=document.body.classList.toggle('clean');
+      $('#clean').setAttribute('aria-label',clean?'操作表示を戻す':'操作表示を隠す');
+      $('#clean').title=clean?'操作表示を戻す（H）':'表示を隠す（H）';
+    }
+  };
+  for(const [key,[label]] of Object.entries(views)){
+    const b=document.createElement('button');b.textContent=label;b.id='view-'+key;
+    b.onclick=()=>nav.select(key);$('nav').append(b);buttons.set(key,b);
+  }
+  let requested=false,dirty=false,sample=0,deadline=0,last=0,prevMotion=false;
+  let status={},first=true,run=0,stillStart=0,readyMs=0;
+  function schedule(){if(!requested){requested=true;requestAnimationFrame(draw)}}
+  function wake(){
+    if(!dirty){run++;sample=0}
+    status.done=false;dirty=true;deadline=performance.now()+130;schedule();
+  }
+  const nav=new Navigation(canvas,world,wake,ui);
+  canvas.addEventListener('pointerdown',()=>$('#intro').classList.add('done'),{once:true});
+  $('nav').addEventListener('click',()=>$('#intro').classList.add('done'),{once:true});
+  const entry=new URLSearchParams(location.search).get('view')||location.hash.slice(1);
+  if(Object.hasOwn(views,entry))nav.select(entry);
+  $('#closer').onclick=()=>nav.zoom(1.35);
+  $('#wider').onclick=()=>nav.zoom(1/1.35);
+  $('#times').onclick=()=>nav.zoom(1/nav.magnification);
+  $('#info').onclick=ui.help;$('#clean').onclick=ui.hide;$('#close').onclick=()=>dlg.close();
+  dlg.onclick=e=>{if(e.target===dlg){
+    const a=dlg.getBoundingClientRect();
+    if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)dlg.close();
+  }};
+  $('#quality').onchange=e=>{quality.mode=e.target.value;wake()};
+  $('#measure').onchange=e=>{meter.hidden=!e.target.checked;wake()};
+  addEventListener('resize',()=>nav.preset?nav.select(nav.preset):wake());
+  addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+  function draw(now){
+    requested=false;
+    if(document.hidden||r.getContext().isContextLost())return;
+    const delta=last?now-last:16.67;last=now;
+    const walking=nav.walk(Math.min(.06,delta*.001));
+    const moving=dirty||walking;
+    if(moving&&prevMotion)quality.observe(delta);
+    prevMotion=moving;dirty=false;
+    const still=!moving&&now>=deadline;
+    if(!moving&&!still){schedule();return}
+    if(still&&!sample)stillStart=performance.now();
+    const [w,h,target]=quality.limits(innerWidth,innerHeight,devicePixelRatio,still);
+    if(first)performance.mark('firstDraw');
+    const stats=film.expose(w,h,still?sample:0,still);
+    if(first)performance.mark('firstSubmit');
+    if(still)sample++;
+    status={...stats,run,target,scale:quality.scale,done:still&&sample>=target,
+      interval:delta,readyMs,accumulationMs:still?performance.now()-stillStart:0};
+    if(!meter.hidden)meter.textContent=
+      w+' × '+h+'   '+(still?sample+' / '+target:'移動中')+
+      '\n'+stats.calls+' draw calls'+
+      '\n'+stats.triangles.toLocaleString('en-US')+' triangles'+
+      (moving&&delta<130?'\n'+delta.toFixed(1)+' ms / frame':'');
+    if(first){
+      first=false;
+      requestAnimationFrame(()=>{
+        performance.mark('previewReady');
+        readyMs=performance.now()-start;
+        loading.classList.add('done');
+        setTimeout(()=>$('#intro').classList.add('done'),6500);
+      });
+    }
+    if(!status.done)schedule();
+  }
+  // Opt-in instrumentation used for the reproducible trials in docs/REPORT.md.
+  if(new URLSearchParams(location.search).has('lab')){
+    window.lab={world,nav,film,quality,wake,get stats(){return {...status,readyMs}},
+      configure({gi=1,detail=1,contact=1,cull=true,lens=true}={}){
+        world.state.gi.value=gi;world.state.detail.value=detail;
+        film.U.contact.value=contact;film.cull=cull;film.lens=lens;wake();
+      }
+    };
+  }
+  stage('書斎に入ります');
+}
+open().catch(failed);

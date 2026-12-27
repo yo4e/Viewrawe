@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>見比べる　|　Viewrawe</title>
+<link rel="icon" href="mark.svg">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#191715;color:#f3e7d5;font-family:system-ui,-apple-system,sans-serif}
+body{width:min(1160px,94vw);margin:auto;padding:25px 0 30px}
+header,nav,footer{display:flex;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #fcebd128;padding-bottom:17px}
+strong{font:normal 26px Georgia,serif;letter-spacing:-.7px;display:flex;align-items:center;gap:10px}
+a{color:#ebce9e;text-underline-offset:4px;font-size:13px}
+h1{font:500 clamp(18px,2.6vw,27px)/1.4 "Hiragino Mincho ProN",serif;letter-spacing:.08em;margin:21px 0 8px}
+p{color:#d8cfc3;font-size:13px;line-height:1.8;margin:7px 0 14px}
+nav{gap:8px}
+button{border:1px solid #e9d8bb40;border-radius:20px;padding:8px 16px;font:inherit;font-size:13px;cursor:pointer;background:transparent;color:inherit}
+button[aria-pressed=true]{background:#eddbbc;color:#392a1c}
+figure{width:min(100%,max(680px,102vh));margin:20px auto 18px;position:relative;aspect-ratio:1.6;--p:50%}
+figure img,figure input{position:absolute;width:100%;height:100%;inset:0;margin:0;display:block}
+#left{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+figure input{opacity:0;cursor:ew-resize;touch-action:pan-y;z-index:2}
+figure:focus-within{outline:2px solid #e0bd8c;outline-offset:3px}
+figure i{position:absolute;width:2px;height:100%;background:#fff4e2;top:0;left:var(--p);transform:translateX(-50%);box-shadow:0 1px 4px #0005}
+figure i:after{content:"‹  ›";font:22px/1 Georgia;white-space:pre;display:grid;place-content:center;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;width:40px;height:40px;background:#fff4e2;color:#221a15;box-shadow:1px 2px 10px #21190635}
+figure span{position:absolute;top:13px;font-size:12px;background:#1c1712be;color:#fff9ee;padding:5px 10px;border-radius:5px}
+#before{left:13px}#after{right:13px}
+footer{justify-content:center;gap:16px;font-size:12px;color:#cdbda8;text-align:center}
+@media(max-width:620px){body{width:91vw}header strong{font-size:22px}nav{gap:5px}button{padding:7px 11px}figure span{font-size:10px;top:6px;padding:4px 7px}#before{left:6px}#after{right:6px}figure i:after{width:31px;height:31px;font-size:18px}}
+</style>
+</head>
+<body>
+<header><strong><img alt="" src="mark.svg" width="30">Viewrawe</strong><a href="./">書斎に入る ↗</a></header>
+<h1>屋根裏の書斎を見比べる</h1>
+<nav aria-label="比較する条件"></nav>
+<p id="desc" aria-live="polite"></p>
+<figure>
+ <img id="right" alt=""><img id="left" alt=""><span id="before"></span><span id="after"></span><i></i>
+ <input type="range" min="0" max="100" value="50" aria-label="左右の比較境界">
+</figure>
+<footer><span>境界を左右にドラッグ　·　Chrome で描画した 1280 × 800 px の記録</span><a id="large" target="_blank" rel="noopener">右の画像を原寸で開く</a><a href="https://github.com/yo4e/Viewrawe/blob/main/docs/REPORT.md">計測結果 ↗</a></footer>
+<script>
+const pairs=[
+ ['光','attic-flat','attic','一様な環境光','窓の光と室内の反射','梁の付け根と家具の下に注目してください。右では窓から届く光と一回反射を事前計算し、画面上の奥行きから接触部の陰を補いました。'],
+ ['静止後','attic-motion','attic','操作中の1枚','静止後の14枚','同じ解像度で比較しています。窓枠の影、細い椅子の背、鉢植えの輪郭に、標本の数と光の計算の違いが現れます。'],
+ ['木目','wood-flat','wood','木目なし','ウォールナット','天板の色、微細な凹凸、場所ごとの粗さを切り替えます。窓の映り込みが木目に沿って崩れる様子が見えます。'],
+ ['紙と鉛筆','paper-flat','paper','紙面の模様なし','罫線と紙の繊維','同じ鉛筆を同じ距離から撮影しました。右では紙の繊維を乱数で配置しています。角や綴じ目の反りは両方とも立体です。'],
+ ['編み地','fibre-flat','fibre','布の起伏のみ','編み目と毛羽','編み目の色と凹凸に加え、右では画面上で見分けられるところへ約4.3万本の短い毛羽を生成しました。稜線の上に出る繊維を拡大してみてください。'],
+ ['ズーム','bureau','zoom','机上の全体','同じ位置から3倍','同じ立ち位置でレンズの画角を縦48°から約16.9°に絞り、中央を再描画しました。左右の画像は写る範囲が違います。']
+];
+const $=s=>document.querySelector(s);
+const strip=$('nav'),range=$('input');
+function slide(){$('figure').style.setProperty('--p',range.value+'%')}
+range.oninput=slide;
+function pick(i){
+ const [name,l,r,a,b,d]=pairs[i];
+ $('#desc').textContent=d;
+ $('#left').src='docs/plates/'+l+'.webp';$('#right').src='docs/plates/'+r+'.webp';
+ $('#left').alt=name+'・'+a;$('#right').alt=name+'・'+b;
+ $('#before').textContent=a;$('#after').textContent=b;
+ $('#large').href=$('#right').src;
+ Array.from(strip.children).forEach((n,j)=>n.setAttribute('aria-pressed',String(i===j)));
+ range.value=50;slide();
+}
+pairs.forEach(([label],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>pick(i);strip.append(b)});
+pick(0);
+</script>
+</body>
+</html>
