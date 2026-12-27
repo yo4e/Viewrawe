@@ -19,6 +19,7 @@ import {nap} from './shaders/nap.js';
 import {paperSurface} from './shaders/papers.js';
 import {bindSurface} from './shaders/bindery.js';
 import {receive} from './receivers.js';
+import {tubes} from './objects/endgrain.js';
 import {wood} from './shaders/wood.js';
 import {optics} from './shaders/optic.js';
 import {gateState} from './gate.js';
@@ -42,7 +43,7 @@ export async function fields(){
     if(key==='envelope'){t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;t.anisotropy=1}
     state[key+'Light']={value:t};
   }));
-  return {...state,floatField:{value:floatTile()},xylem:{value:xylemTile()},floorWear:{value:shoeMarks()},woolField:{value:woolTile()},napField:{value:napTile()},pile:{value:1},strainField:{value:strainTile()},grainField:{value:grainTile()},rayField:{value:rayTile()},patinaField:{value:patinaTile()},satinField:{value:satinTile()},glazeField:{value:glazeTile()},corkField:{value:corkTile()},cremaField:{value:cremaTile()},aperture:{value:.327},...mirrorState(),...gateState(),surface:{value:1}};
+  return {...state,solidGrain:{value:1},crossSection:{value:tubes()},floatField:{value:floatTile()},xylem:{value:xylemTile()},floorWear:{value:shoeMarks()},woolField:{value:woolTile()},napField:{value:napTile()},pile:{value:1},strainField:{value:strainTile()},grainField:{value:grainTile()},rayField:{value:rayTile()},patinaField:{value:patinaTile()},satinField:{value:satinTile()},glazeField:{value:glazeTile()},corkField:{value:corkTile()},cremaField:{value:cremaTile()},aperture:{value:.327},...mirrorState(),...gateState(),surface:{value:1}};
 }
 
 export function illuminate(m,state){

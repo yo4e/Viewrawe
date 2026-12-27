@@ -1,3 +1,4 @@
+import {flitches} from './flitches.js';
 import {survey} from './survey.js';
 import {varnishMirror,varnishState} from './local.js';
 import {sunlight} from './sky.js';
@@ -79,6 +80,7 @@ export async function build(renderer,makeScene,progress) {
   const model=makeScene(mat,pattern,solved,pages);
   performance.mark('modellingReady');
   const groups=compile(model);
+  flitches(model,groups);
   performance.mark('geometryReady');
   const vertices=transport(groups,new Uint8Array(bytes),sun.samples);
   diffuseSeeds(groups);

@@ -1,3 +1,4 @@
+import {xylem} from './section.js';
 import {reflectedDesk} from './varnish.js';
 import {brdf,finish,craft} from './shared.js';
 
@@ -244,11 +245,12 @@ export function wood(s,key){
   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','')
     .replace('#include <map_fragment>','')
     .replace(/vec2 timber=vRoom\.xz;[\s\S]*?(?=#include <lights_physical_fragment>)/,'');
+  const section=xylem(s,key);
   brdf(s,`
     float grainAxis=craftUV.y;
     float grainSeed=craftUV.x;
     float edgeWear=0.;
-  `+(top?crossband:key==='fielded'?fielded:key==='entry'?footAndHand:'')+(bent?steam:cut)+(top||key==='fielded'?edge:key==='entry'?rubbed:''));
+  `+(top?crossband:key==='fielded'?fielded:key==='entry'?footAndHand:'')+(bent?steam:cut)+section+(top||key==='fielded'?edge:key==='entry'?rubbed:''));
   if(top)s.fragmentShader=s.fragmentShader.replace('void main() {',reflectedDesk+'\nvoid main() {');
   finish(s,lustre+(top?`
       vec3 farWood=totalSpecular*ambientVisibility+fresnel*gables(vRoom,R,material.roughness)*access*.489;
