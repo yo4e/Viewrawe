@@ -36,7 +36,7 @@ export function timbers(root,mat){
     for(let j=0;j<bents.length;j++){
       const z=bents[j],name=side+(j+1);
       beam({name:name+' post',o:[stile,.42,z],long:Y,up:out,w:136,h:146,
-        r:8.4,end:postTop-.62,sockets:[{face:3,d:postTop-63},{face:3,d:88.2,r:8.7}]});
+        r:8.4,start:-20.14,end:postTop-.62,sockets:[{face:3,d:postTop-63},{face:3,d:88.2,r:8.7}]});
       const seat=rest+.213;
       const yPin=2399;
       const atGable=j===0||j===3;

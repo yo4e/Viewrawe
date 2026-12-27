@@ -3,6 +3,7 @@
 // over an uninterrupted piece of wood. U wraps only inside a single board.
 import * as T from '../../vendor/three.module.js';
 import {tau,mix,repeat,group,mesh,material,Skin,rnd,smooth} from '../forms.js';
+import {cutout,backing} from './infill.js';
 import {cap,soften,block} from '../mill.js';
 
 const scan=[
@@ -78,8 +79,9 @@ export function millBlank(stock){
   const angle=seed*54.51;
   const top=(x,z)=>datum+cup*(2*x/w-1)**2+.077*sin(z*.011+angle)
     +sway*.14*cos(z*.004+angle-.5)+.016*sin(x*.157+z*.041+angle);
+  const post=cutout(stock);
   const grain=(x,z,y,tone=1,bruise=0)=>{
-    const side=min(x,w-x),end=min(z,d-z),edge=min(side,end);
+    const side=min(x,w-x),end=min(z,d-z),edge=post?min(side,end,post.distance(x,z)):min(side,end);
     const k=x/w,l=z/d;
     const u=mix(u0,u1,reverse?1-l:l)/2048,v=1.-mix(v1,v0,reverse?1-k:k)/2048;
     col.push(mix(.18,tone,smooth((y+3.61)/3.428)),seed,bruise+1.-smooth(edge/3.76));
@@ -87,11 +89,25 @@ export function millBlank(stock){
   };
   // Index a small square station at each pin and triangulate its aperture
   // separately. A nail driven into the dished cavity has a real silhouette.
-  const spots=repeat(bays+1,j=>j===0?23.46:j===bays?d-23.46:d*j/bays);
-  const stops=[28.32,w-28.32];
-  const bevel=(len,control,step)=>{
+  let spots=repeat(bays+1,j=>j===0?23.46:j===bays?d-23.46:d*j/bays);
+  let stops=[28.32,w-28.32];
+  if(post){
+    stops=post.move(stops,post.x);
+    spots=post.move(spots,post.z);
+  }
+  const bevel=(len,control,step,ends)=>{
     const bounds=[0,.143,.533,1.226,2.457,5.13, ...control.flatMap(v=>[v-9,v+9])];
     bounds.push(len-5.13,len-2.457,len-1.226,len-.533,len-.143,len);
+    if(ends){
+      for(const u of ends){
+        bounds.push(u);
+        for(const v of [.188,.611,1.276,2.317])for(const sign of [-1,1]){
+          const y=u+sign*v;
+          if(!bounds.some(q=>abs(y-q)<.173))bounds.push(y);
+        }
+      }
+      bounds.sort((a,b)=>a-b);
+    }
     const list=[];
     for(let j=0;j<bounds.length-1;j++){
       const x=bounds[j],y=bounds[j+1],n=ceil((y-x)/step);
@@ -99,9 +115,9 @@ export function millBlank(stock){
     }
     return list.concat(len);
   };
-  const X=bevel(w,stops,34),Z=bevel(d,spots,34);
+  const X=bevel(w,stops,34,post?.x),Z=bevel(d,spots,34,post?.z);
   const edgeProfile=x=>{
-    if(x===0)return 1.425;
+    if(x<.00001)return 1.425;
     if(x<.3)return .784;
     if(x<.7)return .313;
     if(x<1.5)return .089;
@@ -111,15 +127,23 @@ export function millBlank(stock){
     const ex=min(x,w-x),ez=min(z,d-z);
     const a=.877+sin(.085*z+angle)*.128+.244*random();
     const b=.947+sin(.341*x+angle)*.134+.242*random();
-    const h=top(x,z)-edgeProfile(ex)*a-edgeProfile(ez)*b;
+    const notch=post?post.distance(x,z):100;
+    if(notch<-.00001)return -1;
+    const h=top(x,z)-edgeProfile(ex)*a-edgeProfile(ez)*b-edgeProfile(notch)*.572;
     const xx=x+.182*sin(z*.079+angle+x*.006)*(1.-smooth(ex/6));
     const zz=z+.165*cos(x*.237+angle-z*.003)*(1.-smooth(ez/6));
     return grain(xx,zz,h);
   }));
   const lastX=X.length-1,lastZ=Z.length-1;
+  const lower=post&&backing(s,i=>grain(1000*s.p[3*i]-x0,1000*s.p[3*i+2]-z0,-18.772,.14));
   for(let k=0;k<lastZ;k++)for(let j=0;j<lastX;j++){
     const a=rows[k],b=rows[k+1];
     const x=(X[j]+X[j+1])*.5,z=(Z[k]+Z[k+1])*.5;
+    if(post){
+      if(post.distance(x,z)<0)continue;
+      if(min(a[j],a[j+1],b[j],b[j+1])<0)throw Error('Notch boundary');
+      lower.cell(a[j],a[j+1],b[j+1],b[j]);
+    }
     if(!stops.some(t=>abs(t-x)<.001)||!spots.some(t=>abs(t-z)<.001)){
       s.quad(a[j],b[j],b[j+1],a[j+1]);continue;
     }
@@ -145,11 +169,14 @@ export function millBlank(stock){
     s.bridge(prev,Array(ringSize).fill(grain(f,g,top(f,g)-seat,.11)));
     fastener(nails,settings);heads.push(settings);
   }
-  const rim=[...rows[0].slice(0,lastX),...rows.slice(0,lastZ).map(r=>r[lastX]),
-    ...rows[lastZ].slice(1).reverse(),...rows.slice(1).reverse().map(r=>r[0])];
-  const base=rim.map(i=>grain(1000*s.p[i*3]-x0,1000*s.p[i*3+2]-z0,-18.772,.14));
-  s.bridge(base,rim);
-  s.bridge(Array(rim.length).fill(grain(w*.5,d*.5,-19.232,.18)),base);
+  if(post)lower.close();
+  else{
+    const rim=[...rows[0].slice(0,lastX),...rows.slice(0,lastZ).map(r=>r[lastX]),
+      ...rows[lastZ].slice(1).reverse(),...rows.slice(1).reverse().map(r=>r[0])];
+    const base=rim.map(i=>grain(1000*s.p[i*3]-x0,1000*s.p[i*3+2]-z0,-18.772,.14));
+    s.bridge(base,rim);
+    s.bridge(Array(rim.length).fill(grain(w*.5,d*.5,-19.232,.18)),base);
+  }
   const geometry=soften(s.geometry());
   geometry.setAttribute('color',new T.Float32BufferAttribute(col,3));
   return {geometry,nails:soften(nails.geometry()),heads};
