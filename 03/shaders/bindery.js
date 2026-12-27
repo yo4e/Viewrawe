@@ -1,3 +1,4 @@
+import {ornament} from '../objects/tools.js';
 import {craft,brdf,finish} from './shared.js';
 
 const scroll=`
@@ -5,18 +6,33 @@ const scroll=`
     float coverage=1.-smoothstep(max(width-pixel,-width),width+pixel,abs(value));
     return coverage*min(1.,width/max(pixel,.00001));
   }
-  float quatrefoil(vec2 p,float aa){
-    float a=atan(p.y,p.x);
-    float r=length(p);
-    float b=.57+.31*cos(4.*a);
-    return (1.-smoothstep(b-aa,b+aa,r))*smoothstep(.12,.18+aa,r);
+  const int marks[64]=int[64](${ornament.join(',')});
+  float dieAt(float slot,vec2 p){
+    vec2 n=vec2(8.,10.);
+    vec2 centre=vec2(mod(slot,8.),floor(slot/8.));
+    vec2 dx=dFdx(p)/n,dy=dFdy(p)/n;
+    vec2 hit=(centre+clamp(p,.012,.988))/n;
+    vec2 a=abs(p-.5);
+    float region=1.-smoothstep(.48,.499,max(a.x,a.y));
+    return textureGrad(map,hit,dx,dy).r*region;
   }
+  // Differential of height with respect to the actual curved surface.
+  // The coining depth is in mm. Attenuate when the mark covers < 1 px.
+  vec3 impression(vec3 pos,vec3 N,float height){
+    vec3 tx=dFdx(pos)*1000.,ty=dFdy(pos)*1000.;
+    vec3 A=cross(ty,N),B=cross(N,tx);
+    float det=dot(tx,A);
+    vec3 slope=(A*dFdx(height)+B*dFdy(height))*(sign(det)/max(1.e-10,abs(det)));
+    float scale=1.-smoothstep(.2,.9,max(length(tx),length(ty)));
+    return slope*scale*inversesqrt(1.+3.1*dot(slope,slope));
+  }
+
 `;
 
 export function bindSurface(s,key){
   if(!['binding','textblock','band'].includes(key))return;
   craft(s);
-  s.fragmentShader='uniform sampler2D patinaField,satinField;\n'+scroll+s.fragmentShader;
+  s.fragmentShader='uniform sampler2D patinaField,satinField;\n'+s.fragmentShader;
   if(key==='band'){
     brdf(s,`
       float fold=craftUV.x;
@@ -62,7 +78,8 @@ export function bindSurface(s,key){
     return;
   }
   // The pigment on the leather and the pressed metal use different BRDFs.
-  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','');
+  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','')
+    .replace('#include <map_pars_fragment>','#include <map_pars_fragment>\n'+scroll);
   brdf(s,`
     bool back=craftUV.x>0.;
     float u=back?craftUV.x:-craftUV.x-1.;
@@ -84,11 +101,15 @@ export function bindSurface(s,key){
     float rubbed=clamp((.92*corner+.26*age.y)*smoothstep(.286,.781,age.y+speck.r*.316),0.,1.);
     vec3 raw=vec3(.317,.158,.061);
     vec3 dye=mix(diffuseColor.rgb,raw,rubbed*.50)*(1.+.414*(age.y-.5)+.368*(speck.r-.5)+.219*weave*cloth);
-    vec2 label=vec2(x*1.487+.5,(.727-y)*6.256+.5);
-    float border=max(abs(label.x-.5),abs(label.y-.5));
-    float relief=back?1.-smoothstep(.492,.53,border):0.;
-    vec2 atlas=(vec2(mod(id,8.),floor(id/8.))+clamp(label,.011,.989))/8.;
-    float title=texture2D(map,atlas).r*relief;
+    float plaque=mod(id,5.);
+    float sw=plaque==3.?1.337:plaque==4.?1.532:1.446;
+    float sh=plaque==2.?5.72:plaque==3.?5.93:6.26;
+    vec2 vLabel=vec2(x*sw,(.727-y)*sh);
+    vLabel+=.0056*vec2(-vLabel.y,vLabel.x)*sin(id*32.1);
+    vec2 label=vLabel+.5;
+    float border=max(abs(vLabel.x),abs(vLabel.y));
+    float relief=back?1.-smoothstep(.489,.512,border):0.;
+    float title=dieAt(id,label)*relief;
     float pale=smoothstep(.12,.251,dot(diffuseColor.rgb,vec3(.36,.53,.11)));
     float labelWear=relief*max(step(.25,mod(id,3.)),pale);
     dye=mix(dye,dye*vec3(.093,.092,.083)+vec3(.026,.007,.004),labelWear*.945);
@@ -98,25 +119,25 @@ export function bindSurface(s,key){
     float fine=leafRule(h-.0227,.00083,width);
     float shadow=leafRule(h-.01171,.00216,width);
     float band=max(rule,.814*fine)*envelope;
-    float ornaments=0.;
-    vec2 seal=vec2(x*3.76,(y-.413)*13.152);
-    float aa=clamp(width*22.,.04,.611);
-    if(design<1.5){
-      ornaments=max(quatrefoil(seal,aa),leafRule(length(seal)-1.,.036,aa));
-      ornaments=max(ornaments,leafRule(length(seal)-1.15,.014,aa));
-    }else if(design<2.5){
-      ornaments=leafRule(abs(seal.x)+abs(seal.y)-.776,.043,aa);
-      ornaments=max(ornaments,quatrefoil(seal*1.438,aa));
-    }
-    float gilt=back?max(title,max(band,ornaments)):0.;
+    float part=float(marks[clamp(int(id),0,63)]);
+    vec2 toolPoint=vec2(x*1.67,(.411-y)*6.45)+.5;
+    float ornaments=dieAt(part+64.,toolPoint);
+    float strike=back?max(title,max(band,ornaments)):0.;
+    float faded=(part==11.||part==15.||mod(id,13.)==6.)?.124:1.;
+    float foil=back?max(title,max(band,ornaments*faded)):0.;
+    float gilt=foil;
+    float pressDepth=.044*labelWear-.077*strike;
+    vec3 coined=impression(vRoom,geoWorld,pressDepth);
+    dye*=1.-.317*strike;
     float abrasion=smoothstep(.597,.872,.413*speck.r+.743*age.y+.116*weave);
     gilt*=1.-abrasion*detail;
     dye*=1.-.174*shadow*(back?1.:0.);
-    vec3 metal=vec3(.777,.466,.132)*(1.+.25*(age.y-.5)+.143*weave);
+    vec3 sheenColor=mod(id,7.)==2.?vec3(.656,.629,.509):mod(id,7.)==5.?vec3(.798,.482,.191):vec3(.777,.466,.132);
+    vec3 metal=sheenColor*(1.+.25*(age.y-.5)+.143*weave);
     diffuseColor.rgb=mix(dye,metal,gilt);
     roughnessFactor=clamp(mix(.537+.213*cloth-.084*rubbed,.377,gilt)+.216*(age.g-.5),.214,.932);
     metalnessFactor=gilt*.724;
-    normal=normalize(normal+mat3(viewMatrix)*(wear*.167+pores*(.239-.057*gilt))*detail);
+    normal=normalize(normal+mat3(viewMatrix)*(wear*.167+pores*(.239-.087*gilt)-coined)*detail);
   `);
   finish(s,`
     float access=smoothstep(.002,.115,received.g);

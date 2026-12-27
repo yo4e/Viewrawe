@@ -5,7 +5,8 @@ import * as T from '../../vendor/three.module.js';
 import {Skin,group,material,mesh,repeat,tau} from '../forms.js';
 import {path,cap,join,waist,soften} from '../mill.js';
 const {PI,sin,cos}=Math;
-const titles=[
+import {punches} from './tools.js';
+export const titles=[
   'SILVA','RIVERS','MOSSES','INSECTS','LEAVES','AVES','FUNGI','FLORA',
   'ALPES','THE SKY','COASTS','NOTES','RADIX','CHARTS','VALLEYS','STRATA',
   'NIVAL','ATLAS','CLIMATE','LICHENS','SEASONS','AURORA','BOTANY','NORTH',
@@ -15,50 +16,6 @@ const titles=[
   'SKETCHES','ICE','SUMMER','BIRCH','MINERAL','MEADOWS','THE TIDE','SEEDS',
   'HERBS','MIRAGE','ATLAS','BIRDS','FIELD','AUTUMN','RAIN','VALLEYS'
 ];
-
-// The single-channel die is drawn locally. No document scans, photographs,
-// names of authors or book-cover reproductions enter the texture.
-function punches(){
-  if(typeof document==='undefined')return new T.Texture();
-  const cell=matchMedia('(pointer:coarse)').matches?144:256;
-  const size=cell*8;
-  const board=document.createElement('canvas');
-  board.width=board.height=size;
-  const c=board.getContext('2d',{willReadFrequently:true});
-  c.scale(cell/256,cell/256);c.fillStyle=c.strokeStyle='#fff';
-  c.textAlign='center';c.textBaseline='middle';
-  function frame(a,b,d){c.lineWidth=d;c.strokeRect(a,b,256-2*a,256-2*b)}
-  function rule(a,z,b,y,d=1.6){
-    c.lineWidth=d;c.beginPath();c.moveTo(a,z);c.lineTo(b,y);c.stroke();
-  }
-  for(const [i,title] of titles.entries()){
-    c.save();c.translate((i%8)*256,Math.floor(i/8)*256);
-    if(i%3!==1){frame(8,11,2.6);frame(14,17,.96)}
-    else for(const y of [18,238]){rule(28,y,228,y);rule(64,y+4,192,y+4,.819)}
-    for(const x of [23,233])for(const y of [28,228]){
-      c.beginPath();c.arc(x,y,3.57,0,tau);c.fill();
-    }
-    c.font=(i%4===1?'bold 41px':'500 43px')+' Georgia, serif';
-    c.fillText(title,128,89,201);
-    rule(65,130,111,130);rule(145,130,191,130);
-    c.font='500 25px Georgia, serif';
-    c.fillText(['I','II','III','IV','V'][i%5],128,181);
-    c.translate(128,130);
-    for(let k=0;k<6;k++){
-      c.rotate(tau/6);
-      c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-6,-5,0,-14);c.quadraticCurveTo(6,-5,0,0);c.fill();
-    }
-    c.restore();
-  }
-  const rgba=c.getImageData(0,0,size,size).data;
-  const field=new Uint8Array(size*size);
-  for(let i=0;i<field.length;i++)field[i]=rgba[i*4+3];
-  board.width=board.height=1;
-  const t=new T.DataTexture(field,size,size,T.RedFormat);
-  t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;
-  t.magFilter=T.LinearFilter;t.anisotropy=8;t.needsUpdate=true;
-  return t;
-}
 
 function boardGauge(w){return Math.min(3.31,1.58+w*.031)}
 // Work in the book frame. Both the bent back and the sewing tape
@@ -172,7 +129,7 @@ function endband(g,m,y,rim,gutter,seed,near){
 }
 
 export function bindery(mat){
-  const mask=punches();
+  const mask=punches(titles);
   const colours=[0x24443b,0x85382c,0xa87335,0x4e3126,0x345166,0x3b3227,0x732f26,0x2f4945,
     0xac9c72,0x333638,0x52432c,0x464f38,0x8f6144,0x2c3433,0x78602d,0x593a2b];
   const coatings=new Map();
