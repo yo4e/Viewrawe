@@ -1,3 +1,4 @@
+import {entry} from './objects/entry.js';
 import {fittings} from './objects/ironwork.js';
 import {casements} from './objects/sash.js';
 import {plaster,skirting} from './objects/shell.js';
@@ -28,6 +29,9 @@ export function room(mat,pattern,solved){
   const windows=root.children.filter(o=>o.isMesh&&(o.position.z< -1.8||o.position.z>2.12&&o.position.x>.41));
   if(windows.length!==35)throw Error('Casement transform changed '+windows.length);
   root.remove(...windows);fittings(mat,casements(root,mat));
+  const door=root.children.filter(o=>o.isMesh&&o.position.z>1.92);
+  if(door.length!==12)throw Error('Door transform changed '+door.length);
+  root.remove(...door);entry(root,mat);
   plaster(root,mat);skirting(root,mat);
   timbers(root,mat);
   const original=root.children.find(o=>o.material?.userData.kind==='floor');

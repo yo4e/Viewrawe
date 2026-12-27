@@ -4,6 +4,7 @@
 import * as T from '../vendor/three.module.js';
 export const points={
   room:{p:[-.12,1.31,-.83]},
+  entry:{p:[.244,.998,2.017],omit:'knob'},
   cremone:{p:[-.12771,1.5759,-1.861073],omit:'cremone'},
   bolt:{p:[1.1265,1.20087,2.081073],omit:'bolt'},
   writing:{p:[.004,.853,-1.15]},

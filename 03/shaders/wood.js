@@ -102,6 +102,42 @@ const cut=`
     roughnessFactor=clamp(roughnessFactor+detail*(groove*.324-.219*vessel.x+.347*pores3.w+.072*wear-.067*rub+.127*(nick.z-.5)),.184,.72);
     diffuseColor.rgb=shadeWood;
 `;
+const footAndHand=`
+    vec2 knobOffset=(vRoom.xy-vec2(.244,1.013))/vec2(.093,.133);
+    float distHand=dot(knobOffset,knobOffset);
+    float scuffed=exp(-distHand)*smoothstep(2.063,2.071,vRoom.z);
+    float lowest=1.-smoothstep(.06,.34,vRoom.y);
+    float shoe=lowest*(.24+.73*exp(-11.*pow(abs(vRoom.x-.11),2.)));
+    float mould=1.-smoothstep(2.064,2.067,vRoom.z);
+    float lip=exp(-3500.*abs(vRoom.z-2.06398));
+    edgeWear=.42*mould+.43*scuffed+.38*shoe+.136*lip;
+`;
+const rubbed=`
+    vec3 s1;
+    vec2 mark=mineral(patinaField,vRoom*4.21,geoWorld,s1);
+    float knocked=smoothstep(.568,.832,mark.r+.51*(ripple.r-.5));
+    float stripVarnish=detail*knocked*clamp(edgeWear*1.611,.0,1.);
+    float handPolish=detail*clamp(scuffed*(.692+.701*nick.z)+.273*lip,.0,1.);
+    vec3 shineThrough=diffuseColor.rgb*vec3(1.34,1.676,2.031)+vec3(.019,.012,.008);
+    diffuseColor.rgb=mix(diffuseColor.rgb,shineThrough,stripVarnish);
+    diffuseColor.rgb*=1.-.218*handPolish-.17*shoe*(1.14-nick.z);
+    roughnessFactor=clamp(roughnessFactor+.167*stripVarnish-.083*handPolish,.174,.776);
+    normal=normalize(normal+mat3(viewMatrix)*s1*(.121*edgeWear+.045)*detail);
+`;
+const wornMetal=`
+      vec2 axisMM=(vRoom.xy-vec2(.244,.906))*1000.;
+      vec2 radii=vec2(length(axisMM-vec2(.0,5.19)),length(axisMM-vec2(.0,92.)));
+      float triedKey=1.-smoothstep(6.,24.,radii.x);
+      float handled=(1.-smoothstep(2.019,2.034,vRoom.z))*(1.-smoothstep(27.,36.,radii.y));
+      float rim=exp(-.388*abs(radii.x-7.426))*(1.-smoothstep(2.069,2.070,vRoom.z));
+      vec3 slope2;
+      vec2 scuff=mineral(patinaField,vRoom*14.17,geoWorld,slope2);
+      float fleck=smoothstep(.629,.882,scuff.r);
+      float scour=detail*clamp(triedKey*fleck*1.37+handled*(.35+.589*fleck)+.63*rim,.0,1.);
+      roughnessFactor=clamp(roughnessFactor+.073*scour*fleck-.109*scour,.141,.762);
+      normal=normalize(normal+mat3(viewMatrix)*slope2*(.018+.191*scour)*detail);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.907,.623,.269),scour*.592);
+`;
 const edge=`
     vec3 darkWood=shadeWood*vec3(.281,.222,.181);
     vec3 holly=vec3(.617,.416,.191)*(.75+.29*contrast+.252*vessel.x+.51*pores3.x);
@@ -162,10 +198,11 @@ const blocked=`
 `;
 
 export function wood(s,key){
-  if(!['bored','bent','walnut','fielded','crossband','brushed','chased'].includes(key))return;
+  if(!['bored','bent','entry','walnut','fielded','crossband','brushed','chased','knob','escutcheon'].includes(key))return;
   craft(s);
   s.fragmentShader=fibres+s.fragmentShader;
-  if(key==='brushed'||key==='chased'){
+  const lock=key==='knob'||key==='escutcheon';
+  if(key==='brushed'||key==='chased'||lock){
     brdf(s,`
       vec3 slope,grain;
       vec2 scratch=mineral(patinaField,vRoom*18.91,geoWorld,slope);
@@ -179,7 +216,7 @@ export function wood(s,key){
       roughnessFactor=clamp(roughnessFactor-.062+.214*darkening-.08*polish+.163*(scratch.g-.5),.168,.781);
       metalnessFactor=clamp(metalnessFactor-.34*darkening,.05,.98);
       normal=normalize(normal+mat3(viewMatrix)*(slope*.143+grain*.085)*detail);
-    `);
+    `+(lock?wornMetal:''));
     finish(s,`
       float access=smoothstep(.0008,.093,received.g);
       outgoingLight+=(finish*(.11+.84*access)-1.)*totalSpecular;
@@ -196,7 +233,7 @@ export function wood(s,key){
     float grainAxis=craftUV.y;
     float grainSeed=craftUV.x;
     float edgeWear=0.;
-  `+(top?crossband:key==='fielded'?fielded:'')+(bent?steam:cut)+(top||key==='fielded'?edge:''));
+  `+(top?crossband:key==='fielded'?fielded:key==='entry'?footAndHand:'')+(bent?steam:cut)+(top||key==='fielded'?edge:key==='entry'?rubbed:''));
   finish(s,lustre+(top?'':`
       outgoingLight+=(finish*mix(.076,1.,access)-1.)*totalSpecular;
   `)+(key==='bored'?blocked:''));

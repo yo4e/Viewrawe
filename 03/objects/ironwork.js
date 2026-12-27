@@ -6,7 +6,7 @@ import {path,join,cap,soften} from '../mill.js';
 import {alloys,slottedScrew,revolving} from './brasses.js';
 const {sin,cos,abs}=Math;
 const spindleZ=34.32,stileZ=-10.605;
-function plate(g,m,x,y,z,w,h,r,d,patina=0,edge=.57){
+export function plate(g,m,x,y,z,w,h,r,d,patina=0,edge=.57){
   const s=new Skin(),outline=path(w,h,r,6);
   const loops=[[0,edge],[edge*.33,edge*.19],[edge,0],[d-edge,0],
     [d-edge*.31,edge*.19],[d,edge],[d,edge+.163]]
@@ -120,7 +120,7 @@ export function cremone(g,a,{H,twin,width,height}){
 }
 
 
-function sleeve(g,m,lo,hi,r){
+export function sleeve(g,m,lo,hi,r){
   const s=new Skin();
   const profile=[
     [r-.711,lo,.46],[r-.24,lo+.139,.21],[r,lo+.62,0],[r,lo+1.689,.07],
