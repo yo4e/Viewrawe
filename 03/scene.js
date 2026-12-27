@@ -1,3 +1,4 @@
+import {cabinet} from './objects/case.js';
 import {flora} from './objects/flora.js';
 import {lamp} from './objects/lamp.js';
 import {computer} from './objects/computer.js';
@@ -15,6 +16,8 @@ export function room(mat){
     make(group,mat);
   }
   replace('Banker',lamp);
+  const base=root.getObjectByName('Bureau').children[0];
+  base.clear();cabinet(base,mat);
   replace('Kiln • celadon',kiln);
   let landscape;
   root.getObjectByName('Lakeshore').traverse(o=>{

@@ -1,3 +1,4 @@
+import {writePatches} from '../receivers.js';
 // Scene interchange in metres, linear sRGB, 32-bit little-endian components.
 import * as T from '../../vendor/three.module.js';
 import {compile} from '../../src/cluster.js';
@@ -29,5 +30,5 @@ for(const {geometry:g,material:m} of groups){
   put(g.attributes.position.array);put(g.attributes.normal.array);
   put(new Uint32Array(g.index.array));
 }
-fs.closeSync(file);
+writePatches(put);fs.closeSync(file);
 console.log({batches:groups.length,vertices:count,triangles:tri,labels});

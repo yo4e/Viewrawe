@@ -27,14 +27,14 @@ export class Film extends Optics {
             total+=weight*log(.018+clamp(L,0.,2.25));
             w+=weight;
           }
-          float adaptation=clamp(pow(.23/exp(total/w),.56),.875,1.97);
-          gl_FragColor=vec4(adaptation*.5,0.,0.,1.);
+          float adaptation=clamp(pow(.223/exp(total/w),.648),.845,2.685);
+          gl_FragColor=vec4(adaptation/3.,0.,0.,1.);
         }
       `
     }));
     const screen=this.present.material;
     screen.fragmentShader='uniform sampler2D reading; uniform float autoEV;\n'+screen.fragmentShader
-      .replace('*compensation*gain;', '*compensation*gain*mix(1.,2.*texture2D(reading,vec2(.5)).r,autoEV);');
+      .replace('*compensation*gain;', '*compensation*gain*mix(1.,3.*texture2D(reading,vec2(.5)).r,autoEV);');
     this.present.onBeforeRender=()=>{
       if(!this.measure)return;
       const saved=r.getRenderTarget();

@@ -1,3 +1,5 @@
+import {receive} from './receivers.js';
+import {wood} from './shaders/wood.js';
 import {optics} from './shaders/optic.js';
 import {gateState} from './gate.js';
 import {lampFinish} from './shaders/lamp.js';
@@ -5,20 +7,20 @@ import {machining} from './shaders/computer.js';
 import {pores} from '../02/walnut.js';
 import {fixture} from './shaders/fixture.js';
 import {mirrorState} from './mirrors.js';
-import {glazeTile,corkTile,cremaTile,satinTile,patinaTile} from './matter.js';
+import {rayTile,glazeTile,corkTile,cremaTile,satinTile,patinaTile} from './matter.js';
 import * as T from '../vendor/three.module.js';
 import {illuminate as incoming} from '../02/daylight.js';
 import {kilnShader} from './shaders/kiln.js';
 
 export async function fields(){
-  const state={vessels:{value:pores()},receiver:{value:1},relief:{value:1},finish:{value:1},sourceScale:{value:1}};
+  const state={vessels:{value:pores()},receiver:{value:1},relief:{value:1},finish:{value:1},sourceScale:{value:1},figure:{value:1}};
   const loader=new T.TextureLoader();
-  await Promise.all(['book','desk','point','wide','cover','deck'].map(async key=>{
+  await Promise.all(['book','desk','point','wide','cover','deck','cabinet'].map(async key=>{
     const t=await loader.loadAsync('03/light/'+key+'.webp');
     t.flipY=false;t.anisotropy=8;
     state[key+'Light']={value:t};
   }));
-  return {...state,patinaField:{value:patinaTile()},satinField:{value:satinTile()},glazeField:{value:glazeTile()},corkField:{value:corkTile()},cremaField:{value:cremaTile()},aperture:{value:.327},...mirrorState(),...gateState(),surface:{value:1}};
+  return {...state,rayField:{value:rayTile()},patinaField:{value:patinaTile()},satinField:{value:satinTile()},glazeField:{value:glazeTile()},corkField:{value:corkTile()},cremaField:{value:cremaTile()},aperture:{value:.327},...mirrorState(),...gateState(),surface:{value:1}};
 }
 
 export function illuminate(m,state){
@@ -26,11 +28,11 @@ export function illuminate(m,state){
   const u=m.userData;
   const component=u.finish;
   const cache=m.customProgramCacheKey(),previous=m.onBeforeCompile;
-  m.customProgramCacheKey=()=>cache+'v3'+(component||'')+!!u.cover;
+  m.customProgramCacheKey=()=>cache+'v3'+(component||'')+!!u.cover+(u.receive||'');
   m.onBeforeCompile=s=>{
     previous(s);
     s.fragmentShader='uniform float mirror, surface;\n'+s.fragmentShader;
-    fixture(s,u);
-    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u)}
+    fixture(s,u);receive(s,u.receive);
+    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component)}
   };
 }

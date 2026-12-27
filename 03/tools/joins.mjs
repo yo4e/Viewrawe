@@ -78,3 +78,26 @@ for(let k=0;k<2;k++){
   check(g,2);
 }
 console.log({coverContactMM:touch.map(v=>+v.toFixed(4)),seated:2});
+import {panel} from '../objects/joinery.js';
+import {drop,escutcheon,pulls,slottedScrew} from '../objects/brasses.js';
+check(panel(829,96,true),0);
+check(panel(399,153,false),2);
+check(escutcheon(),0);
+check(drop(),2);
+const brass=new T.Group();
+const kit=pulls(raw);
+for(const r of [2.11,1.51]){
+  const screw=slottedScrew(brass,kit.a,0,0,0,.48,r);
+  check(screw.children[0].geometry,2);
+}
+import {noise} from '../matter.js';
+import {rnd} from '../forms.js';
+const grain=noise(rnd(213),256);
+for(const [a,b] of [[8,8],[16,128],[32,32],[128,256],[11,11]]){
+  for(const x of [.321,0,-.129])for(const y of [-.3,.42,0]){
+    const base=grain(x,y,a,b);
+    assert.ok(Math.abs(base-grain(x+a,y,a,b))<1e-12);
+    assert.ok(Math.abs(base-grain(x,y+b,a,b))<1e-12);
+  }
+}
+console.log('Wood/foam lattice wrap OK');

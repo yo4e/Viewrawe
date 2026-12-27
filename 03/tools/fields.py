@@ -4,7 +4,7 @@ import sys
 from PIL import Image
 
 src, dst = map(Path, sys.argv[1:3])
-for name, size in [('desk',(576,464)), ('book',(640,480)), ('point',(320,1280)), ('wide',(1536,840))]:
+for name, size in [('desk',(576,464)), ('book',(640,480)), ('point',(320,1280)), ('wide',(1536,840)), ('cabinet',(1280,1120))]:
     pixels = (src / (name+'.rgb')).read_bytes()
     assert len(pixels)==size[0]*size[1]*3
     image = Image.frombytes('RGB',size,pixels)

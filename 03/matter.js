@@ -4,10 +4,14 @@ import {rnd,mix,smooth,tile,clamp} from './forms.js';
 
 export function noise(random,size){
   const v=Float32Array.from({length:size*size},()=>random()-.5);
-  const at=(x,y)=>v[(x&(size-1))+(y&(size-1))*size];
-  return (x,y)=>{
+  // Each octave has its *own* spatial period. Wrapping just the fine
+  // lattice leaves a vertical/horizontal step in long-wave variations.
+  const wrap=(p,d)=>d===size?p&(size-1):p-d*Math.floor(p/d);
+  return (x,y,nx=size,ny=nx)=>{
     const i=Math.floor(x),j=Math.floor(y),f=smooth(x-i);
-    return mix(mix(at(i,j),at(i+1,j),f),mix(at(i,j+1),at(i+1,j+1),f),smooth(y-j));
+    const a=wrap(i,nx),b=wrap(i+1,nx);
+    const c=size*wrap(j,ny),d=size*wrap(j+1,ny);
+    return mix(mix(v[a+c],v[b+c],f),mix(v[a+d],v[b+d],f),smooth(y-j));
   };
 }
 
@@ -50,8 +54,8 @@ export function glazeTile(){
   }
   return field(w,(x,y,v)=>{
     const id=x+w*y,grit=(random()+random()-1);
-    const small=n(x/4,y/4);
-    const broad=n(x/16+9,y/16+71);
+    const small=n(x/4,y/4,128);
+    const broad=n(x/16+9,y/16+71,32);
     v[0]=.5-.69*iron[id]+grit*.024+small*.043;
     v[1]=dimples[id]+grit*.036+small*.069+.176*broad;
     v[2]=.5+small*.4+broad*.52+.091*grit;
@@ -70,9 +74,9 @@ export function corkTile(){
       tone:.23+.64*random(),lift:random(),pitch:1.7*random()+1.2,spore:random()};
   });
   return field(size,(x,y,out)=>{
-    const p=n(x/4,y/4),q=n(x/2,y/2),grain=(random()+random()-1);
-    const X=x/16+.28*p+.42*n(x/16,y/16)+q*.145;
-    const Y=y/16+.31*n(y/4,x/4)+.52*n(y/16,x/16)-.148*q;
+    const p=n(x/4,y/4,128),q=n(x/2,y/2,256),grain=(random()+random()-1);
+    const X=x/16+.28*p+.42*n(x/16,y/16,32)+q*.145;
+    const Y=y/16+.31*n(y/4,x/4,128)+.52*n(y/16,x/16,32)-.148*q;
     const ix=Math.floor(X),iy=Math.floor(Y);
     let a=1e5,b=1e5,g,u,v;
     for(let j=iy-1;j<=iy+1;j++)for(let i=ix-1;i<=ix+1;i++){
@@ -106,11 +110,11 @@ export function cremaTile(){
     }
   }
   return field(w,(x,y,a)=>{
-    const dx=x/46,dy=y/46;
-    const s=n(dx+2.14,dy+6),t=n(dx-2.64,dy+7);
-    const wave=n(dx*2.15+s*1.92,dy*2.15+t*1.87);
-    const ripple=n(dx*4+wave*3+s*4,dy*4+wave+t*4);
-    const grain=n(x/2,y/2),g=rand()+rand()-1;
+    const dx=x*11/w,dy=y*11/w;
+    const s=n(dx+2.14,dy+6,11),t=n(dx-2.64,dy+7,11);
+    const wave=n(dx*2+s*1.92,dy*2+t*1.87,22);
+    const ripple=n(dx*4+wave*3+s*4,dy*4+wave+t*4,44);
+    const grain=n(x/2,y/2,256),g=rand()+rand()-1;
     a[0]=.5+tiny[x+y*w]*.72+g*.22+.14*ripple;
     a[1]=tiny[x+y*w]*.26+grain*.23+g*.035+ripple*.37;
     a[2]=.5+.35*s+.61*wave+.27*ripple+.19*grain;
@@ -137,7 +141,7 @@ export function satinTile(){
     const layer=n(x*.5,y*.5);
     v[0]=.5+.317*grit+.245*layer-d;
     v[1]=grit*.19+.136*layer-d*.64;
-    v[2]=.51+n(x/16,y/16)*.58+.45*n(x/8,y/8)+.139*layer+.12*grit-d;
+    v[2]=.51+n(x/16,y/16,32)*.58+.45*n(x/8,y/8,64)+.139*layer+.12*grit-d;
   });
 }
 
@@ -161,12 +165,44 @@ export function patinaTile(){
   }
   return field(w,(x,y,v)=>{
     const grit=rand()+rand()-1;
-    const f=n(x/16,y/16),e=n(x/8,y/8),d=n(x/2,y/2);
-    const g=n(x/64,y/64)+n(x/32,y/32)*.71;
+    const f=n(x/16,y/16,32),e=n(x/8,y/8,64),d=n(x/2,y/2,256);
+    const g=n(x/64,y/64,8)+n(x/32,y/32,16)*.71;
     const scratch=lines[x+512*y];
     const tarnish=.54*g+.43*f+.37*e+.36*d+.227*grit;
     v[0]=.5+.14*grit+.27*d+.27*e+.24*f+scratch*1.61;
     v[1]=grit*.093+d*.109+e*.12-.46*scratch;
     v[2]=.47+tarnish-.86*scratch;
   },1.48);
+}
+
+// Long runs of open vessels, groups of pores and a thin finish between
+// them. Several passes make broken lines rather than a repeated bump ridge.
+// One texel spans about 0.055 × 0.044 mm on a tangential section.
+export function rayTile(){
+  const w=512,rand=rnd(32287),n=noise(rand,256),h=new Float32Array(w*w);
+  const at=(x,y)=>(x&511)+w*(y&511);
+  for(let j=0;j<498;j++){
+    const x=rand()*w,y=rand()*w,L=3+86*rand()**2.94;
+    const rise=.842*(rand()-.5),dip=.45+rand()**2*.84,f=.11+.47*rand();
+    for(let i=0;i<L;i++){
+      const xx=Math.floor(x)+i;
+      const yy=y+rise*i/L+.363*Math.sin(.071*i+rise);
+      const q=Math.sin(Math.PI*i/L)**.68;
+      const sl = .067+q*dip;
+      for(let v=Math.floor(yy)-2;v<=yy+2;v++){
+        const d=(v-yy)/sl;
+        h[at(xx,v)]+=q*f*Math.exp(-d*d)*(.62+rand()*.38);
+      }
+    }
+  }
+  return field(w,(x,y,a)=>{
+    const r=n(x*.25,y*.5,128,256),grain=rand()+rand()-1;
+    const medium=n(x*.125,y*.5,64,256);
+    const stria=n(x*.03125,y*.25,16,128);
+    const ridge=.26*stria+.173*medium+.11*r;
+    const pore=Math.min(.73,h[x+w*y]);
+    a[0]=.50+ridge+.075*grain-pore;
+    a[1]=.16*ridge+.017*grain-.77*pore;
+    a[2]=.477+.74*pore-.31*ridge;
+  },1.19);
 }

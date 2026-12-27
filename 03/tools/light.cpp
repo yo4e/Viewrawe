@@ -94,6 +94,9 @@ template<class F>void parallel(int size,F fn){
 }
 float frac(float x){return x-floorf(x);}
 constexpr float pi=3.14159265f;
+struct Patch {int x,y,w,h;V at,u,v,n;};
+int patchW=0,patchH=0;
+vector<Patch> patches;
 void readScene(const char* path){
     FILE *f=fopen(path,"rb");if(!f)exit(2);
     auto read=[&](void* dest,size_t bytes){if(fread(dest,1,bytes,f)!=bytes)exit(3);};
@@ -110,6 +113,13 @@ void readScene(const char* path){
             if(dot(cross(e,q),cross(e,q))>1e-23f)
                 tris.push_back({A,B,C,p,e,q,p+(e+q)*(1.f/3)});
         }
+    }
+    int count=0;
+    read(&patchW,4);read(&patchH,4);read(&count,4);
+    patches.resize(count);
+    for(auto &p:patches){
+        read(&p.x,4);read(&p.y,4);read(&p.w,4);read(&p.h,4);
+        read(&p.at,12);read(&p.u,12);read(&p.v,12);read(&p.n,12);
     }
     fclose(f);build(0,tris.size());
 }
@@ -256,7 +266,18 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
     parallel(W*H,[&](int i){
         float u=((i%W+.5f)/W-.5f),v=((i/W+.5f)/H-.5f);
         Surface s;
-        if(level==0){
+        if(level==6){
+            int x=i%W,y=i/W,key=0;
+            for(const auto &p:patches){
+                ++key;
+                if(x<p.x||y<p.y||x>=p.x+p.w||y>=p.y+p.h)continue;
+                float a=(x-p.x+.5f)/p.w-.5f,b=(y-p.y+.5f)/p.h-.5f;
+                s={p.at+p.u*a+p.v*b+p.n*.000018f,p.n};
+                depth[i]=float(key);
+                break;
+            }
+            if(depth[i]<0)return;
+        }else if(level==0){
             s={{-.069f+.46f*u,.770018f,-1.15f+.37f*v},{0,1,0}};
         }else if(level==3){
             s={{-.29f+1.46f*u,.770018f,-1.34f+.80f*v},{0,1,0}};
@@ -282,7 +303,7 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
             V n=unit(N[t.a]*(1-h.u-h.v)+N[t.b]*h.u+N[t.c]*h.v);
             s={t.p+t.e*h.u+t.f*h.v+n*.000012f,n};
         }
-        depth[i]=s.p.y;
+        if(level!=6)depth[i]=s.p.y;
         int k=(level==2&&fabsf(u)<.255f)?S*2:S;
         data[i]=windowLight(s.p,s.n,k,i+3371)+fixture(s.p,s.n,k,i+573,&gloss[i])+transport(s,field,k,i+236);
     });
@@ -300,7 +321,7 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
                 float a=float(x-i%W)/step,b=float(y-i/W)/step;
                 V d=data[j]-data[i];
                 float z=(depth[j]-depth[i])/(.0007f*step);
-                float w=expf(-.31f*(a*a+b*b)-z*z-7.f*dot(d,d)/(data[i].y+.08f));
+                float w=expf(-.31f*(a*a+b*b)-z*z-(level==6?16.f:7.f)*dot(d,d)/(data[i].y+(level==6?.016f:.08f)));
                 sum=sum+data[j]*w;tot+=w;vis+=w*gloss[j];
             }
             tmp[i]=sum*(1.f/max(tot,.00001f));blurred[i]=vis/max(tot,.00001f);
@@ -321,7 +342,7 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
 }
 
 int main(int argc,char**argv){
-    if(argc<4){fprintf(stderr,"light scene.dat vertex.bin samples [desk.rgb book.rgb point.rgb wide.rgb cover.rgba deck.rgba]\n");return 1;}
+    if(argc<4){fprintf(stderr,"light scene.dat vertex.bin samples [desk.rgb book.rgb point.rgb wide.rgb cover.rgba deck.rgba cabinet.rgb]\n");return 1;}
     auto start=chrono::steady_clock::now();
     auto report=[&](const char* s){fprintf(stderr,"%s %.2f s\n",s,chrono::duration<double>(chrono::steady_clock::now()-start).count());};
     readScene(argv[1]);report("BVH");
@@ -358,6 +379,10 @@ int main(int argc,char**argv){
     for(int i=0;i<M;i++)glow[i]=visibility[i].x;
     save(argv[2],field,&glow);report("vertices");
     for(int i=0;i<M;i++)field[i]=field[i]+screen(i);
+    if(argc==7&&string(argv[6])=="case"){
+        atlas(6,patchW,patchH,S,field,argv[4]);report("drawers");
+        atlas(3,1536,840,S,field,argv[5]);report("full top");return 0;
+    }
     if(argc==6&&string(argv[5])=="cover"){
         atlas(4,512,672,S,field,argv[4]);report("cover");return 0;
     }
@@ -369,5 +394,6 @@ int main(int argc,char**argv){
     if(argc>=7){atlas(2,320,1280,S,field,argv[6]);report("contact");}
     if(argc>=8){atlas(3,1536,840,S,field,argv[7]);report("full top");}
     if(argc>=9){atlas(4,512,672,S,field,argv[8]);report("cover");}
+    if(argc>=11){atlas(6,patchW,patchH,S,field,argv[10]);report("cabinet");}
     if(argc>=10){atlas(5,896,616,S,field,argv[9]);report("keyboard");}
 }
