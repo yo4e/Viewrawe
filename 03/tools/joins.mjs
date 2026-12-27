@@ -120,3 +120,17 @@ check(wax(),2);
 for(const close of [true,false])check(face(187,103,19.4,-2,6,-.029,close),2);
 import {surround} from '../objects/labels.js';
 check(surround(),0);
+import {cradle,cushion,track,circuit,seam,threads,piping} from '../objects/saddle.js';
+check(cradle(),2);check(cushion(),2);
+assert.deepEqual(track(0),track(circuit));
+check(threads(),2*seam.stitches);check(piping(),0);
+import {writer} from '../objects/writer.js';
+const deskChair=new T.Group();writer(deskChair,raw);
+const swept=deskChair.children.filter(o=>o.material?.userData.finish==='bent');
+for(const o of swept){
+  console.log(o.name);check(o.geometry,2);
+}
+assert.equal(swept.filter(o=>o.name==='Baluster').length,7);
+
+import {comb} from '../objects/comb.js';
+check(comb(),2);

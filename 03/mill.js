@@ -78,3 +78,40 @@ export function strand(g,m,r,points,nt=32,ns=10,closed=false){
   const curve=new T.CatmullRomCurve3(points.map(([x,y,z])=>new T.Vector3(x*.001,y*.001,z*.001)),closed);
   return mesh(g,m,new T.TubeGeometry(curve,nt,r*.001,ns,closed),0,0,0);
 }
+
+// Improve a planar cap before bending. Repeatedly flip an internal
+// diagonal when its opposite angles exceed pi, leaving the outline and
+// the holes fixed. Long fans from a triangulated polygon can invert when
+// the straight billet is later warped, especially along a straight run.
+export function relax(s,start,axis=1){
+  const I=s.index,p=s.p,n=p.length/3;
+  const x=(axis+1)%3,y=(axis+2)%3;
+  function turn(a,b,c){
+    return (p[b*3+x]-p[a*3+x])*(p[c*3+y]-p[a*3+y])-
+      (p[b*3+y]-p[a*3+y])*(p[c*3+x]-p[a*3+x]);
+  }
+  function angle(a,b,c){
+    const dot=(p[b*3+x]-p[a*3+x])*(p[c*3+x]-p[a*3+x])+
+      (p[b*3+y]-p[a*3+y])*(p[c*3+y]-p[a*3+y]);
+    return Math.atan2(Math.abs(turn(a,b,c)),dot);
+  }
+  for(let iteration=0;iteration<128;iteration++){
+    const edges=new Map(),changed=new Set();
+    for(let i=start;i<I.length;i+=3){
+      for(let j=0;j<3;j++){
+        const a=I[i+j],b=I[i+(j+1)%3],c=I[i+(j+2)%3];
+        const edge=edges.get(b*n+a);
+        if(!edge){edges.set(a*n+b,[i,c]);continue}
+        const [k,d]=edge;
+        if(changed.has(k)||turn(c,d,a)*turn(c,d,b)>=0)continue;
+        if(angle(c,a,b)+angle(d,a,b)<=Math.PI+1e-7)continue;
+        I[i]=a;I[i+1]=d;I[i+2]=c;
+        I[k]=d;I[k+1]=b;I[k+2]=c;
+        changed.add(i);changed.add(k);
+        break;
+      }
+    }
+    if(!changed.size)return;
+  }
+  throw Error('Unstable triangulation');
+}

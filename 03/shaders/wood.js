@@ -127,8 +127,42 @@ const lustre=`
     outgoingLight+=finish*fresnel*gables(vRoom,R,material.roughness)*access*.489;
 `;
 
+// Stereographic projection avoids a phase discontinuity at the vertical
+// axis. vColor.xyz stores coordinates before the billet was steamed.
+const steam=cut.replace(/vec3 Tgrain=[\s\S]*?(?=float wave0=)/,`
+    float slope2=dot(craftUV,craftUV);
+    vec3 Tgrain=vec3(2.*craftUV.x,1.-slope2,2.*craftUV.y)/(1.+slope2);
+    vec3 radialA=normalize(cross(Tgrain,abs(Tgrain.z)<.88?vec3(.33,.368,1.):vec3(1.,.368,.33)));
+    vec3 sGrain=radialA+.823*cross(Tgrain,radialA);
+    vec2 metric=vec2(vColor.x,vColor.y+.814*vColor.z);
+  `).replace(/vec2 crossCut=.*?;/,'vec2 crossCut=vColor.yz;');
+
+// Reflected rays on the top of the rail can hit the lower part of a
+// spindle even when the spindle is behind the camera. Bound the reflection
+// cone against the shanks. Their centres are those of the seven mortises.
+const blocked=`
+    vec2 rail=localXZ(vRoom.xz-vec2(-.48,-.41),.28)*1.e3;
+    vec2 aim=localXZ(R.xz,.28);
+    float tMax=63./max(.155,R.y);
+    float nearestBore=1.e3;
+    float cutout=0.;
+    for(int i=0;i<7;i++){
+      float x=(float(i)-3.)*(131./3.);
+      vec2 deltaBore=vec2(x,226.-.000258*x*x)-rail;
+      nearestBore=min(length(deltaBore),nearestBore);
+      float u=clamp(dot(aim,deltaBore)/max(.0001,dot(aim,aim)),.01,tMax);
+      float blur=.196+u*material.roughness*material.roughness*1.241;
+      float shade=1.-smoothstep(7.61-blur,8.36+blur,length(deltaBore-u*aim));
+      cutout=max(cutout,shade*exp(-.013*u)*smoothstep(-.16,.13,R.y));
+    }
+    float high=smoothstep(15.,22.,vColor.y*1.e3-437.);
+    float recess=exp(-max(.0,nearestBore-8.27)*.636);
+    outgoingLight*=1.-.58*high*recess;
+    outgoingLight*=1.-.709*high*cutout;
+`;
+
 export function wood(s,key){
-  if(!['walnut','fielded','crossband','brushed','chased'].includes(key))return;
+  if(!['bored','bent','walnut','fielded','crossband','brushed','chased'].includes(key))return;
   craft(s);
   s.fragmentShader=fibres+s.fragmentShader;
   if(key==='brushed'||key==='chased'){
@@ -153,7 +187,8 @@ export function wood(s,key){
     `);
     return;
   }
-  const top=key==='crossband';
+  const top=key==='crossband',bent=key==='bent'||key==='bored';
+  if(bent)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','');
   s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','')
     .replace('#include <map_fragment>','')
     .replace(/vec2 timber=vRoom\.xz;[\s\S]*?(?=#include <lights_physical_fragment>)/,'');
@@ -161,8 +196,8 @@ export function wood(s,key){
     float grainAxis=craftUV.y;
     float grainSeed=craftUV.x;
     float edgeWear=0.;
-  `+(top?crossband:key==='fielded'?fielded:'')+cut+(key!=='walnut'?edge:''));
+  `+(top?crossband:key==='fielded'?fielded:'')+(bent?steam:cut)+(top||key==='fielded'?edge:''));
   finish(s,lustre+(top?'':`
       outgoingLight+=(finish*mix(.076,1.,access)-1.)*totalSpecular;
-  `));
+  `)+(key==='bored'?blocked:''));
 }

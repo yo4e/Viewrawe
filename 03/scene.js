@@ -1,3 +1,4 @@
+import {writer} from './objects/writer.js';
 import {trays} from './objects/labels.js';
 import {papers} from './objects/papers.js';
 import {library,pigeonholes} from './objects/archive.js';
@@ -20,6 +21,7 @@ export function room(mat){
     make(group,mat);
   }
   replace('Banker',lamp);
+  replace('Writing chair',writer);
   const base=root.getObjectByName('Bureau').children[0];
   base.clear();cabinet(base,mat);
   const lib=bindery(mat);

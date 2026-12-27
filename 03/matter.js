@@ -206,3 +206,111 @@ export function rayTile(){
     a[2]=.477+.74*pore-.31*ridge;
   },1.19);
 }
+
+// A 34 mm square of vegetable-tanned leather. Dense networks of shallow
+// sulci, more widely spaced folds and sparse paired follicles deform
+// different bands of the height field. The arrangement tiles in both axes.
+export function grainTile(){
+  const w=512,rand=rnd(408162),n=noise(rand,256);
+  const pits=new Float32Array(w*w);
+  for(let k=0;k<1148;k++){
+    const x=rand()*w,y=rand()*w,d=.12+.43*rand();
+    const a=2.69+rand()*1.6;
+    const m=rand()>.37?1:2;
+    for(let l=0;l<m;l++){
+      const px=x+3.6*l*Math.cos(a),py=y+3.6*l*Math.sin(a);
+      const r=.614+.79*rand();
+      for(let j=Math.floor(py)-3;j<=py+3;j++)for(let i=Math.floor(px)-3;i<=px+3;i++){
+        const u=(i-px)/r,v=(j-py)/r;
+        const b=(.78*u*u+v*v-.46*u*v);
+        pits[(i&511)+w*(j&511)]+=d*(1.38*Math.exp(-1.38*b)-.303*Math.exp(-.47*b));
+      }
+    }
+  }
+  const sites=(nx,ny,depth)=>{
+    const grid=Array.from({length:nx*ny},()=>[.092+rand()*.816,.083+rand()*.834,depth*(.347+.67*rand())]);
+    return (x,y)=>{
+      x*=nx/w;y*=ny/w;
+      const ix=Math.floor(x),iy=Math.floor(y);
+      let a=99,b=99,id;
+      for(let j=iy-1;j<=iy+1;j++)for(let i=ix-1;i<=ix+1;i++){
+        const m=grid[(i&(nx-1))+nx*(j&(ny-1))];
+        const d=(x-i-m[0])**2+(y-j-m[1])**2;
+        if(d<a){b=a;a=d;id=m[2]}else if(d<b)b=d;
+      }
+      const hollow=1-smooth((Math.sqrt(b)-Math.sqrt(a))*5.9);
+      return id*(.14-a*.27)-depth*hollow;
+    };
+  };
+  const high=sites(32,64,.335),low=sites(16,16,.47);
+  return field(w,(x,y,v)=>{
+    const f=n(x/4,y/4,128),q=n(y/4+3,x/4,128),m=n(x/16,y/8,32,64);
+    const tie=n(x/32+11,y/32,16);
+    const u=x+11*m+1.58*f+12*tie,z=y+7*n(y/16,x/8,32,64)+1.62*q+16*n(y/32,x/32,16);
+    const a=high(u,z),b=low(u+13*n(x/32,y/32,16),z+1.3*q);
+    const seed=rand()+rand()-1;
+    const depression=pits[x+w*y];
+    const folded=a*(.78+.43*tie)+b*(.41+.51*m);
+    v[0]=.58+folded-.97*depression+.235*m+.146*f+.112*seed;
+    v[1]=folded-.762*depression+.104*seed+.13*f+.15*q+.442*m;
+    v[2]=.514+.45*tie+.39*m+.47*f+.16*seed-.774*folded;
+  },1.562);
+}
+
+// Traces in seat coordinates, not tiled over the leather. Areas under the
+// thighs stretch differently from the pinched corners and the skirt. One
+// channel holds abrasions in the finish and another the crease profile.
+export function strainTile(){
+  const w=1024,rand=rnd(36973);
+  const marks=new Float32Array(w*w),dip=new Float32Array(w*w);
+  function line(x0,z0,x1,z1,bend,size,depth,damage){
+    const W=512/230;
+    const d=Math.hypot(x1-x0,z1-z0);
+    const u=(x1-x0)/d,v=(z1-z0)/d;
+    const r=5*size+Math.abs(bend)+1.32;
+    const phase0=rand()*6.28,phase1=rand()*6.28;
+    const xend=Math.min(w,(Math.max(x0,x1)+r)*W+512),zend=Math.min(w,(Math.max(z0,z1)+r)*W+512);
+    for(let z=Math.max(0,Math.floor((Math.min(z0,z1)-r)*W)+512);z<zend;z++){
+      for(let x=Math.max(0,Math.floor((Math.min(x0,x1)-r)*W)+512);x<xend;x++){
+        const xx=(x-512)/W-x0,zz=(z-512)/W-z0;
+        const f=(xx*u+zz*v)/d;
+        if(f<=0||f>=1)continue;
+        const env=4*f*(1-f);
+        const meander=.44*Math.sin(5.4*f+phase0)+.19*Math.sin(21*f+phase1);
+        const off=zz*u-xx*v-env*bend-meander;
+        const q=off/(.175+size*env*(1+.186*Math.sin(9*f+phase0)));
+        if(Math.abs(q)>4.5)continue;
+        const core=Math.exp(-q*q),bank=Math.exp(-.382*(q+1.78)**2)*.479;
+        const h=env*(.87+.22*Math.cos(14*f+phase1))*(.83+.32*rand());
+        const k=x+w*z;
+        marks[k]+=damage*h*core;
+        dip[k]+=depth*h*(core-bank);
+      }
+    }
+  }
+  for(const [x,z,tx,tz,n,b] of [
+    [-133,-185,-162,-124,5,3],[97,-182,152,-78,4,-3.3],[134,-183,105,-115,3,-2.2],
+    [-201,114,-133,164,4,2.12],[202,112,144,145,5,4.6],[-199,-122,-139,-43,4,3.1],
+    [201,-128,145,-53,5,-4.2],[197,47,141,132,4,2.4],[-194,55,-142,124,3,1.7],
+    [-63,184,-119,127,3,2.1],[175,157,109,124,2,-2.1]
+  ]){
+    for(let i=0;i<n;i++){
+      const a=1/(i+1);
+      const dx=(i?rand()-.5:0)*32,dz=(i?rand()-.5:0)*26;
+      line(x+dx,z+dz,x+dx+(tx-x)*(.51+.58*rand()),z+dz+(tz-z)*(.57+.58*rand()),
+        b*(.6+.54*rand()),.51+1.26*a,.44+.76*a,-.087-.15*a);
+    }
+  }
+  for(let i=0;i<131;i++){
+    const x=(rand()+rand()-1)*159,z=(rand()+rand()-1)*159-16;
+    const d=4.7+29*rand()**3,a=6.28*rand();
+    line(x,z,x+d*Math.cos(a),z+d*Math.sin(a),.37*(rand()-.5),
+      .09+rand()*.26,.063+rand()*.21,.055+rand()**3*.31);
+  }
+  return field(w,(x,y,v)=>{
+    const k=x+w*y;
+    v[0]=.5+marks[k];
+    v[1]=-dip[k];
+    v[2]=.49+.424*dip[k];
+  },1.52);
+}
