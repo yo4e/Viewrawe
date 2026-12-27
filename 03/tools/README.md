@@ -627,3 +627,9 @@ work/testvarnish work/scene.dat 8192 < work/field.txt > work/field-ref.txt
 python3 03/tools/varnish.py work/near-ref.txt
 python3 03/tools/varnish.py work/field-ref.txt
 ```
+
+### 44　ピントと接近
+
+`survey.js` は、表示用の頂点番号が書き換わっても変化しない元のデータを参照する。48三角形の連続範囲を囲み、6個ずつまとめた階層。透過面を除く選択とオートフォーカスは両面を判定する。カメラの近接判定には透過面も含める。追加の毛羽の一本一本は含めない。
+
+`node 03/tools/testsurvey.mjs`。Apple M4上のNode.js、530バッチの境界データ3,006,672バイト、構築39.6 ms（1回）。全バッチの両面を対象とするThree.jsのRaycasterと46本の方向を照合。元の表示、消しゴムの13°に絞った表示、全形状の復元後とも、距離の最大差4.44×10⁻¹⁶ m。階層側は平均2,186三角形を検査。46本に対する全バッチのRaycasterは222 ms、階層では交点に触れる球と交点直前までの区間も検査して12.1、9.8、4.9 ms。時刻とキャッシュ、JITの影響を含むため速度比は一般化できない。

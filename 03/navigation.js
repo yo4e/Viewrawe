@@ -1,3 +1,4 @@
+import * as T from '../vendor/three.module.js';
 import {Navigation as Inspect,views as library} from '../02/navigation.js';
 export const views={
   cup:['珈琲',[.222,1.034,-1.261,.162,.827,-1.39,35,[.171,.85,-1.366]],
@@ -10,6 +11,11 @@ export class Navigation extends Inspect {
   constructor(...args){
     super(...args);
     this.select('cup');
+  }
+  aim(x,y){
+    const ray=new T.Raycaster();
+    ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},this.c);
+    return this.world.guide.hit(ray.ray.origin,ray.ray.direction,this.c.near,this.c.far);
   }
   select(key) {
     const view=views[key];if(!view)return;

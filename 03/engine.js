@@ -1,3 +1,4 @@
+import {survey} from './survey.js';
 import {varnishMirror,varnishState} from './local.js';
 import {sunlight} from './sky.js';
 import {diffuseSeeds} from './diffusion.js';
@@ -105,7 +106,7 @@ export async function build(renderer,makeScene,progress) {
   }
   performance.mark('lightingReady');
   const frustum=new T.Frustum(),clip=new T.Matrix4();
-  const cut=cutList(groups);
+  const cut=cutList(groups),guide=survey(groups);
   const weave=weaver(scene,groups,camera,state);
   const rugPile=rug(scene,groups,camera,state);
   const tails=frayed(scene,groups,camera,state);
@@ -128,7 +129,7 @@ export async function build(renderer,makeScene,progress) {
     tails.update(renderer.domElement.height,frustum);
     return strands.update(renderer.domElement.height,frustum);
   }
-  return {scene,camera,state,mirrors,varnish,weave,rugPile,tails,strands,total,vertices,batches:groups.length,visibility,type,small};
+  return {scene,camera,guide,state,mirrors,varnish,weave,rugPile,tails,strands,total,vertices,batches:groups.length,visibility,type,small};
 }
 
 export function webGL(canvas) {
