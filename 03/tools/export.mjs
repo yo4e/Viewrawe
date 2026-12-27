@@ -9,8 +9,11 @@ const mat=(kind,color,options={})=>{
   m.userData.kind=kind;
   return m;
 };
-const shape=fs.readFileSync(new URL('../loom.bin',import.meta.url));
-const model=room(mat,new Int16Array(shape.buffer,shape.byteOffset,shape.byteLength/2));
+function data(name){
+  const b=fs.readFileSync(new URL('../'+name+'.bin',import.meta.url));
+  return new Int16Array(b.buffer,b.byteOffset,b.byteLength/2);
+}
+const model=room(mat,data('loom'),data('warp'));
 model.traverse(o=>{
   if(!o.isMesh)return;
   for(const k of ['position','normal','uv']){

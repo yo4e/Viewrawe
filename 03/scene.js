@@ -1,3 +1,4 @@
+import {carpet} from './objects/medallion.js';
 import {boards} from './objects/boards.js';
 import {weft} from './objects/weft.js';
 import {salon} from './objects/salon.js';
@@ -15,7 +16,7 @@ import {computer} from './objects/computer.js';
 import {room as study} from '../02/scene.js';
 import {kiln} from './objects/kiln.js';
 
-export function room(mat,pattern){
+export function room(mat,pattern,solved){
   const root=study(mat);
   const original=root.children.find(o=>o.material?.userData.kind==='floor');
   root.remove(original);boards(root,mat);
@@ -29,6 +30,10 @@ export function room(mat,pattern){
   replace('Writing chair',writer);
   replace('Fireside chair',salon);
   weft(root.getObjectByName('Fireside chair'),mat,pattern);
+  const weaving=root.getObjectByName('Woven medallion');
+  const parts=root.children.filter(o=>o.isMesh&&o.position.equals(weaving.position));
+  if(parts.length!==3)throw Error('Unknown carpet pieces');
+  root.remove(...parts);carpet(root,mat,weaving.material.map,solved);
   const base=root.getObjectByName('Bureau').children[0];
   base.clear();cabinet(base,mat);
   const lib=bindery(mat);
