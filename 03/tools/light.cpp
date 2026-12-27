@@ -317,11 +317,11 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
     // Restrict the alpha range to keep RGB precision through browser
     // image decoders which internally premultiply transparency.
     for(auto &x:gloss)x=.5f+.5f*x;
-    save(path,data,level==5?&gloss:nullptr);
+    save(path,data,level==4||level==5?&gloss:nullptr);
 }
 
 int main(int argc,char**argv){
-    if(argc<4){fprintf(stderr,"light scene.dat vertex.bin samples [desk.rgb book.rgb point.rgb wide.rgb cover.rgb deck.rgba]\n");return 1;}
+    if(argc<4){fprintf(stderr,"light scene.dat vertex.bin samples [desk.rgb book.rgb point.rgb wide.rgb cover.rgba deck.rgba]\n");return 1;}
     auto start=chrono::steady_clock::now();
     auto report=[&](const char* s){fprintf(stderr,"%s %.2f s\n",s,chrono::duration<double>(chrono::steady_clock::now()-start).count());};
     readScene(argv[1]);report("BVH");
@@ -358,6 +358,9 @@ int main(int argc,char**argv){
     for(int i=0;i<M;i++)glow[i]=visibility[i].x;
     save(argv[2],field,&glow);report("vertices");
     for(int i=0;i<M;i++)field[i]=field[i]+screen(i);
+    if(argc==6&&string(argv[5])=="cover"){
+        atlas(4,512,672,S,field,argv[4]);report("cover");return 0;
+    }
     if(argc==6&&string(argv[5])=="deck"){
         atlas(5,896,616,S,field,argv[4]);report("keyboard");return 0;
     }
@@ -365,6 +368,6 @@ int main(int argc,char**argv){
     if(argc>=6){atlas(1,640,480,S,field,argv[5]);report("paper");}
     if(argc>=7){atlas(2,320,1280,S,field,argv[6]);report("contact");}
     if(argc>=8){atlas(3,1536,840,S,field,argv[7]);report("full top");}
-    if(argc>=9){atlas(4,384,512,S,field,argv[8]);report("cover");}
+    if(argc>=9){atlas(4,512,672,S,field,argv[8]);report("cover");}
     if(argc>=10){atlas(5,896,616,S,field,argv[9]);report("keyboard");}
 }

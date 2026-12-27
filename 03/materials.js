@@ -1,3 +1,5 @@
+import {optics} from './shaders/optic.js';
+import {gateState} from './gate.js';
 import {lampFinish} from './shaders/lamp.js';
 import {machining} from './shaders/computer.js';
 import {pores} from '../02/walnut.js';
@@ -16,7 +18,7 @@ export async function fields(){
     t.flipY=false;t.anisotropy=8;
     state[key+'Light']={value:t};
   }));
-  return {...state,patinaField:{value:patinaTile()},satinField:{value:satinTile()},glazeField:{value:glazeTile()},corkField:{value:corkTile()},cremaField:{value:cremaTile()},aperture:{value:.327},...mirrorState(),surface:{value:1}};
+  return {...state,patinaField:{value:patinaTile()},satinField:{value:satinTile()},glazeField:{value:glazeTile()},corkField:{value:corkTile()},cremaField:{value:cremaTile()},aperture:{value:.327},...mirrorState(),...gateState(),surface:{value:1}};
 }
 
 export function illuminate(m,state){
@@ -29,6 +31,6 @@ export function illuminate(m,state){
     previous(s);
     s.fragmentShader='uniform float mirror, surface;\n'+s.fragmentShader;
     fixture(s,u);
-    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component)}
+    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u)}
   };
 }

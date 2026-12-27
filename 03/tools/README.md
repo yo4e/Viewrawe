@@ -39,3 +39,7 @@ python3 03/tools/fields.py work 03/light
 ```sh
 node 03/tools/probe.mjs
 ```
+
+## 05 図鑑と眼鏡の試作
+
+図鑑の[表紙](../../docs/plates-03/stages/05-flora.webp)、[レンズ](../../docs/plates-03/stages/05-lens.webp)、[折ったつる](../../docs/plates-03/stages/05-temple.webp)。眼鏡を一度横から撮影し、部品が離れているのに気づいた。修正後は芯の先が左右とも樹脂の中にあることを奇偶判定で検査する。表紙のランプ可視率にはアルファを使うため、この版以後は引数の末尾を `work/cover.rgba work/deck.rgba` に変更する。表紙のみ再計算する場合は `work/cover.rgba cover`。試作の画像は表紙34、頂点18。レンズは表裏の球面で屈折方向を求め、奥の物体を別途描いた深度と色を参照する。レンズ自身の集光による影の変化は未計算。

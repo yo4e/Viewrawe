@@ -1,3 +1,4 @@
+import {flora} from './objects/flora.js';
 import {lamp} from './objects/lamp.js';
 import {computer} from './objects/computer.js';
 // Keep earlier experiments independently reproducible. New models live
@@ -21,7 +22,8 @@ export function room(mat){
   });
   if(!landscape)throw Error('Missing lake artwork');
   replace('Lakeshore',(g,m)=>computer(g,m,landscape));
-  root.getObjectByName('Alpine flora').children[2].material.userData.cover=true;
+  replace('Alpine flora',flora);
+  root.updateMatrixWorld(true);
   function mark(label,probe,exclude){
     root.getObjectByName(label).traverse(o=>{
       if(o.isMesh)Object.assign(o.material.userData,{probe,exclude});
@@ -36,6 +38,10 @@ export function room(mat){
   root.traverse(o=>{
     if(!o.isMesh)return;
     const m=o.material;
+    if(m.userData.finish==='reader'){
+      m.userData.centre=o.position.clone().set(0,0,0).applyMatrix4(o.matrixWorld);
+      m.userData.axis=o.position.clone().set(0,1,0).transformDirection(o.matrixWorld);
+    }
     if(m.userData.exclude==='shade'&&m.userData.finish!=='cased')m.userData.probe='lamp';
     if(m.emissiveIntensity>5)m.userData.bulb=true;
     if(m.emissiveIntensity===1.04)m.userData.screen=true;

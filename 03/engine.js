@@ -1,3 +1,4 @@
+import {through} from './gate.js';
 import {planar} from './mirrors.js';
 import {readProbes,bakeProbes,attachProbe} from './probe.js';
 import {cutList} from '../src/visibility.js';
@@ -68,11 +69,13 @@ export async function build(renderer,makeScene,progress) {
   const frustum=new T.Frustum(),clip=new T.Matrix4();
   const update=fibres(scene,groups),cut=cutList(groups);
   const mirrors=planar(renderer,scene,groups,cut,state,type,small);
+  const transmit=through(renderer,scene,groups,cut,state,type,small);
   performance.mark('transportReady');
   function visibility(enabled=true){
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     mirrors.reflect(camera,frustum);
+    transmit(camera,frustum,mirrors.stats);
     cut(frustum,enabled);
     return update(camera,renderer.domElement.height,frustum,state.detail.value>0);
   }
