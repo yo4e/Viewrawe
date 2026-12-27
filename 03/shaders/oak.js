@@ -72,6 +72,26 @@ const finishWood=`
 `;
 
 export function oak(s,name){
+  if(name==='under'){
+    // Under the 19 mm planks the only accessible environmental lighting
+    // passes through the same narrow slits as the diffuse component.
+    // Use a diffuse limit for the rough, unpolished substrate.
+    s.fragmentShader='uniform sampler2D slotsLight; uniform float slots;\n'+s.fragmentShader;
+    s.fragmentShader=s.fragmentShader.replace('vec3 received=vBounce;',`
+      vec2 originSlot=vRoom.xz+vec2(1.932,1.96);
+      vec2 pitch=vec2(3.864/26.,.46);
+      vec2 nearestSlot=clamp(floor(originSlot/pitch+.5),vec2(0.),vec2(26.,9.));
+      vec2 sep=abs(originSlot-nearestSlot*pitch);
+      vec2 trace=sep.x<sep.y?vec2(originSlot.y/4.14,nearestSlot.x):vec2(originSlot.x/3.864,27.+nearestSlot.y);
+      vec3 gapLight=texture2D(slotsLight,vec2(trace.x,(trace.y+.5)/37.)).rgb;
+      vec3 received=mix(vBounce,.25*gapLight*gapLight,slots);
+    `);
+    finish(s,`
+      vec3 matte=totalDiffuse+.56*material.specularColor*received;
+      outgoingLight=mix(outgoingLight,matte,slots);
+    `);
+    return;
+  }
   if(name!=='oak'&&name!=='cutNail')return;
   craft(s);
   s.fragmentShader='uniform sampler2D rayField,patinaField,satinField,floorWear;\n'+s.fragmentShader;

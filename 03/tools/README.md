@@ -951,3 +951,15 @@ clang++ -O3 -std=c++17 -pthread 03/tools/tank.cpp -o work/tank
 work/tank work/case.ppm
 python3 -c "from PIL import Image; Image.open('work/case.ppm').save('03/laid.webp',quality=94,method=6)"
 ```
+
+### 65　床板の下へ届く光
+
+[本の左下に出た灰青色の線](../../docs/plates-03/stages/65-line.webp) は、幅約1 mmの隙間の奥、床下19.734 mmの下地。[同じ位置](../../docs/plates-03/stages/65-repaired.webp) を撮り直した。左上原点の(41,506)を逆投影すると下地の(743.048, −19.734, −1575.019) mmに当たり、出力はRGB(73,75,80)から(14,6,3)になった。[正面の変更前](../../docs/plates-03/stages/65-open.webp)・[変更後](../../docs/plates-03/stages/65-occluded.webp)・[寄った場合の変更前](../../docs/plates-03/stages/65-under.webp)・[変更後](../../docs/plates-03/stages/65-dark.webp)。
+
+下地の粗さ0.936にも室内の鏡面環境を遮蔽なしで使っていた。そこで26列と9間の境界線各512点、合計18,944点だけで窓、灯具と二次光の経路を追う。床板そのものや下地は動かさず、視点から見えた下地には最も近い線の上で補間し、粗い反射も同じ光を使う拡散近似にした。`lab.configure({slots:0})` で元の方式。初期数384でのデータ11,340バイト。真上に板のない別の位置で3,072サンプルを基準に比較した。縦1,439点で線形RGBのRMSEは0.000230、横263点で0.000534。交点近傍と斜めからしか見えない点を別に評価していない。
+
+```sh
+clang++ -O3 -std=c++17 -pthread 03/tools/slots.cpp -o work/slots
+work/slots work/scene.dat 03/light/vertices.bin work/slots.ppm 384 check
+python3 -c "from PIL import Image; Image.open('work/slots.ppm').save('03/light/slots.webp',lossless=True,method=6)"
+```

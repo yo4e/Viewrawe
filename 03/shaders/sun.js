@@ -65,6 +65,7 @@ export function solar(s,u){
     s.fragmentShader=s.fragmentShader.replaceAll(needle,needle+`
         solarHit=mix(solarHit,sunField(cabinetLight,target-.5),receiver*onPanel);`);
   }
+  if(u.finish==='under')insert('float solarHit=vSolar;','solarHit*=1.-slots;');
   if(u.finish==='oak')insert('received=mix(received,atGround,receiver*openBoard*(1.-pin));',
     'solarHit=mix(solarHit,sunField(boardsLight,plane),receiver*openBoard*(1.-pin));');
   if(onGround)insert('vec3 received=mix(vBounce,floorIrradiance(vRoom),receiver);',`
