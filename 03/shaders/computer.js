@@ -87,6 +87,16 @@ const screen=`
 `;
 
 export function machining(s,key){
+  if(key==='liner'){
+    craft(s);
+    // The metal grille and the key caps occlude nearly all of the light
+    // dome here. Keep the diffuse bake, cut the probe in the narrow gap.
+    finish(s,`
+      float openWell=smoothstep(.003,.13,received.g);
+      outgoingLight+=(.083*openWell*finish-1.)*totalSpecular;
+    `);
+    return;
+  }
   if(!['anodized','chassis','touchpad','keytop','well','hinge','screen','rubberFoot'].includes(key))return;
   craft(s);
   s.fragmentShader='uniform sampler2D satinField, panelImage;uniform float panelValid;\n'+s.fragmentShader;

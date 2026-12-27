@@ -1,3 +1,4 @@
+import {coordinates} from '../keylight.js';
 import {radiator} from './radiator.js';
 // Broad, finite highlights from the banker's lamp. Its diffuse irradiance
 // is baked, including occlusion and indirect paths. Evaluate only the view-
@@ -29,8 +30,8 @@ export function fixture(s,u){
   if(keyboard){
     s.fragmentShader=s.fragmentShader.replace('vec3 received=vBounce;',`
       vec3 received=vBounce;
-      vec2 computerLocal=localXZ(vRoom.xz-vec2(-.436,-1.317),.073)/vec2(.321,.221);
-      vec4 deckSample=texture2D(deckLight,computerLocal+.5);
+      vec2 computerLocal=localXZ(vRoom.xz-vec2(-.436,-1.317),.073);
+      vec4 deckSample=texture2D(deckLight,${coordinates(u.finish)});
       float deckAmount=receiver*smoothstep(.93,.997,geoWorld.y)*smoothstep(${u.finish==='well'?'.78141,.78171':u.finish==='chassis'?'.78177,.782':'.78146,.78206'},vRoom.y);
       received=mix(received,deckSample.rgb*deckSample.rgb*4.,deckAmount);
     `);

@@ -127,7 +127,8 @@ export function keyboard(g,mat){
   const keys=layout(),random=rnd(946);
   const caps=material(mat,'keytop','plain',0xffffff,{roughness:.51,map:engraving(keys)},0x25252a);
   const frame=material(mat,'well','plain',0x29282b,{roughness:.43,metalness:.19});
-  const black=mat('plain',0x070709,{roughness:.68});
+  const black=material(mat,'liner','plain',0x101014,{roughness:.707});
+  const button=mat('plain',0x070709,{roughness:.68});
   const support=mat('plain',0x1c191a,{roughness:.59});
   const body=new Skin(),mask=new Skin(),markers=new T.Group();
   const border=waist(mask,path(280,109.4,4.98,9),[[9.76,.28],[9.78,0],[11.41,0],[11.63,.083],[11.74,.27],[11.74,.32]],0,Z);
@@ -135,13 +136,14 @@ export function keyboard(g,mat){
   const holes=[],under=[],dish=[];
   for(const {x,z,w,d,label} of keys){
     const r=d<8?1.99:2.43;
-    const pocket=path(w+1.08,d+1.08,r+.54,5);
+    const count=d<8?11:12;
+    const pocket=path(w+1.08,d+1.08,r+.54,count);
     const bore=waist(mask,pocket,[[11.74,-.165],[11.74,-.135],[11.689,-.041],[11.592,0],[9.76,0]],x,z);
     join(mask,bore);holes.push(bore[0]);under.push(bore.at(-1));
     const slope=(random()-.5)*.0054;
     const rest=13.12+.047*(random()-.5);
     const depth=Math.min(.298,d*.021);
-    const shape=path(w,d,r,5,5.93),s=body;
+    const shape=path(w,d,r,count,5.93),s=body;
     const uv=(a,b)=>[(x+a)/W+.5,(z+b-Z)/D+.5];
     const row=waist(s,shape,[
       [10.76,.19],[10.79,.084],[10.91,.019],[11.12,0],[rest-.87,.156],
@@ -175,7 +177,7 @@ export function keyboard(g,mat){
       nub.name='Home bar';
     }
     if(label==='caps lock'){
-      const lamp=part(markers,black,'Lock indicator',[
+      const lamp=part(markers,button,'Lock indicator',[
         [0,0],[.656,0],[.653,.068],[.617,.109],[.562,.129],[.46,.136],[0,.138]
       ],28);
       lamp.position.set(.001*(x-w*.5+4.08),.001*rest,.001*(z-4.53));

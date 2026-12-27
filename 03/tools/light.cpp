@@ -53,7 +53,7 @@ int build(int a,int b){
     return k;
 }
 struct Hit {int i=-1; float u=0,v=0;};
-template<bool any,int mode=0> Hit ray(V p,V d,float limit){
+template<bool any,int mode=0> Hit ray(V p,V d,float limit,int surface=Deck){
     Hit h;
     V inv{1/(d.x+1e-22f),1/(d.y+1e-22f),1/(d.z+1e-22f)};
     int stack[64]={0};int count=1;
@@ -68,7 +68,7 @@ template<bool any,int mode=0> Hit ray(V p,V d,float limit){
             continue;
         }
         for(int i=node.first;i<node.end;i++){
-            auto &t=tris[i];if((mode==1&&tag[t.a]!=Leaf)||(mode==2&&tag[t.a]!=Deck)
+            auto &t=tris[i];if((mode==1&&tag[t.a]!=Leaf)||(mode==2&&tag[t.a]!=surface)
                ||(mode==3&&tag[t.a]!=Ground)||(mode==4&&tag[t.a]!=Rug))continue;
             V s=p-t.p,r=cross(d,t.f);
             float det=dot(t.e,r);
@@ -100,6 +100,9 @@ constexpr float pi=3.14159265f;
 struct Patch {int x,y,w,h;V at,u,v,n;};
 int patchW=0,patchH=0;
 vector<Patch> patches;
+struct Chart {int kind,x,y,w,h,transpose;float width,depth,z,minY;};
+int deckW=0,deckH=0;
+vector<Chart> charts;
 void readScene(const char* path){
     FILE *f=fopen(path,"rb");if(!f)exit(2);
     auto read=[&](void* dest,size_t bytes){if(fread(dest,1,bytes,f)!=bytes)exit(3);};
@@ -124,6 +127,13 @@ void readScene(const char* path){
     for(auto &p:patches){
         read(&p.x,4);read(&p.y,4);read(&p.w,4);read(&p.h,4);
         read(&p.at,12);read(&p.u,12);read(&p.v,12);read(&p.n,12);
+    }
+    read(&deckW,4);read(&deckH,4);read(&count,4);
+    charts.resize(count);
+    for(auto &c:charts){
+        read(&c.kind,4);read(&c.x,4);read(&c.y,4);
+        read(&c.w,4);read(&c.h,4);read(&c.transpose,4);
+        read(&c.width,4);read(&c.depth,4);read(&c.z,4);read(&c.minY,4);
     }
     fclose(f);build(0,tris.size());
 }
@@ -458,6 +468,7 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
     parallel(W*H,[&](int i){
         float u=((i%W+.5f)/W-.5f),v=((i/W+.5f)/H-.5f);
         Surface s;
+        bool keyRim=false;
         if(level==6){
             int x=i%W,y=i/W,key=0;
             for(const auto &p:patches){
@@ -489,14 +500,22 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
             V q=rotateXZ(.166f*u,.218f*v,.158f);
             s={{-.831f+q.x,.799218f,-1.136f+q.z},{0,1,0}};
         }else if(level==5){
-            V q=rotateXZ(.321f*u,.221f*v,.073f);
+            const int x=i%W,y=i/W;
+            const Chart *chart=nullptr;
+            for(auto &m:charts)if(x>=m.x&&x<m.x+m.w&&y>=m.y&&y<m.y+m.h){chart=&m;break;}
+            if(!chart)return;
+            keyRim=chart->kind==17;
+            float a=(x-chart->x+.5f)/chart->w-.5f,b=(y-chart->y+.5f)/chart->h-.5f;
+            if(chart->transpose)swap(a,b);
+            V q=rotateXZ(a*chart->width,b*chart->depth+chart->z,.073f);
             V origin=V{-.436f,.797f,-1.317f}+q;
-            auto hit=ray<false,2>(origin,{0,-1,0},.025f);
+            auto hit=ray<false,2>(origin,{0,-1,0},.025f,chart->kind);
             if(hit.i<0)return;
             const auto &t=tris[hit.i];
             V n=unit(N[t.a]*(1-hit.u-hit.v)+N[t.b]*hit.u+N[t.c]*hit.v);
-            if(n.y<.35f)return;
+            if(n.y<.946f||cross(t.e,t.f).y<=0)return;
             s={t.p+t.e*hit.u+t.f*hit.v+n*.000013f,n};
+            if(s.p.y<chart->minY)return;
         }else{
             V q=level==1?V{.30f*u,0,.225f*v}:
                 V{.078f,0,.001f}+rotateXZ(.050f*u,.2f*v,atan2f(-64,164));
@@ -510,10 +529,13 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
         if(level!=6)depth[i]=s.p.y+.021f;
         int k=(level==2&&fabsf(u)<.255f)?S*2:S;
         int half=max(4,(k+1)/2);
+        // These narrow strips see rare high-energy secondary hits. Keep
+        // direct-light sampling unchanged and stratify additional paths.
+        const int indirect=keyRim?max(112,half):half;
         auto estimate=[&](int id,float &light){
             float sun=0,bulb=0;
             V total=windowLight(s.p,s.n,half,id+3371,Method::Production,&sun)+
-                fixture(s.p,s.n,half,id+573,&bulb)+transport(s,field,half,id+236);
+                fixture(s.p,s.n,half,id+573,&bulb)+transport(s,field,indirect,id+236);
             // The book and keyboard lie under the fixture. Elsewhere
             // alpha resolves solar incidence under fine occluders.
             light=(level==4||level==5)?bulb:sun;
@@ -607,7 +629,7 @@ int main(int argc,char**argv){
         atlas(4,512,672,S,field,argv[4]);report("cover");return 0;
     }
     if(argc==6&&string(argv[5])=="deck"){
-        atlas(5,896,616,S,field,argv[4]);report("keyboard");return 0;
+        atlas(5,deckW,deckH,S,field,argv[4]);report("keyboard");return 0;
     }
     if(argc>=5){atlas(0,576,464,S,field,argv[4]);report("desk");}
     if(argc>=6){atlas(1,640,480,S,field,argv[5]);report("paper");}
@@ -615,6 +637,6 @@ int main(int argc,char**argv){
     if(argc>=8){atlas(3,1536,840,S,field,argv[7]);report("full top");}
     if(argc>=9){atlas(4,512,672,S,field,argv[8]);report("cover");}
     if(argc>=11){atlas(6,patchW,patchH,S,field,argv[10]);report("cabinet");}
-    if(argc>=10){atlas(5,896,616,S,field,argv[9]);report("keyboard");}
+    if(argc>=10){atlas(5,deckW,deckH,S,field,argv[9]);report("keyboard");}
 }
 #endif
