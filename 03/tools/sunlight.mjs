@@ -1,6 +1,7 @@
 import * as T from '../../vendor/three.module.js';
 import {sunlight} from '../sky.js';
 import {model} from './model.mjs';
+import {attachProbe} from '../probe.js';
 import {illuminate} from '../materials.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,16 +19,23 @@ const mapped=uniforms.sunAxis.value.clone().applyMatrix3(uniforms.outerView.valu
 const err=Math.hypot(Math.atan2(mapped.z,mapped.x)-lon,Math.asin(mapped.y)-lat);
 assert.ok(err<1e-6);
 assert.ok(samples.some(n=>n>0));
+const map=uniforms.air.value.image;
+assert.equal(map.data.length,128*64*4);
+for(let k=0;k<map.data.length;k+=4){
+  assert.ok(map.data[k+1]>0&&map.data[k+3]===255);
+}
 const materials=new Set();
 model().traverse(o=>{if(o.isMesh)materials.add(o.material)});
 let receivers=0,shaders=0;
 for(const m of materials){
   const shader={...T.ShaderLib.standard, uniforms:{}};
   illuminate(m,uniforms);
+  attachProbe(m,{});
   m.onBeforeCompile(shader);
   const u=m.userData;
   if(u.pane||u.printPane)continue;
   const text=shader.fragmentShader;
+  assert.equal(text.split('exp2(11.*bilinearCubeUV(').length,3);
   assert.equal(text.split('float solarHit=vSolar;').length,2);
   assert.equal(text.split('finish*solarGGX(').length,2);
   if(u.receive||u.writingSurface||u.desk||u.finish==='oak'||u.pileBed){
@@ -36,5 +44,5 @@ for(const m of materials){
   }
   shaders++;
 }
-console.log({count,raySamples:samples.reduce((n,k)=>n+(k>0),0),bytes:raw.length,
+console.log({count,positiveVertices:samples.reduce((n,k)=>n+(k>0),0),bytes:raw.length,
   rotation,power:uniforms.sunPower.value,angularError:err,shaders,receivers});

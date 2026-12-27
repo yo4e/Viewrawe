@@ -13,17 +13,27 @@ export function sunlight(data,count){
     throw Error('Invalid solar source');
   }
   const samples=new Uint8Array(count);
+  const width=128,height=64,end=raw.length-width*height*3;
   let p=36,index=0;
-  while(p+4<=raw.length){
+  while(p+4<=end){
     const zero=v.getUint16(p,true),length=v.getUint16(p+2,true);
     p+=4;
-    if(!length&&!zero||p+length>raw.length||index+zero+length>count)throw Error('Invalid solar block');
+    if(!length&&!zero||p+length>end||index+zero+length>count)throw Error('Invalid solar block');
     index+=zero;
     if(length)samples.set(raw.subarray(p,p+length),index);
     index+=length;p+=length;
   }
-  if(index!==count||p!==raw.length)throw Error('Truncated solar cache');
+  if(index!==count||p!==end)throw Error('Truncated solar cache');
+  const table=new Uint8Array(width*height*4);
+  for(let i=0;i<table.length;i+=4){
+    table[i]=raw[p++];table[i+1]=raw[p++];table[i+2]=raw[p++];table[i+3]=255;
+  }
+  const air=new T.DataTexture(table,width,height);
+  air.wrapS=T.RepeatWrapping;
+  air.minFilter=T.LinearMipmapLinearFilter;air.magFilter=T.LinearFilter;air.generateMipmaps=true;
+  air.needsUpdate=true;
   return {samples,rotation,uniforms:{
+    air:{value:air},reflectionPass:{value:0},coating:{value:1},
     sunAxis:{value:direction},sunPower:{value:power},sunRadius:{value:radius},sunGloss:{value:1},
     outerView:{value:new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationY(rotation))}
   }};

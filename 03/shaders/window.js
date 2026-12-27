@@ -23,10 +23,10 @@ export function glass(s,key){
   s.fragmentShader=`
     varying vec3 locationP;
     varying vec2 pane;
-    uniform sampler2D alpine,patinaField,satinField,floatField;
+    uniform sampler2D air,alpine,patinaField,satinField,floatField;
     uniform vec3 glassOrigin,glassNormal,glassTangent,glassUp;
     uniform vec2 glassScale;
-    uniform float detail,mirror;
+    uniform float detail,mirror,reflectionPass;
     uniform sampler2D ${key}Image;
     uniform float ${key}Valid;
     uniform mat3 outerView;
@@ -53,6 +53,16 @@ export function glass(s,key){
       vec3 d=normalize(outerView*dir);
       vec2 lonlat=vec2(atan(d.z,d.x)*.159154943+.5,asin(clamp(d.y,-1.,1.))*.318309886+.5);
       vec3 day=texture2D(alpine,lonlat).rgb;
+      // A second, low-frequency development of the same landscape
+      // supplies actual relative radiance for glossy surfaces. Recover
+      // only the local contrast from the tone-mapped 4K image.
+      if(reflectionPass>.5){
+        vec3 energy=(exp2(11.*texture2D(air,vec2(lonlat.x,1.-lonlat.y)).rgb)-1.)/32.;
+        float mip=log2(float(textureSize(alpine,0).x)/128.);
+        vec3 local=textureLod(alpine,lonlat,mip).rgb;
+        vec3 modulation=clamp((day+.034)/(local+.034),.32,2.3);
+        return energy*mix(vec3(1.),modulation,.78);
+      }
       float haze=.046+.067*exp(-abs(v.y)*14.);
       day=mix(day,vec3(.49,.628,.811),haze);
       return day*vec3(2.07,2.074,2.16);
@@ -82,7 +92,7 @@ export function glass(s,key){
       vec3 front=texture2D(${key}Image,lens+offset).rgb;
       vec2 shift=vec2(dot(incident,glassTangent),dot(incident,glassUp))*.0046;
       vec3 back=texture2D(${key}Image,lens+offset+.71*shift/glassScale).rgb;
-      float valid=mirror*${key}Valid;
+      float valid=(1.-reflectionPass)*mirror*${key}Valid;
       float amount=(f+f*(1.-f)*(1.-f))*valid;
       float stain=clamp(.011+.049*haze+.027*(smear.a-.5)+.037*(bloom.a-.5),0.,.134);
       float soil=smoothstep(.681,.836,motes.r)*(.215+.61*haze)*detail;

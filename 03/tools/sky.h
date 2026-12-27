@@ -109,5 +109,9 @@ void saveSky(string vertices,const vector<float>& solar){
         fwrite(&raw,sizeof raw,1,dst);
         if(raw)fwrite(&v[a],1,raw,dst);
     }
+    // The same diffuse radiance is used when looking out through glass
+    // from a reflection or probe. 8-bit log encoding covers [0,64).
+    for(auto c:sky.table)for(int k=0;k<3;k++)
+        fputc(clamp(int(.5f+255.f/11.f*log2f(1.f+32.f*c[k])),0,255),dst);
     if(ferror(dst)||fclose(dst))exit(4);
 }

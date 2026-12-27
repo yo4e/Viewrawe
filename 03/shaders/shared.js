@@ -18,7 +18,12 @@ export function craft(s){
     slope=m-ng*dot(m,ng);
     return x.ra*a.x+y.ra*a.y+z.ra*a.z;
   }
-  // Approximate the bright sky that is clipped by the 8 bit environment.
+  // A faint outer-coat reflection remains local even when the object
+  // lies well away from the parallax-corrected probe. Use the direction
+  // and spectrum of the actual sky, at the physical opening in the room.
+  uniform sampler2D air;
+  uniform mat3 outerView;
+  uniform float coating;
   float onePane(vec2 p,vec2 halfSize,float blur){
     vec2 s=abs(p);
     vec2 inside=1.-smoothstep(halfSize-blur,halfSize+blur,s);
@@ -28,15 +33,17 @@ export function craft(s){
   vec3 gables(vec3 p,vec3 d,float rough){
     float b=.003+rough*rough*.81;
     bool front=d.z<0.;
-    float z=front?-2.:2.24;
-    vec2 h=p.xy+d.xy*(abs(z-p.z)/max(.00001,abs(d.z)));
-    float width=b*max(.2,length(vec3(h-p.xy,z-p.z)));
+    float z=front?-1.978:2.198;
+    if(abs(d.z)<.001||(z-p.z)*d.z<=0.)return vec3(0.);
+    float dist=(z-p.z)/d.z;
+    vec2 h=p.xy+d.xy*dist;
+    float width=b*max(.072,dist);
     vec2 centre=front?vec2(-.15,1.645):vec2(.846,1.225);
-    float pane=onePane(h-centre,front?vec2(.595,.426):vec2(.287,.351),width);
-    vec2 q=(h-vec2(-.578,1.857))*vec2(3.77,3.57);
-    float lobe=exp(-dot(q,q)/(1.+9.*width*width));
-    vec3 L=front?vec3(.49,.64,.76)+vec3(8.5,8.1,7.4)*lobe:vec3(1.41,1.58,1.97);
-    return L*pane/(1.+width*width*6.);
+    float pane=onePane(h-centre,front?vec2(.586,.416):vec2(.261,.32),width);
+    vec3 q=normalize(outerView*d);
+    vec2 st=vec2(.5+atan(q.z,q.x)*.159154943,.5-asin(clamp(q.y,-1.,1.))*.318309886);
+    vec3 L=(exp2(11.*textureLod(air,st,log2(1.+24.*rough*rough)).rgb)-1.)/32.;
+    return coating*.224*L*pane/(1.+width*width*6.);
   }
   `+s.fragmentShader;
 }

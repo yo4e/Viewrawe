@@ -29,6 +29,7 @@ try{
   await page.waitForFunction(()=>!!window.encodeProbe,null,{timeout:60000});
   const data=await page.evaluate(()=>window.encodeProbe());
   if(errors.length)throw Error(errors[0]);
+  console.log(JSON.stringify(await page.evaluate(()=>window.probeMetrics)));
   for(const [key,url] of Object.entries(data)){
     if(!url.startsWith('data:image/webp;base64,')||!/^[a-z]+$/.test(key))throw Error('Probe encoding failed');
     const bytes=Buffer.from(url.split(',')[1],'base64');

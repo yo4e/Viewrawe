@@ -89,7 +89,9 @@ export async function build(renderer,makeScene,progress) {
   const hdr=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
   const type=hdr?T.HalfFloatType:T.UnsignedByteType;
   if(bake){
+    state.reflectionPass.value=1;
     const result=bakeProbes(renderer,scene,groups);
+    state.reflectionPass.value=0;
     window.encodeProbe=()=>result;
   }else{
     scene.environment=probes.room;scene.environmentIntensity=5.50;

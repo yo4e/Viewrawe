@@ -41,7 +41,14 @@ export function solar(s,u){
     s.fragmentShader=s.fragmentShader.replace(needle,needle+'\n'+text);
   };
   s.fragmentShader=code+s.fragmentShader;
-  insert('vec3 Nlamp=inverseTransformDirection(normal,viewMatrix);','');
+  if(u.nib){
+    // 02 filled the clipped reflected highlights analytically. The
+    // log-encoded environment and direct sunlight now carry both.
+    const start=s.fragmentShader.indexOf('vec3 mirror=inverseTransformDirection');
+    const end=s.fragmentShader.indexOf('vec3 Nlamp=inverseTransformDirection');
+    if(start<0||end<=start)throw Error('Pencil optics changed');
+    s.fragmentShader=s.fragmentShader.slice(0,start)+s.fragmentShader.slice(end);
+  }
   // The following masks use the exact footprints of their RGB fields.
   insert('void main() {','  float solarHit=vSolar;');
   if(u.writingSurface)insert('received=mix(received,mix(wide,local,fade(along)),receiver);',`

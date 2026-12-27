@@ -15,7 +15,21 @@ export const points={
   keyboard:{p:[-.436,.805,-1.323]},
   flora:{p:[-.83,.827,-1.114],omit:'spectacles'}
 };
+// Decode each roughness level *before* interpolation between PMREM
+// levels. On GPUs lacking half-float linear filtering this stays compatible
+// with ordinary, linearly filtered RGBA8. The 1/5 restores the strength
+// convention used by the original room probes.
+const decode=T.ShaderChunk.cube_uv_reflection_fragment.replace(
+  /(vec3 color[01] = )(bilinearCubeUV\([^;]+\));/g,'$1(exp2(11.*$2)-1.)/160.;'
+);
 export function attachProbe(m,probes){
+  if(probes){
+    const before=m.onBeforeCompile;
+    m.onBeforeCompile=s=>{
+      before(s);
+      s.fragmentShader=s.fragmentShader.replace('#include <cube_uv_reflection_fragment>',decode);
+    };
+  }
   const u=m.userData;
   const tag=u.probe||(u.nib||u.journal||u.desk?'writing':null);
   if(!tag)return;
@@ -47,7 +61,7 @@ export async function readProbes(){
     t.mapping=T.CubeUVReflectionMapping;
     t.flipY=t.generateMipmaps=false;
     t.minFilter=t.magFilter=T.LinearFilter;
-    t.colorSpace=T.SRGBColorSpace;
+    t.colorSpace=T.NoColorSpace;
     probes[name]=t;
   }));
   return probes;
@@ -55,21 +69,39 @@ export async function readProbes(){
 
 export function bakeProbes(renderer,scene,groups){
   const filter=new T.PMREMGenerator(renderer),type=T.HalfFloatType;
-  const lut=new Uint8ClampedArray(65536);
+  const lut=new Uint8ClampedArray(65536),from=new Float64Array(65536);
+  const prior=new Float64Array(65536),proposed=new Float64Array(65536);
+  const metrics={};
+  const gamma=x=>x<.0031308?12.92*x:1.055*x**(1/2.4)-.055;
+  const linear=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
   for(let i=0;i<32768;i++){
-    const t=T.DataUtils.fromHalfFloat(i)/5;
-    lut[i]=255*(t<=.0031308?t*12.92:1.055*t**(1/2.4)-.055);
+    const t=T.DataUtils.fromHalfFloat(i);
+    if(!Number.isFinite(t))continue;
+    from[i]=t;
+    lut[i]=255*Math.log2(1+32*t)/11;
+    prior[i]=linear(Math.min(255,Math.round(gamma(t/5)*255))/255)*5-t;
+    proposed[i]=(2**(lut[i]*11/255)-1)/32-t;
   }
-  function encode(pmrem){
+  function encode(key,pmrem){
     const {width:w,height:h}=pmrem;
     const can=document.createElement('canvas');
     can.width=w;can.height=h;
     const c=can.getContext('2d'),pixels=c.createImageData(w,h);
     const raw=new Uint16Array(w*h*4);
     renderer.readRenderTargetPixels(pmrem,0,0,w,h,raw);
-    for(let i=0;i<raw.length;i++)pixels.data[i]=i%4===3?255:lut[raw[i]];
+    let n=0,above=0,clip=0,peak=0,old=0,log=0,darkOld=0,darkLog=0;
+    for(let i=0;i<raw.length;i++){
+      if(i%4===3){pixels.data[i]=255;continue}
+      const k=raw[i],v=from[k];pixels.data[i]=lut[k];
+      n++;peak=Math.max(v,peak);
+      if(v>5)above++;
+      if(v>63.96875)clip++;
+      old+=prior[k]**2;log+=proposed[k]**2;
+      if(v<.12){darkLog+=proposed[k]**2;darkOld+=prior[k]**2}
+    }
+    metrics[key]={n,above,clip,peak,old,log,darkOld,darkLog};
     c.putImageData(pixels,0,0);
-    const url=can.toDataURL('image/webp',.99);
+    const url=can.toDataURL('image/webp',1);
     can.width=1;can.height=1;
     return url;
   }
@@ -81,12 +113,13 @@ export function bakeProbes(renderer,scene,groups){
     eye.position.set(...p);
     eye.update(renderer,scene);
     const pmrem=filter.fromCubemap(rt.texture);
-    result[key]=encode(pmrem);
+    result[key]=encode(key,pmrem);
     if(key==='room'){
       scene.environment=pmrem.texture;scene.environmentIntensity=1.1;
     }else pmrem.dispose();
   }
   for(const mesh of groups)mesh.visible=true;
   rt.dispose();filter.dispose();
+  window.probeMetrics=metrics;
   return result;
 }

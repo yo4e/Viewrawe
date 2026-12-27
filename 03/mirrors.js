@@ -63,9 +63,17 @@ export function planar(renderer,scene,groups,cut,state,type,small){
       view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
       field.setFromProjectionMatrix(clip.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse));
       cut(field,true);
-      for(const m of glass)m.visible=false;
+      // Keep the transmitted landscape and waviness in a reflected
+      // window. Never read the active render target, or a reflection
+      // from an earlier pose. All other planar reflections stop here.
+      for(const m of glass){
+        const sash=m.material.userData.pane;
+        m.visible=m.visible&&!!sash&&sash!==key;
+      }
+      state.reflectionPass.value=1;
       renderer.setRenderTarget(rt);
       renderer.render(scene,view);
+      state.reflectionPass.value=0;
       state[key+'Image'].value=rt.texture;
       changed=true;
       stats.passes++;
