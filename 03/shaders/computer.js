@@ -1,3 +1,4 @@
+import {bit,drill} from './boring.js';
 import {craft,brdf,finish} from './shared.js';
 
 const texture=`
@@ -27,27 +28,7 @@ const touch=`
 const shell=`
   float top=smoothstep(11.85,12.,deckY);
   float edge=1.-smoothstep(0.,.255,abs(deckY-11.881));
-  // Each speaker bore is resolved analytically. Upper and lower openings
-  // are offset by the angle of view, leaving an exposed, machined wall.
-  vec2 at=vec2(abs(xy.x)-149.52,xy.y+32.55);
-  float radius=.225,stepY=.963;
-  float row=floor(at.y/stepY+.5);
-  vec2 q=vec2(at.x+.557*mod(row,2.),at.y);
-  vec2 pitch=vec2(1.114,stepY);
-  vec2 cell=mod(q+.5*pitch,pitch)-.5*pitch;
-  float len=length(cell);
-  float width=clamp(max(length(dFdx(at)),length(dFdy(at))),.005,.43);
-  float plate=top*(1.-smoothstep(5.18,5.49,abs(at.x)))*(1.-smoothstep(50.4,50.8,abs(at.y)));
-  float fade=1.-smoothstep(.32,.94,max(fwidth(at.x),fwidth(at.y)));
-  float hole=plate*(1.-smoothstep(radius-width*.54,radius+width*.54,len));
-  vec2 deeper=cell-V*vec2(sign(xy.x),1.)*(.136/max(.18,viewWorld.y));
-  float core=1.-smoothstep(radius-width*.54,radius+width*.54,length(deeper));
-  float bore=mix(.151*plate,hole*(.851+.149*core),fade);
-  float cut=plate*fade*exp(-pow(abs(len-radius)/(.032+width*.58),2.));
-  vec3 rim=vec3(cell.x*sign(xy.x),0.,cell.y)/max(len,.01);
-  normal=normalize(normal-mat3(viewMatrix)*rim*cut*.65);
-  roughnessFactor=mix(roughnessFactor,.244,edge*.78);
-  metalnessFactor=mix(metalnessFactor,.2,bore);
+  ${drill}
   // Connector bores run through the actual side loops. The inner anodic
   // finish darkens as the eye moves away from the specular rolled edge.
   float port=smoothstep(148.,153.,abs(xy.x))*(1.-smoothstep(159.24,159.9,abs(xy.x)))
@@ -119,6 +100,7 @@ export function machining(s,key){
   if(!['anodized','chassis','touchpad','keytop','well','hinge','screen','rubberFoot'].includes(key))return;
   craft(s);
   s.fragmentShader='uniform sampler2D satinField, panelImage;uniform float panelValid;\n'+s.fragmentShader;
+  if(key==='chassis')s.fragmentShader=bit+s.fragmentShader;
   if(key==='keytop')s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','');
   const body=key==='keytop'?keyboard:key==='chassis'?metal+shell:key==='touchpad'?touch:key==='screen'?screen:metal;
   brdf(s,texture+body);
