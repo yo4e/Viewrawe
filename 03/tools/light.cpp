@@ -29,6 +29,7 @@ struct Node {V l,h;int first,end,left,right,axis;};
 enum Kind {Skip,Room,Leaf,Pen,Desk,Binding,Studio,Screen,Bulb,Deck,Ground,Rug,Sheet};
 vector<int> tag;
 vector<V> P,N,rho;
+#include "seams.h"
 vector<Tri> tris;
 vector<Node> tree;
 int build(int a,int b){
@@ -108,6 +109,7 @@ void readScene(const char* path){
         read(&n,4);read(&t,4);read(&kind,4);read(&color,12);
         tag.resize(base+n,kind);P.resize(base+n);N.resize(base+n);rho.resize(base+n,color);
         read(P.data()+base,n*12);read(N.data()+base,n*12);
+        if(kind!=Skip&&kind!=Bulb)seams.collect(base,n);
         for(int i=0;i<t;i++){
             int a[3];read(a,12);if(kind==Skip||kind==Bulb)continue;
             int A=a[0]+base,B=a[1]+base,C=a[2]+base;
@@ -426,6 +428,7 @@ V transport(Surface s,const vector<V>& incident,int K,int id){
 }
 // Filter over connected vertices only; do not leak through leaves.
 void smooth(vector<V>& f,int times){
+    seams.average(f);
     vector<V> sums(P.size());vector<float> weights(P.size());
     for(int k=0;k<times;k++){
         fill(sums.begin(),sums.end(),V{});fill(weights.begin(),weights.end(),0);
@@ -436,6 +439,7 @@ void smooth(vector<V>& f,int times){
             sums[a]=sums[a]+f[b]*w;weights[a]+=w;
         };
         for(auto &t:tris){link(t.a,t.b);link(t.b,t.a);link(t.a,t.c);link(t.c,t.a);link(t.b,t.c);link(t.c,t.b);}
+        seams.pool(sums,weights);
         for(size_t i=0;i<P.size();i++)f[i]=(f[i]*.72f+sums[i])*(1/(.72f+weights[i]));
     }
 }
