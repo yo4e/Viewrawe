@@ -1,3 +1,4 @@
+import {illuminateAt} from './shaders/radiator.js';
 import {horizons} from './shaders/contact.js';
 import * as T from '../vendor/three.module.js';
 import {Film as Optics} from '../02/film.js';
@@ -45,6 +46,7 @@ export class Film extends Optics {
   }
   expose(w,h,i=0,still=false,count=24){
     this.measure=i===0;
+    this.world.state.areaShift.value.set(...illuminateAt(i,!still));
     return super.expose(w,h,i,still,count);
   }
 }

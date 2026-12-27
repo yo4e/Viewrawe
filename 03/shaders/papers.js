@@ -97,8 +97,8 @@ export function paperSurface(s,key,u){
     float gap=length(toSeal)-10.54-spill;
     outgoingLight*=.282+.718*smoothstep(-.36,2.18,gap);
   `:'';
-  finish(s,under+`
+  finish(s,`
     outgoingLight+=(smoothstep(.003,.216,received.g)-1.)*totalSpecular;
     outgoingLight+=totalDiffuse*pow(1.-facing,3.)*.072;
-  `);
+  `+under);
 }

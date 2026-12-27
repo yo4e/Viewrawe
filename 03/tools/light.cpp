@@ -26,7 +26,7 @@ V lo(V a,V b){return {min(a.x,b.x),min(a.y,b.y),min(a.z,b.z)};}
 V hi(V a,V b){return {max(a.x,b.x),max(a.y,b.y),max(a.z,b.z)};}
 struct Tri {int a,b,c;V p,e,f,center;};
 struct Node {V l,h;int first,end,left,right,axis;};
-enum Kind {Skip,Room,Leaf,Pen,Desk,Binding,Studio,Screen,Bulb,Deck,Ground,Rug,Sheet};
+enum Kind {Skip,Room,Leaf,Pen,Desk,Binding,Studio,Screen,Bulb,Deck,Ground,Rug,Sheet,Lamp};
 vector<int> tag;
 vector<V> P,N,rho;
 #include "seams.h"
@@ -374,29 +374,7 @@ V windowLight(V p,V n,int S,int id,Method selected=Method::Production,float *cov
     }
     return sum;
 }
-// Sample the tubular light through the real opal shade and metal harp.
-// The luminous envelope is represented analytically and omitted as a
-// blocker, so other geometry inside the shade can still cast shadows.
-V fixture(V p,V n,int S,int id,float *visibility=nullptr){
-    V centre={-.83f,1.103f,-1.417f},D=centre-p;
-    if(D.y<-.022f||dot(D,D)>1.5f||dot(n,D)<-.12f)return {};
-    int count=max(6,S/(dot(D,D)<.19f?2:5));
-    float u=scramble(13*id+61),v=scramble(id*7+231);
-    float sum=0,visible=0;
-    for(int j=0;j<count;j++){
-        float x=frac(u+(j+.5f)/count)-.5f;
-        float a=pi*(frac(v+j*.61803399f)-.5f);
-        V d=D+V{.161f*x,-.017f*cosf(a),.017f*sinf(a)};
-        float cosine=dot(n,d);
-        if(cosine<=0||ray<true>(p,d,.99998f).i>=0)continue;
-        float r2=dot(d,d),inv=1.f/sqrtf(r2);
-        float beam=max(.08f,min(1.f,(d.y-.115f*d.z)*inv+.14f));
-        sum+=cosine*inv*beam/(r2+.0031f);
-        visible+=beam;
-    }
-    if(visibility)*visibility=visible/count;
-    return V{.171f,.102f,.046f}*(sum/count);
-}
+#include "tubular.h"
 struct Surface {V p,n;};
 // Vertex radiance is used at indirect hits. The receiver is offset by
 // 12 microns on the stationery, below the thickness of the thinnest leaf.
@@ -434,7 +412,7 @@ void smooth(vector<V>& f,int times){
         fill(sums.begin(),sums.end(),V{});fill(weights.begin(),weights.end(),0);
         auto link=[&](int a,int b){
             V d=P[a]-P[b];
-            float a2=tag[a]==Room?.0025f:tag[a]==Sheet?.000186f:tag[a]==Pen?1.6e-6f:tag[a]==Studio?.000017f:8.e-6f;
+            float a2=tag[a]==Room?.0025f:tag[a]==Sheet?.000186f:tag[a]==Pen?1.6e-6f:(tag[a]==Studio||tag[a]==Lamp)?.000017f:8.e-6f;
             float w=max(0.f,dot(N[a],N[b])-.66f)*(a2/(a2+dot(d,d)));
             sums[a]=sums[a]+f[b]*w;weights[a]+=w;
         };
@@ -443,13 +421,27 @@ void smooth(vector<V>& f,int times){
         for(size_t i=0;i<P.size();i++)f[i]=(f[i]*.72f+sums[i])*(1/(.72f+weights[i]));
     }
 }
-void save(const char *path,const vector<V>& data,const vector<float> *glow=nullptr){
+void save(const char *path,const vector<V>& data,const vector<float> *glow=nullptr,bool isVertex=false){
     FILE *dst=fopen(path,"wb");if(!dst)exit(4);
-    int index=0;
+    int index=0,clipped=0,after=0,wide=0,other=0;
+    double old=0,hdr=0,peak=0;
     for(V L:data){
-        for(int c=0;c<3;c++)fputc(min(255,int(.5f+127.5f*sqrtf(max(0.f,L[c])))),dst);
+        for(int c=0;c<3;c++){
+            double l=max(0.f,L[c]);
+            int normal=min(255,int(.5+127.5*sqrt(l))),code=normal;
+            if(isVertex&&tag[index]==Lamp){
+                code=min(255,int(.5+255.*sqrt(log2(1.+2*l)/7.)));
+                double x=code/255.,e=normal/127.5;
+                double diff=e*e-l,error=(exp2(x*x*7)-1)*.5-l;
+                old+=diff*diff;hdr+=error*error;peak=max(peak,l);
+                wide++;clipped+=l>4;after+=l>63.5;
+            }else other+=l>4;
+            fputc(code,dst);
+        }
         if(glow)fputc(clamp(int((*glow)[index++]*255.f+.5f),0,255),dst);
     }
+    if(wide)fprintf(stderr,"fixture transfer %d channels peak %.3f clipped %d -> %d RMSE %.6f -> %.6f (other clipped %d)\n",
+        wide,peak,clipped,after,sqrt(old/wide),sqrt(hdr/wide),other);
     fclose(dst);
 }
 #include "filter.h"
@@ -566,6 +558,7 @@ int main(int argc,char**argv){
         // Smooth sheets viewed against the light reveal sampling error
         // before textured surfaces do. Spend extra rays only on those.
         if(tag[i]==Sheet)count=max(144,count);
+        if(tag[i]==Lamp)count=max(88,count);
         direct[i]=windowLight(s.p,s.n,count,i,Method::Production,&solar[i])+fixture(s.p,s.n,count,i+53,&glow[i]);
     });
     smooth(direct,2);report("windows");
@@ -592,7 +585,7 @@ int main(int argc,char**argv){
         glow[i]=visibility[i].x;solar[i]=visibility[i].y;
     }
     saveSky(argv[2],solar);
-    save(argv[2],field,&glow);report("vertices");
+    save(argv[2],field,&glow,true);report("vertices");
     for(int i=0;i<M;i++)field[i]=field[i]+screen(i);
     if(argc==6&&string(argv[5])=="boards"){
         atlas(7,1728,1856,S,field,argv[4]);report("floor");return 0;

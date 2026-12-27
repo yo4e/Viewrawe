@@ -21,6 +21,12 @@ function transport(groups,bytes,sun){
   for(const {geometry:g,material:m} of groups){
     const size=4*g.attributes.position.count;
     if(n+size>bytes.length)throw Error('Lighting and geometry differ');
+    // Materials can span several batches. Only omit the analytic tube
+    // if no vertex in any of them has even one visible-light code.
+    m.userData.seesTube??=false;
+    if(!m.userData.seesTube)for(let i=n+3;i<n+size;i+=4){
+      if(bytes[i]){m.userData.seesTube=true;break}
+    }
     const data=new T.InterleavedBuffer(bytes.subarray(n,n+size),4);
     g.setAttribute('bounce',new T.InterleavedBufferAttribute(data,3,0,true));
     g.setAttribute('glow',new T.InterleavedBufferAttribute(data,1,3,true));

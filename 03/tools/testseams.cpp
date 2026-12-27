@@ -27,7 +27,10 @@ int main(int argc,char **argv){
         assert(n==b.size()&&fgetc(f)==EOF);fclose(f);
         printf("%s\n",argv[file]);
         Metrics all,harp,visibility;
-        auto decode=[&](int i){double v=b[4*i+1]/127.5;return v*v;};
+        auto decode=[&](int i){
+            double v=b[4*i+1]/255.;
+            return tag[i]==Lamp?(exp2(7*v*v)-1)*.5:4*v*v;
+        };
         for(Seam c:seams.spans){
             int i=seams.indices[c.start];
             for(int k=1;k<c.count;k++){

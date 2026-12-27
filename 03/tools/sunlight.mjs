@@ -35,6 +35,9 @@ for(const m of materials){
   const u=m.userData;
   if(u.pane||u.printPane)continue;
   const text=shader.fragmentShader;
+  if(!u.bulb&&(u.probe==='lamp'||u.probe==='jade'))assert.ok(shader.vertexShader.includes('exp2(7.*bounce*bounce)'));
+  else assert.ok(!shader.vertexShader.includes('exp2(7.*bounce*bounce)'));
+  assert.ok(text.includes('float proposal=float(A)'));
   assert.equal(text.split('exp2(11.*bilinearCubeUV(').length,3);
   assert.equal(text.split('float solarHit=vSolar;').length,2);
   assert.equal(text.split('finish*solarGGX(').length,2);

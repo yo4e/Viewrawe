@@ -32,7 +32,7 @@ import {illuminate as incoming} from '../02/daylight.js';
 import {kilnShader} from './shaders/kiln.js';
 
 export async function fields(){
-  const state={kernels:{value:1},crackField:{value:crackMap()},crazing:{value:1},heartField:{value:tile(networkPixels(pinnate),768)},ribsField:{value:tile(networkPixels(),768)},areoleField:{value:areoles()},translucent:{value:1},focalRug:{value:0},rugDetail:{value:1},threadDetail:{value:1},focalThread:{value:0},vessels:{value:pores()},receiver:{value:1},relief:{value:1},finish:{value:1},sourceScale:{value:1},figure:{value:1}};
+  const state={areaShift:{value:new T.Vector2(.5,1/3)},kernels:{value:1},crackField:{value:crackMap()},crazing:{value:1},heartField:{value:tile(networkPixels(pinnate),768)},ribsField:{value:tile(networkPixels(),768)},areoleField:{value:areoles()},translucent:{value:1},focalRug:{value:0},rugDetail:{value:1},threadDetail:{value:1},focalThread:{value:0},vessels:{value:pores()},receiver:{value:1},relief:{value:1},finish:{value:1},sourceScale:{value:1},figure:{value:1}};
   const loader=new T.TextureLoader();
   await Promise.all(['book','desk','point','wide','cover','deck','cabinet','boards','rug'].map(async key=>{
     const t=await loader.loadAsync('03/light/'+key+'.webp');
@@ -47,7 +47,7 @@ export function illuminate(m,state){
   const u=m.userData;
   const component=u.finish;
   const cache=m.customProgramCacheKey(),previous=m.onBeforeCompile;
-  m.customProgramCacheKey=()=>cache+'v3'+(component||'')+!!u.cover+(u.receive||'');
+  m.customProgramCacheKey=()=>cache+'v3'+(component||'')+!!u.cover+(u.receive||'')+':'+(u.seesTube!==false);
   m.onBeforeCompile=s=>{
     previous(s);
     if(u.printPane){gallery(s,u.printPane);return}

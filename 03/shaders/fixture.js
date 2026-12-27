@@ -1,41 +1,23 @@
+import {radiator} from './radiator.js';
 // Broad, finite highlights from the banker's lamp. Its diffuse irradiance
 // is baked, including occlusion and indirect paths. Evaluate only the view-
 // dependent lobe here. Alpha in the transport file is fractional visibility.
 export function fixture(s,u){
+  if((u.probe==='lamp'||u.probe==='jade')&&!u.bulb){
+    // Keep 8 bits per component, but give near-source irradiance an
+    // extended range. Decode before interpolating, like the other bakes.
+    s.vertexShader=s.vertexShader.replace('vBounce=bounce*bounce*4.;',
+      'vBounce=(exp2(7.*bounce*bounce)-1.)*.5;');
+  }
   const keyboard=['chassis','well','keytop','touchpad'].includes(u.finish);
+  const needSource=u.seesTube!==false||keyboard||u.cover;
   s.vertexShader='attribute float glow; varying float vGlow;\n'+s.vertexShader
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow=glow;');
   s.fragmentShader=`
     varying float vGlow;
     uniform sampler2D wideLight,coverLight,deckLight;
     uniform float sourceScale;
-    vec3 lampGGX(vec3 p, vec3 n, vec3 v, float rough, vec3 f0,float visible){
-      vec3 toLight=vec3(-.83,1.103,-1.417)-p;
-      if(visible<.001||toLight.y<-.023||dot(toLight,toLight)>1.5)return vec3(0.);
-      float nv=max(.018,dot(n,v));
-      float a=rough*rough;
-      vec3 sum=vec3(0.);
-      // Six strata along the length; broaden in the transverse direction
-      // by the apparent radius of the opal cylinder.
-      for(int i=0;i<6;i++){
-        vec3 d=toLight+vec3(.161*((float(i)+.5)/6.-.5),0.,0.);
-        float dd=dot(d,d);
-        vec3 l=d*inversesqrt(dd);
-        float nl=dot(l,n);
-        if(nl<=.0)continue;
-        vec3 h=normalize(v+l);
-        float nh=max(0.,dot(n,h));
-        float a2=min(1.,a*a+.00031/(dd+.00017));
-        float q=1.+nh*nh*(a2-1.);
-        float gv=nl*sqrt(nv*nv*(1.-a2)+a2);
-        float gl=nv*sqrt(nl*nl*(1.-a2)+a2);
-        float G=.5/max(.0001,gv+gl);
-        float D=a2/(q*q);
-        vec3 F=mix(f0,vec3(1.),pow(1.-clamp(dot(v,h),0.,1.),5.));
-        sum+=F*(D*G*nl/(dd+.0169));
-      }
-      return sum*(visible*sourceScale/6.)*vec3(.171,.102,.046);
-    }
+    ${needSource?radiator:'vec3 lampGGX(vec3 p,vec3 n,vec3 v,float r,vec3 f,float a){return vec3(0.);}'}
   `+s.fragmentShader;
   if(u.desk){
     s.fragmentShader=s.fragmentShader.replace('received=mix(received,field(deskLight,q),receiver*fade(q)*flatTop);',`

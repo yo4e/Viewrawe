@@ -113,7 +113,12 @@ export function bakeProbes(renderer,scene,groups){
   const rt=new T.WebGLCubeRenderTarget(256,{type});
   const eye=new T.CubeCamera(.0036,22,rt);
   for(const [key,{p,omit}] of Object.entries(points)){
-    for(const mesh of groups)mesh.visible=!omit||mesh.material.userData.exclude!==omit;
+    // The glowing tube has its own term on the first specular hit.
+    // Exclude that one emitter from PMREM. Keep its lit surroundings.
+    for(const mesh of groups){
+      const u=mesh.material.userData;
+      mesh.visible=!u.bulb&&(!omit||u.exclude!==omit);
+    }
     eye.position.set(...p);
     eye.update(renderer,scene);
     const pmrem=filter.fromCubemap(rt.texture);
