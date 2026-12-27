@@ -63,17 +63,42 @@ export function lampFinish(s,key){
       vec3 grain;
       vec2 salt=mineral(glazeField,p/23.,geoWorld,grain);
       diffuseColor.rgb*=.72+.51*salt.r;
-      roughnessFactor=clamp(.238+.166*(salt.g-.5),.131,.37);
+      roughnessFactor=clamp(roughnessFactor-.025+.166*(salt.g-.5),.131,.54);
       normal=normalize(normal+mat3(viewMatrix)*(grain*.076)*detail);
     `);
   }else if(key==='braid'){
     brdf(s,`
-      vec2 uv=craftUV*vec2(1.31,24.);
-      float resolve=1.-smoothstep(.26,.81,max(fwidth(uv.x),fwidth(uv.y)));
-      vec2 a=6.2831853*vec2(uv.x+uv.y,uv.x-uv.y);
-      float weave=mix(cos(a.x),cos(a.y),smoothstep(-.19,.19,cos(uv.y*3.14159)*cos(uv.x*3.14159)));
-      diffuseColor.rgb*=1.+(.42*weave+.29*cos(a.x*3.))*resolve*detail;
-      roughnessFactor=.76-.085*weave*resolve;
+      // Sixteen clockwise and sixteen counter-wound strands. Each
+      // centre-line rises over a crossing, then dips under the next one.
+      vec2 q=vec2(craftUV.y*16.)+vec2(1.,-1.)*craftUV.x*.837;
+      vec2 d=fract(q+.5)-.5;
+      vec2 side=cos((q-d)*3.14159265);
+      vec2 travelAlong=cos(q.yx*3.14159265);
+      vec2 peak=sqrt(max(vec2(.001),1.-4.*d*d));
+      vec2 z=peak*(.74+vec2(.335,-.335)*travelAlong*side);
+      float front=smoothstep(-.09,.09,z.x-z.y);
+      float height=max(z.x,z.y);
+      float stepSize=max(fwidth(q.x),fwidth(q.y));
+      float resolve=1.-smoothstep(.415,1.26,stepSize);
+      float silk=1.-smoothstep(.058,.226,stepSize);
+      float strands=mix(cos(37.6991*q.y-.53*craftUV.x),cos(37.6991*q.x+.51*craftUV.x),front);
+      // Recover the physical gradient from the deformed cable itself.
+      float reliefM=.000103*height+.000009*strands*silk;
+      vec3 ds=dFdx(vRoom),dt=dFdy(vRoom);
+      vec3 coS=cross(dt,geoWorld),coT=cross(geoWorld,ds);
+      float a=dot(ds,coS);
+      vec3 hills=(coS*dFdx(reliefM)+coT*dFdy(reliefM))*sign(a)/max(abs(a),1.e-13);
+      float bias=(front-.5)*.124;
+      vec3 yarn=mix(vec3(.83,.81,.737),vec3(1.131,1.164,1.236),front);
+      vec3 pigment=yarn*(.41+.774*height+.081*silk*strands+bias);
+      diffuseColor.rgb*=mix(vec3(1.),pigment,detail*resolve);
+      normal=normalize(normal-mat3(viewMatrix)*hills*detail*resolve);
+      roughnessFactor=.758-.096*(height-.38)*resolve;
+    `);
+    finish(s,`
+      float nap=pow(clamp(1.-facing,0.,1.),3.77);
+      outgoingLight+=finish*nap*received*.051;
+      outgoingLight-=(1.-smoothstep(.006,.179,received.g))*totalSpecular*.91;
     `);
   }else{
     const age=key==='bronze'?'.31':key==='brass'?'.14':'.055';

@@ -76,6 +76,7 @@ export function room(mat,pattern,solved,pages={}){
   }
   mark('Kiln • celadon','ceramic','cup');
   mark('Banker','lamp');
+  mark('Outlet','below','plug');
   mark('Opaline','jade','shade');
   mark('Lakeshore','keyboard');
   mark('Alpine flora','flora');

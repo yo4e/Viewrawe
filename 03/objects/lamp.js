@@ -2,7 +2,8 @@
 // pivots and the pull falls vertically from its switch in the tilted socket.
 import * as T from '../../vendor/three.module.js';
 import {group,turn,mesh,material,Skin,tau,repeat,mix,smooth} from '../forms.js';
-import {strand,plate,block,cylinder,soften,cap,relax,join} from '../mill.js';
+import {strand,plate,soften,cap,relax,join} from '../mill.js';
+import {slottedScrew} from './brasses.js';
 const {sin,cos,abs,PI}=Math;
 
 export function brassSet(mat){
@@ -23,6 +24,44 @@ function mould(g,m,y,r,h=2,n=56){
   const b=Math.min(h*.48,.75);
   return spun(g,m,[[0,0],[r-b,0],[r-.33*b,.18*b],[r,.84*b],[r,h-b*.84],
     [r-.33*b,h-.18*b],[r-b,h],[0,h]],n,0,y);
+}
+
+const exitAngle=7*PI/6,exitHeight=8.34;
+function skirt(profile){
+  const s=new Skin(),n=132,j0=3,j1=25,span=3;
+  const rows=profile.map(([r,y,b=0],j)=>{
+    if(!r)return Array(n).fill(s.add(0,y,0,b,0));
+    return repeat(n,(i,t)=>{
+      const q=cos(tau*t),v=sin(tau*t);
+      if(j>j0&&j<j1&&Math.min(i,n-i)<span)return -1;
+      return s.add(r*q,y,r*v,b,r);
+    });
+  });
+  for(let j=1;j<rows.length;j++){
+    for(let i=0;i<n;i++){
+      if(j>j0&&j<=j1&&(i<span||i>=n-span))continue;
+      const k=(i+1)%n;
+      s.quad(rows[j-1][i],rows[j][i],rows[j][k],rows[j-1][k]);
+    }
+  }
+  const loop=[];
+  for(let i=-span;i<span;i++)loop.push(rows[j0][(i+n)%n]);
+  for(let j=j0;j<j1;j++)loop.push(rows[j][span]);
+  for(let i=span;i>-span;i--)loop.push(rows[j1][(i+n)%n]);
+  for(let j=j1;j>j0;j--)loop.push(rows[j][n-span]);
+  // A pressed seat straddles the two beads at the back of the casting.
+  // The recess is part of the actual shadow surface.
+  const hole=[
+    [77.78,5.58,.28],[77.78,4.67,.08],[77.75,4.52,.11],[77.56,4.38,.36],
+    [77.22,4.345,.62],[68.56,4.345,.89],[68.29,4.16,.92]
+  ].map(([x,r,d])=>repeat(48,(_,t)=>
+    s.add(x,exitHeight+r*cos(t*tau),r*sin(t*tau),d,x)));
+  const start=s.index.length;
+  cap(s,loop,[hole[0]],0);
+  relax(s,start,0);
+  join(s,hole,true);
+  cap(s,hole.at(-1),[],0);
+  return soften(s.geometry()).rotateY(-exitAngle);
 }
 
 function base(g,mat,metal){
@@ -49,7 +88,7 @@ function base(g,mat,metal){
     [25.96,35,.78],[25.43,35.08,.7],[24.56,35.36],[24.11,35.6],[23.66,36.38],
     [23.51,37.61],[23.31,38.27,.23],[23,38.45,.54],[0,38.45]
   ];
-  spun(g,brass,rows,130).name='Spinning';
+  mesh(g,brass,skirt(rows)).name='Spinning';
   mould(g,clean,38.45,24,2.31);
   spun(g,aged,[
     [0,40.76],[23.21,40.76,.5],[23.79,41.17],[24.11,41.82],[24.14,42.36],
@@ -272,28 +311,70 @@ function chain(g,metal){
   mould(line,clean,lower-11.07,3.98,1.11,32);
 }
 
-function flex(g,mat,metal){
-  const rubber=mat('plain',0x1c1816,{roughness:.5});
+function flex(g,mat){
+  const resin=material(mat,'bakelite','plain',0x231e1b,{roughness:.47});
   const braid=material(mat,'braid','plain',0x3f2c1f,{roughness:.79});
-  // Follow the rolled desk edge and allow clearance for the hanging cord.
-  const tube=strand(g,braid,2.84,[
-    [-65,8,-32],[-88,5.8,-46],[-108,3.22,-54],[-131,2.86,-54.7],[-157,2.86,-42],
-    [-179,2.91,-20],[-187,2.86,-11],[-192,.9,-4],[-195,-5,0],[-198,-32,4],
-    [-203,-165,11],[-197,-329,5],[-186,-547,-31],[-184,-705,-88],
-    [-189,-750,-121],[-191,-765,-147],[-182,-767,-203],[-154,-767,-312],
-    [-113,-767,-361],[-47,-767,-389],[4,-760,-405],[18,-733,-414],[20,-698,-434]
-  ],258,14);
-  const uv=tube.geometry.attributes.uv,l=tube.geometry.parameters.path.getLength()*1000;
-  for(let i=0;i<uv.count;i++)uv.setX(i,l*uv.getX(i));
-  const outlet=group(g,'Outlet',20,-698,-482);
-  outlet.rotation.x=Math.PI*.5;
-  plate(outlet,metal.brown,0,-.4,0,82,7.27,79,6.7,.87);
-  mould(outlet,metal.aged,6.87,30.36,5.32);
-  mould(outlet,rubber,12.18,17.24,29.41);
-  for(let i=0;i<7;i++)mould(outlet,rubber,41.4+i*1.74,6.3-i*.34,1.78,22);
+  const end=group(g,'Cable bush',0,exitHeight,0,-exitAngle);
+  end.rotation.z=-PI/2;
+  annulus(end,resin,'Grommet',[
+    [2.95,69],[4.13,69],[4.29,69.21],[4.29,77.785],
+    [5.14,77.785],[5.38,77.93],[5.48,78.27],[5.51,78.72],
+    [5.48,79.31],[5.32,79.62],[5.03,79.91],[4.76,79.95],
+    [4.42,80.17],[4.11,80.72],[3.86,81.74],[3.79,82.32],
+    [3.62,82.73],[3.33,82.96],[3.07,82.98],[2.928,82.81],[2.91,82.51]]);
+  const rubber=material(mat,'bakelite','plain',0x312620,{roughness:.437});
+  const trim=brassSet(mat);
+  const h0=-491.674; // local +Z out from a skirting face at -1911.68
+  const outlet=group(g,'Outlet',20,-698,h0);
+  outlet.rotation.x=PI*.5;
+  plate(outlet,trim.brown,0,0,0,82,7.27,79,6.7,.87).name='Outlet plate';
+  annulus(outlet,trim.aged,'Bezel',[
+    [16.09,7.272],[27.25,7.272],[28.69,7.38],[29.53,7.94],[30.18,8.65],
+    [30.31,9.23],[30.18,9.82],[29.83,10.31],[29.12,10.87],[28.04,11.12],
+    [27.51,11.08,.78],[27.35,11.48],[27.09,11.81],[26.74,12.07],
+    [26.21,12.18],[18.52,12.18],[18.33,12.09],[18.31,11.64,.66],
+    [16.22,11.61,.77],[16.09,11.33,.87]],64);
+  spun(outlet,rubber,[
+    [0,7.28],[15.84,7.28],[15.92,9.23],[15.92,12.4],[17.97,12.4],
+    [18.19,12.52],[18.51,12.98],[18.66,14.82],[18.41,15.12],
+    [17.87,15.36],[17.76,16.12],[17.93,16.24],[18.12,16.89],
+    [17.94,23.68],[17.72,29.92],[17.38,32.48],[16.88,34.29],
+    [15.97,35.96],[14.38,37.55],[12.62,38.76],[10.49,39.46],
+    [9.22,39.48],[8.81,39.65],[8.29,40.1],[7.73,40.64],[7.3,41.6],[0,41.6]
+  ],80,0,0,0,(r,h,a)=>r-.646*smooth((h-16)/3)*smooth((36-h)/4)*(.5+.5*cos(16*a))**2
+  ).name='Plug';
+  const grip=[[2.99,41.61],[6.86,41.61]];
+  for(let i=0;i<7;i++){
+    const r=6.61-i*.375,h=41.82+i*1.76;
+    grip.push([r,h],[r,h+.72],[r-.16,h+.95],[r-.61,h+1.12],[r-.68,h+1.31],[r-.57,h+1.52]);
+  }
+  grip.push([3.51,54.37],[3.15,54.37],[2.965,54.22],[2.933,54.01]);
+  annulus(outlet,rubber,'Strain relief',grip,36);
   for(const sign of [-1,1]){
-    cylinder(outlet,metal.clean,sign*32,7.34,sign*31,2.25,1.1,16);
-    block(outlet,rubber,sign*32,7.94,sign*31,2.96,.08,.49);
+    const screw=slottedScrew(outlet,{pin:trim.clean},sign*32,7.42,sign*31,sign*.48,2.25);
+    screw.rotation.order='XZY';screw.rotation.x=-PI/2;
+  }
+  const radial=r=>[r*cos(exitAngle),exitHeight,r*sin(exitAngle)];
+  // Bend gently over the bullnose, come to rest in the floorboard
+  // trough, then return to the plug coaxially through its relief.
+  const tube=strand(g,braid,2.84,[
+    radial(68.35),radial(76),radial(85),radial(91),
+    [-91,6.1,-51.4],[-110,3.41,-55.9],[-124,2.907,-56.38],[-137,2.86,-54.2],
+    [-157,2.917,-42],[-174,2.9,-23],[-181,2.879,-15.8],
+    [-187,2.17,-9.49],[-192,-.29,-4.6],[-196,-6.41,.32],[-198,-13.2,2.67],[-199,-32,4],
+    [-203,-165,11],[-197,-329,5],[-186,-547,-31],[-184,-705,-88],
+    [-188,-742,-117],[-191,-758,-135],[-191.6,-764.42,-150],
+    [-189,-766.69,-166],[-182,-766.926,-203],[-154,-767,-312],[-113,-766.96,-361],
+    [-79,-766.888,-377],[-53,-766.737,-386],[-21,-763,-393.97],
+    [3,-752,-396],[15,-730,-400],[19,-709,-409],[20,-698.93,-419],
+    [20,-698,-427.2],[20,-698,-437],[20,-698,h0+41.65]
+  ],512,20);
+  const a=tube.geometry.attributes,p=a.position;
+  let distance=0;
+  for(let j=0;j<=512;j++){
+    const i=j*21,k=i-21;
+    if(j)distance+=1000*Math.hypot(p.getX(i)-p.getX(k),p.getY(i)-p.getY(k),p.getZ(i)-p.getZ(k));
+    for(let t=0;t<=20;t++)a.uv.setX(i+t,distance);
   }
 }
 function holder(shade,mat){
@@ -359,5 +440,5 @@ export function lamp(g,mat){
   const opal=material(mat,'cased','plain',0xffffff,{roughness:.162},0x7c9174);
   mesh(shade,opal,glass());
   holder(shade,mat);
-  chain(g,metal);flex(g,mat,metal);
+  chain(g,metal);flex(g,mat);
 }

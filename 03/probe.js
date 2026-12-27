@@ -12,6 +12,7 @@ export const points={
   ceramic:{p:[.15,.835,-1.39],omit:'cup'},
   jade:{p:[-.83,1.103,-1.417],omit:'shade'},
   lamp:{p:[-.769,.918,-1.313]},
+  below:{p:[-.764,.132,-1.774],omit:'plug'},
   keyboard:{p:[-.436,.805,-1.323]},
   flora:{p:[-.83,.827,-1.114],omit:'spectacles'}
 };
@@ -49,6 +50,9 @@ export function attachProbe(m,probes){
       'reflectVec=normalize(reflectedPoint-sampleCentre);');
     // The frame projects beyond the interior box. Blend back toward
     // its directional environment instead of sampling behind the glass.
+    if(tag==='below')s.fragmentShader=s.fragmentShader
+      .replace('vec3(1.92,2.62,2.16)','vec3(1.92,.738,2.16)')
+      .replace('vec3(-1.92,0.,-1.94)','vec3(-1.92,0.,-1.91168)');
     if(casement)s.fragmentShader=s.fragmentShader.replace(
       'reflectVec=normalize(reflectedPoint-sampleCentre);',
       'reflectVec=normalize(mix(reflectVec,normalize(reflectedPoint-sampleCentre),.51*smoothstep(.32,.87,t)));');
