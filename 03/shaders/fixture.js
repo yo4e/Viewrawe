@@ -2,15 +2,16 @@
 // is baked, including occlusion and indirect paths. Evaluate only the view-
 // dependent lobe here. Alpha in the transport file is fractional visibility.
 export function fixture(s,u){
+  const keyboard=['chassis','well','keytop','touchpad'].includes(u.finish);
   s.vertexShader='attribute float glow; varying float vGlow;\n'+s.vertexShader
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow=glow;');
   s.fragmentShader=`
     varying float vGlow;
-    uniform sampler2D wideLight,coverLight;
+    uniform sampler2D wideLight,coverLight,deckLight;
     uniform float sourceScale;
-    vec3 lampGGX(vec3 p, vec3 n, vec3 v, float rough, vec3 f0){
+    vec3 lampGGX(vec3 p, vec3 n, vec3 v, float rough, vec3 f0,float visible){
       vec3 toLight=vec3(-.83,1.103,-1.417)-p;
-      if(vGlow<.001||toLight.y<-.023||dot(toLight,toLight)>1.5)return vec3(0.);
+      if(visible<.001||toLight.y<-.023||dot(toLight,toLight)>1.5)return vec3(0.);
       float nv=max(.018,dot(n,v));
       float a=rough*rough;
       vec3 sum=vec3(0.);
@@ -33,7 +34,7 @@ export function fixture(s,u){
         vec3 F=mix(f0,vec3(1.),pow(1.-clamp(dot(v,h),0.,1.),5.));
         sum+=F*(D*G*nl/(dd+.0031));
       }
-      return sum*(vGlow*sourceScale/6.)*vec3(.171,.102,.046);
+      return sum*(visible*sourceScale/6.)*vec3(.171,.102,.046);
     }
   `+s.fragmentShader;
   if(u.desk){
@@ -41,6 +42,15 @@ export function fixture(s,u){
       vec2 deskSpace=(vRoom.xz-vec2(-.29,-1.34))/vec2(1.46,.8);
       vec3 topLight=mix(field(wideLight,deskSpace),field(deskLight,q),fade(q));
       received=mix(received,topLight,receiver*flatTop);
+    `);
+  }
+  if(keyboard){
+    s.fragmentShader=s.fragmentShader.replace('vec3 received=vBounce;',`
+      vec3 received=vBounce;
+      vec2 computerLocal=localXZ(vRoom.xz-vec2(-.436,-1.317),.073)/vec2(.321,.221);
+      vec4 deckSample=texture2D(deckLight,computerLocal+.5);
+      float deckAmount=receiver*smoothstep(.93,.997,geoWorld.y)*smoothstep(${u.finish==='well'?'.78141,.78171':u.finish==='chassis'?'.78177,.782':'.78146,.78206'},vRoom.y);
+      received=mix(received,deckSample.rgb*deckSample.rgb*4.,deckAmount);
     `);
   }
   if(u.cover){
@@ -55,7 +65,9 @@ export function fixture(s,u){
   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
     vec3 Nlamp=inverseTransformDirection(normal,viewMatrix);
     vec3 Vlamp=inverseTransformDirection(geometryViewDir,viewMatrix);
-    outgoingLight+=finish*lampGGX(vRoom,Nlamp,Vlamp,material.roughness,material.specularColor);
+    outgoingLight+=finish*lampGGX(vRoom,Nlamp,Vlamp,material.roughness,material.specularColor,
+      ${keyboard?'mix(vGlow,clamp(2.*deckSample.a-1.,0.,1.),deckAmount)':'vGlow'}
+      ${u.finish==='chassis'?'*(1.-bore)*(1.-port)':''});
     #include <opaque_fragment>
   `);
 }

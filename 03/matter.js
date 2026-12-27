@@ -116,3 +116,27 @@ export function cremaTile(){
     a[2]=.5+.35*s+.61*wave+.27*ripple+.19*grain;
   });
 }
+
+// Sand-blasted alloy, mould-polished ABS and faint streaks in the
+// oleophobic coating share this neutral field at different scales.
+export function satinTile(){
+  const w=512,random=rnd(7831),n=noise(random,256);
+  const nicks=new Float32Array(w*w);
+  for(let k=0;k<164;k++){
+    const x=random()*w,y=random()*w,a=random()*6.28;
+    const l=3+Math.round((k<40?69:9)*random()**2);
+    const gain=.11+random()**2*.31;
+    for(let i=0;i<=l;i++){
+      const X=Math.floor(x+i*Math.cos(a)),Y=Math.floor(y+i*Math.sin(a));
+      nicks[(X&511)+w*(Y&511)]+=gain*Math.sin(i*Math.PI/l);
+    }
+  }
+  return field(w,(x,y,v)=>{
+    const grit=(random()+random()+random()-1.5);
+    const d=nicks[x+y*w];
+    const layer=n(x*.5,y*.5);
+    v[0]=.5+.317*grit+.245*layer-d;
+    v[1]=grit*.19+.136*layer-d*.64;
+    v[2]=.51+n(x/16,y/16)*.58+.45*n(x/8,y/8)+.139*layer+.12*grit-d;
+  });
+}

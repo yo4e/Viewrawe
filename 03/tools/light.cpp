@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <thread>
 #include <vector>
+#include <string>
 #include <chrono>
 using namespace std;
 struct V {
@@ -25,7 +26,7 @@ V lo(V a,V b){return {min(a.x,b.x),min(a.y,b.y),min(a.z,b.z)};}
 V hi(V a,V b){return {max(a.x,b.x),max(a.y,b.y),max(a.z,b.z)};}
 struct Tri {int a,b,c;V p,e,f,center;};
 struct Node {V l,h;int first,end,left,right,axis;};
-enum Kind {Skip,Room,Leaf,Pen,Desk,Binding,Studio,Screen,Bulb};
+enum Kind {Skip,Room,Leaf,Pen,Desk,Binding,Studio,Screen,Bulb,Deck};
 vector<int> tag;
 vector<V> P,N,rho;
 vector<Tri> tris;
@@ -51,7 +52,7 @@ int build(int a,int b){
     return k;
 }
 struct Hit {int i=-1; float u=0,v=0;};
-template<bool any,bool leafOnly=false> Hit ray(V p,V d,float limit){
+template<bool any,int mode=0> Hit ray(V p,V d,float limit){
     Hit h;
     V inv{1/(d.x+1e-22f),1/(d.y+1e-22f),1/(d.z+1e-22f)};
     int stack[64]={0};int count=1;
@@ -66,7 +67,7 @@ template<bool any,bool leafOnly=false> Hit ray(V p,V d,float limit){
             continue;
         }
         for(int i=node.first;i<node.end;i++){
-            auto &t=tris[i];if(leafOnly && tag[t.a]!=Leaf)continue;V s=p-t.p,r=cross(d,t.f);
+            auto &t=tris[i];if((mode==1&&tag[t.a]!=Leaf)||(mode==2&&tag[t.a]!=Deck))continue;V s=p-t.p,r=cross(d,t.f);
             float det=dot(t.e,r);
             if(fabsf(det)<1e-13f)continue;
             float u=dot(s,r)/det;
@@ -251,7 +252,7 @@ V rotateXZ(float x,float z,float yaw){
 }
 void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
     vector<V> data(W*H);
-    vector<float> depth(W*H,-1.f);
+    vector<float> depth(W*H,-1.f),gloss(W*H,0.f);
     parallel(W*H,[&](int i){
         float u=((i%W+.5f)/W-.5f),v=((i/W+.5f)/H-.5f);
         Surface s;
@@ -262,6 +263,15 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
         }else if(level==4){
             V q=rotateXZ(.166f*u,.218f*v,.158f);
             s={{-.831f+q.x,.799218f,-1.136f+q.z},{0,1,0}};
+        }else if(level==5){
+            V q=rotateXZ(.321f*u,.221f*v,.073f);
+            V origin=V{-.436f,.797f,-1.317f}+q;
+            auto hit=ray<false,2>(origin,{0,-1,0},.025f);
+            if(hit.i<0)return;
+            const auto &t=tris[hit.i];
+            V n=unit(N[t.a]*(1-hit.u-hit.v)+N[t.b]*hit.u+N[t.c]*hit.v);
+            if(n.y<.35f)return;
+            s={t.p+t.e*hit.u+t.f*hit.v+n*.000013f,n};
         }else{
             V q=level==1?V{.30f*u,0,.225f*v}:
                 V{.078f,0,.001f}+rotateXZ(.050f*u,.2f*v,atan2f(-64,164));
@@ -274,15 +284,15 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
         }
         depth[i]=s.p.y;
         int k=(level==2&&fabsf(u)<.255f)?S*2:S;
-        data[i]=windowLight(s.p,s.n,k,i+3371)+fixture(s.p,s.n,k,i+573)+transport(s,field,k,i+236);
+        data[i]=windowLight(s.p,s.n,k,i+3371)+fixture(s.p,s.n,k,i+573,&gloss[i])+transport(s,field,k,i+236);
     });
     // Spatial denoising in the plane of the receiver, with range and
     // height tests so a deep contact or turned corner stays distinct.
-    vector<V> tmp(W*H);
+    vector<V> tmp(W*H);vector<float> blurred(W*H);
     auto pass=[&](int step){
         parallel(W*H,[&](int i){
             if(depth[i]<0)return;
-            V sum{};float tot=0;
+            V sum{};float tot=0,vis=0;
             for(int y=max(0,i/W-2*step);y<=min(H-1,i/W+2*step);y+=step)
             for(int x=max(0,i%W-2*step);x<=min(W-1,i%W+2*step);x+=step){
                 int j=y*W+x;
@@ -291,24 +301,27 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
                 V d=data[j]-data[i];
                 float z=(depth[j]-depth[i])/(.0007f*step);
                 float w=expf(-.31f*(a*a+b*b)-z*z-7.f*dot(d,d)/(data[i].y+.08f));
-                sum=sum+data[j]*w;tot+=w;
+                sum=sum+data[j]*w;tot+=w;vis+=w*gloss[j];
             }
-            tmp[i]=sum*(1.f/max(tot,.00001f));
-        });data.swap(tmp);
+            tmp[i]=sum*(1.f/max(tot,.00001f));blurred[i]=vis/max(tot,.00001f);
+        });data.swap(tmp);gloss.swap(blurred);
     };
     pass(1);pass(1);if(level!=0)pass(2);
     // Padding for bilinear and mip filtering across curved leaf silhouettes.
-    if(level==1||level==2)for(int k=0;k<12;k++){
+    if(level==1||level==2||level==5)for(int k=0;k<12;k++){
         tmp=data;
         for(int i=W+1;i<(H-1)*W-1;i++)if(data[i].y==0)
             for(int j:{i-1,i+1,i-W,i+W})if(data[j].y>0){tmp[i]=data[j];break;}
         data.swap(tmp);
     }
-    save(path,data);
+    // Restrict the alpha range to keep RGB precision through browser
+    // image decoders which internally premultiply transparency.
+    for(auto &x:gloss)x=.5f+.5f*x;
+    save(path,data,level==5?&gloss:nullptr);
 }
 
 int main(int argc,char**argv){
-    if(argc<4){fprintf(stderr,"light scene.dat vertex.bin samples [desk.rgb book.rgb point.rgb wide.rgb cover.rgb]\n");return 1;}
+    if(argc<4){fprintf(stderr,"light scene.dat vertex.bin samples [desk.rgb book.rgb point.rgb wide.rgb cover.rgb deck.rgba]\n");return 1;}
     auto start=chrono::steady_clock::now();
     auto report=[&](const char* s){fprintf(stderr,"%s %.2f s\n",s,chrono::duration<double>(chrono::steady_clock::now()-start).count());};
     readScene(argv[1]);report("BVH");
@@ -319,7 +332,7 @@ int main(int argc,char**argv){
     parallel(M,[&](int i){
         auto s=vertex(i);
         if(tag[i]==Skip||tag[i]==Bulb) {direct[i]={.22f,.21f,.20f};return;}
-        int count=(tag[i]==Room||tag[i]==Studio||tag[i]==Desk)?S:S*2;
+        int count=(tag[i]==Room||tag[i]==Studio||tag[i]==Desk||tag[i]==Deck)?S:S*2;
         direct[i]=windowLight(s.p,s.n,count,i)+fixture(s.p,s.n,count,i+53,&glow[i]);
     });
     smooth(direct,2);report("windows");
@@ -339,11 +352,19 @@ int main(int argc,char**argv){
         // A small tail estimates higher orders of the diffuse transport.
         field[i]=direct[i]+first[i]+second[i]*1.24f;
     }
+    vector<V> visibility(M);
+    for(int i=0;i<M;i++)visibility[i].x=glow[i];
+    smooth(visibility,2);
+    for(int i=0;i<M;i++)glow[i]=visibility[i].x;
     save(argv[2],field,&glow);report("vertices");
     for(int i=0;i<M;i++)field[i]=field[i]+screen(i);
+    if(argc==6&&string(argv[5])=="deck"){
+        atlas(5,896,616,S,field,argv[4]);report("keyboard");return 0;
+    }
     if(argc>=5){atlas(0,576,464,S,field,argv[4]);report("desk");}
     if(argc>=6){atlas(1,640,480,S,field,argv[5]);report("paper");}
     if(argc>=7){atlas(2,320,1280,S,field,argv[6]);report("contact");}
     if(argc>=8){atlas(3,1536,840,S,field,argv[7]);report("full top");}
     if(argc>=9){atlas(4,384,512,S,field,argv[8]);report("cover");}
+    if(argc>=10){atlas(5,896,616,S,field,argv[9]);report("keyboard");}
 }

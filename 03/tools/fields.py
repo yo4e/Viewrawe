@@ -9,3 +9,7 @@ for name, size in [('desk',(576,464)), ('book',(640,480)), ('point',(320,1280)),
     assert len(pixels)==size[0]*size[1]*3
     image = Image.frombytes('RGB',size,pixels)
     image.save(dst / (name+'.webp'),lossless=True,method=5)
+
+raw = (src / 'deck.rgba').read_bytes()
+assert len(raw)==896*616*4
+Image.frombytes('RGBA',(896,616),raw).save(dst / 'deck.webp',lossless=True,method=5)

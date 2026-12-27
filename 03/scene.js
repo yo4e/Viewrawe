@@ -1,3 +1,4 @@
+import {computer} from './objects/computer.js';
 // Keep earlier experiments independently reproducible. New models live
 // under the original measured transforms until the static batches are built.
 import {room as study} from '../02/scene.js';
@@ -12,6 +13,12 @@ export function room(mat){
     make(group,mat);
   }
   replace('Kiln • celadon',kiln);
+  let landscape;
+  root.getObjectByName('Lakeshore').traverse(o=>{
+    if(o.isMesh&&o.material.emissiveMap)landscape=o.material.emissiveMap;
+  });
+  if(!landscape)throw Error('Missing lake artwork');
+  replace('Lakeshore',(g,m)=>computer(g,m,landscape));
   root.getObjectByName('Alpine flora').children[2].material.userData.cover=true;
   root.traverse(o=>{
     if(!o.isMesh)return;

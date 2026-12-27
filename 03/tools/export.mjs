@@ -18,7 +18,8 @@ for(const {geometry:g,material:m} of groups){
   const n=g.attributes.position.count,t=g.index.count/3;
   count+=n;tri+=t;
   const f=m.userData;
-  const tag=m.transparent?0:f.bulb?8:f.screen?7:f.writingSurface?2:f.nib?3:f.desk?4:f.journal?5:f.fine?6:1;
+  const deck=['chassis','well','keytop','touchpad'].includes(f.finish);
+  const tag=m.transparent?0:deck?9:f.bulb?8:f.screen?7:f.writingSurface?2:f.nib?3:f.desk?4:f.journal?5:f.fine?6:1;
   labels[tag]=(labels[tag]||0)+n;
   const C=typeof f.albedo==='number'?new T.Color(f.albedo):m.color.clone();
   if(m.map&&C.getHex()===0xffffff)C.set(f.writingSurface?0xede9de:f.journal?0xe6d9c4:0xada395);

@@ -1,7 +1,8 @@
+import {machining} from './shaders/computer.js';
 import {pores} from '../02/walnut.js';
 import {fixture} from './shaders/fixture.js';
 import {mirrorState} from './mirrors.js';
-import {glazeTile,corkTile,cremaTile} from './matter.js';
+import {glazeTile,corkTile,cremaTile,satinTile} from './matter.js';
 import * as T from '../vendor/three.module.js';
 import {illuminate as incoming} from '../02/daylight.js';
 import {kilnShader} from './shaders/kiln.js';
@@ -9,12 +10,12 @@ import {kilnShader} from './shaders/kiln.js';
 export async function fields(){
   const state={vessels:{value:pores()},receiver:{value:1},relief:{value:1},finish:{value:1},sourceScale:{value:1}};
   const loader=new T.TextureLoader();
-  await Promise.all(['book','desk','point','wide','cover'].map(async key=>{
+  await Promise.all(['book','desk','point','wide','cover','deck'].map(async key=>{
     const t=await loader.loadAsync('03/light/'+key+'.webp');
     t.flipY=false;t.anisotropy=8;
     state[key+'Light']={value:t};
   }));
-  return {...state,glazeField:{value:glazeTile()},corkField:{value:corkTile()},cremaField:{value:cremaTile()},aperture:{value:.327},...mirrorState(),surface:{value:1}};
+  return {...state,satinField:{value:satinTile()},glazeField:{value:glazeTile()},corkField:{value:corkTile()},cremaField:{value:cremaTile()},aperture:{value:.327},...mirrorState(),surface:{value:1}};
 }
 
 export function illuminate(m,state){
@@ -27,6 +28,6 @@ export function illuminate(m,state){
     previous(s);
     s.fragmentShader='uniform float mirror, surface;\n'+s.fragmentShader;
     fixture(s,u);
-    if(component)kilnShader(s,component);
+    if(component){kilnShader(s,component);machining(s,component)}
   };
 }
