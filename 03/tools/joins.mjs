@@ -16,7 +16,7 @@ check(laptop.getObjectByName('well').geometry,2-2*78);
 import {shell} from '../objects/computer.js';
 check(shell(),2);
 import {glass} from '../objects/lamp.js';
-check(glass(),2);
+check(glass(),-2);
 import {lens,rim} from '../objects/optic.js';
 check(lens(),2);check(rim(),0);
 import {spectacles} from '../objects/optic.js';

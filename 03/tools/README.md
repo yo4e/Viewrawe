@@ -360,3 +360,16 @@ work/testfilter work/scene.dat 03/light/vertices.bin 1792
 |線形RGBに戻したときのRMSE|.46622|.00909|
 
 `node 03/tools/probe.mjs` 冒頭のJSONから集計。768 × 1024 × 11 × RGBで25,952,256個、未使用の黒い領域を含む。**同一のHalfFloat入力**を2つの8ビット変換に通したときの測定で、ファイル圧縮・補間・見た目の評価は含まない。0.12未満に限った二乗誤差和の平方根は従来の81.5%。新しい画像はChromeで可逆WebP（VP8L）を出力、当時の11枚は4,501,272バイト。上の描画比較にはプローブの撮り直し、窓光の変更、薄い上層の補正も含むため、変換だけの比較ではない。
+
+### 32　卓上灯の軸を通す
+
+[当時の卓上灯の構造](https://culturesouthwest.org.uk/lighting/design-classics-the-history-of-the-bankers-lamp/)と[現存品の記録](https://www.harpgallery.com/p/emeralite-signed-lamp-pat-aug-15-1916-mcfaddin-ny/34882)を参考にした。白いオパールの内面と緑の外層、傾く真鍮の支柱が手がかり。ここでの寸法、金具と電球は独自の設計で、特定の製品の再現や電気設計ではない。
+
+|改修前|改修後|斜め下から|
+|---|---|---|
+|![旧](../../docs/plates-03/stages/32-before.webp)|![両側の支点](../../docs/plates-03/stages/32-after.webp)|![ソケット](../../docs/plates-03/stages/32-porcelain.webp)|
+|![ねじ](../../docs/plates-03/stages/32-screw.webp)|![らせん](../../docs/plates-03/stages/32-spiral.webp)||
+
+旧試作では留め具がガラス壁に入っていた。新しいガラスは2本の貫通孔と面取りを含む、閉じた一体の面。内外に繊維の座金と、内側に受け金を追加した。穴の半径は5.92 mm、軸の半径は5.339 mm。口金はピッチ3.63 mmの連続したらせん。発光部は首で薄くし、ソケットの内周に奥行きを与えた。
+
+`node 03/tools/luminaire.mjs` で傾斜後のガラスと周囲118部品の三角形の交差、18部品の閉曲面・向き・相互干渉、2穴で合計768点の内外を検査。ガラスは10,516頂点、21,036面、オイラー標数−2。試作時の事前計算は変更前の32と変更後の16サンプル、視点は同一。光量だけの比較には使えない。

@@ -2,7 +2,7 @@
 // pivots and the pull falls vertically from its switch in the tilted socket.
 import * as T from '../../vendor/three.module.js';
 import {group,turn,mesh,material,Skin,tau,repeat,mix,smooth} from '../forms.js';
-import {strand,plate,block,cylinder,soften} from '../mill.js';
+import {strand,plate,block,cylinder,soften,cap,relax,join} from '../mill.js';
 const {sin,cos,abs,PI}=Math;
 
 export function brassSet(mat){
@@ -84,7 +84,6 @@ function base(g,mat,metal){
 // caps are single poles, not stacks of coplanar end discs.
 export function glass(){
   const s=new Skin(),n=176;
-  let prev;
   const profile=[
     [54.36,0,0,0],[54.34,48,3,0],[54.18,77,6,0],[53.55,90,11,0],
     [52.4,98,17,0],[50.76,104,23,0],[48.21,109,29,0],[44.65,113,35,0],
@@ -105,8 +104,15 @@ export function glass(){
     [60.54,98.14,12.46,1],[61.06,89.58,7.34,1],[61.25,76,4,1],
     [61.29,47,2.66,1],[61.3,0,0,1]
   ];
-  for(const [y,A,B,green] of profile){
-    const ring=A===0?Array(n).fill(s.add(0,y,0,green,y)):repeat(n,(i,t)=>{
+  // Two turned pivots go through the end walls. Retain the original
+  // superellipse grid outside each seat, then transition to circles
+  // around the local X axis. No cap under the shaft.
+  const cuts=[[11,15],[36,41]],span=9;
+  const offset=i=>Math.abs((i+3*n/4)%(n/2)-n/4);
+  const grid=profile.map(([y,A,B,green],j)=>{
+    if(A===0)return Array(n).fill(s.add(0,y,0,green,y));
+    return repeat(n,(i,t)=>{
+      if(cuts.some(([a,b])=>j>a&&j<b)&&offset(i)<span)return -1;
       const a=tau*t,u=cos(a),v=sin(a);
       const r=1/(abs(u)**3.77+abs(v)**3.77)**(1/3.77);
       const w=smooth(B/31);
@@ -114,9 +120,76 @@ export function glass(){
       const lift=w*(.188*sin(5*a+.033*y)+.075*sin(8*a-.021*y));
       return s.add((A+ripple)*u*r,y+lift,(B+ripple)*v*r,green,y);
     });
-    if(prev)s.bridge(prev,ring);prev=ring;
+  });
+  for(let j=1;j<grid.length;j++){
+    for(let i=0;i<n;i++){
+      if(cuts.some(([a,b])=>j>a&&j<=b)&&offset(i+.5)<span)continue;
+      const k=(i+1)%n;
+      s.quad(grid[j-1][i],grid[j][i],grid[j][k],grid[j-1][k]);
+    }
+  }
+  for(const sign of [-1,1]){
+    const id=(j,i)=>grid[j][(n+(sign===1?0:n/2)+i)%n];
+    const seats=[
+      [120.78,14.34,0],[120.78,11.24,0],[120.78,6.44,0],
+      [120.83,6.17,0],[120.99,5.99,.03],[121.29,5.92,.11],
+      [123.4,5.92,.27],[126.35,5.92,.88],[126.63,6.02,.96],
+      [126.77,6.21,1],[126.82,6.56,1],[126.82,11.42,1],[126.82,14.34,1]
+    ].map(([x,r,color])=>repeat(48,(_,t)=>{
+      const y=r*cos(tau*t);
+      return s.add(sign*x,y,sign*r*sin(tau*t),color,y);
+    }));
+    join(s,seats);
+    for(const [index,[a,b]] of cuts.entries()){
+      const loop=[];
+      for(let i=-span;i<span;i++)loop.push(id(a,i));
+      for(let j=a;j<b;j++)loop.push(id(j,span));
+      for(let i=span;i>-span;i--)loop.push(id(b,i));
+      for(let j=b;j>a;j--)loop.push(id(j,-span));
+      const start=s.index.length;
+      cap(s,loop,[seats.at(index===0?0:-1)],0,sign*(index===0?-1:1));
+      relax(s,start,0);
+    }
   }
   return soften(s.geometry());
+}
+
+// Closed profile around a through axle. Height measured from the centre
+// of the bulb. Chamfers are real geometry, including the inner bore.
+function annulus(g,m,name,profile,n=48){
+  const s=new Skin();
+  const rows=profile.map(([r,h,b=0])=>repeat(n,(_,t)=>
+    s.add(r*cos(t*tau),h,r*sin(t*tau),b,r)));
+  join(s,rows);s.bridge(rows.at(-1),rows[0]);
+  const o=mesh(g,m,soften(s.geometry()));
+  o.name=name;
+  return o;
+}
+function axles(g,metal,mat){
+  const fibre=mat('plain',0x3d261b,{roughness:.77});
+  for(const d of [-1,1]){
+    const bearing=group(g,'Bearing',0,333,3);
+    bearing.rotation.z=-d*PI/2;
+    // Flat pressed-fibre washers protect the blown glass during tilt.
+    // Clearance to each glass seat is 0.003 mm.
+    for(const h of [119.297,126.823]){
+      annulus(bearing,fibre,'Fibre washer',[
+        [5.51,h],[11.84,h],[12.12,h+.07],[12.25,h+.26],[12.32,h+.56],
+        [12.27,h+1.23],[12.15,h+1.39],[11.96,h+1.48],[5.46,h+1.48],
+        [5.394,h+1.39],[5.394,h+.19]]);
+    }
+    spun(bearing,metal.brown,[[0,119.296],[5.339,119.296],[5.339,128.305],[0,128.305]],40).name='Pivot';
+    annulus(bearing,metal.aged,'Inside backing',[
+      [4.26,117.01,.67],[9.01,117.01],[10.99,117.23],[11.84,117.58],
+      [12.28,118.08],[12.38,118.67],[12.32,119.01],[12.11,119.295],
+      [4.76,119.295,.92],[4.26,119.1,.62]]);
+    if(d<0){
+      spun(bearing,metal.clean,[
+        [0,110.7],[2.04,110.83],[4.01,111.29],[5.64,112.19],[6.36,113.14],
+        [6.49,113.9],[6.49,114.21],[6.31,114.58],[6.17,114.8,.11],[6.24,115.16,.42],
+        [7.94,115.31],[8.32,115.58],[8.38,116.41],[8.21,116.97],[7.94,117.005],[0,117.005]],52);
+    }
+  }
 }
 
 function hardware(g,metal){
@@ -131,9 +204,8 @@ function hardware(g,metal){
     const socket=group(g,'Tilt screw',sign*145,333,3);
     socket.rotation.z=-sign*Math.PI/2;
     socket.rotation.x=sign*.51;
-    spun(socket,brown,[[0,-20],[10.7,-20],[11.7,-19.78],[12.54,-18.94],[12.54,-17.71],[0,-17.71]],48);
-    spun(socket,brass,[[0,-17.71],[12.64,-17.71],[13.19,-17.24],[13.28,-15.72],
-      [12.66,-14.7],[10.02,-13.51],[9.1,-12],[8.95,-10.88],[9.27,-10],[11.1,-8.8],
+    spun(socket,brass,[[0,-16.694],[12.44,-16.694],[12.95,-16.52],[13.19,-16.24],[13.28,-15.72],
+      [13.06,-15.18],[12.66,-14.7],[10.02,-13.51],[9.1,-12],[8.95,-10.88],[9.27,-10],[11.1,-8.8],
       [12.8,-8.35],[13.76,-7.39],[13.97,-6.19],[13.97,.89],[13.82,1.85],
       [12.57,2.71],[11.9,2.91],[0,2.91]],52);
     // A knurled collar and recessed screw. The groove is cut into the face
@@ -224,27 +296,68 @@ function flex(g,mat,metal){
     block(outlet,rubber,sign*32,7.94,sign*31,2.96,.08,.49);
   }
 }
+function holder(shade,mat){
+  const socket=group(shade,'Lampholder',0,0,0);
+  socket.rotation.z=-PI/2;
+  const {brass,clean,aged,brown}=brassSet(mat);
+  const nickel=material(mat,'gilt','metal',0xc6b9a1,{metalness:.923,roughness:.268},0x8f816f);
+  const porcelain=material(mat,'bakelite','plain',0x321f16,{roughness:.263});
+  // A turned plug enters the backing ring. A dark flared recess
+  // separates the porcelain insulator from the moving brass shell.
+  spun(socket,aged,[
+    [0,98.79],[19.04,98.79,.77],[19.45,99.05],[19.87,99.68],
+    [20.19,100.48],[20.24,103.47],[20.13,103.92],[19.99,104.13],
+    [19.92,104.32,.73],[19.84,104.68,.88],[19.99,104.89,.31],[20.14,105.18],
+    [20.17,106.77],[19.98,108.84],[19.28,110.72],[18.34,112.24],
+    [16.9,113.39],[14.85,114.28],[12.11,114.79],[9.57,115.16],
+    [8.38,115.34],[8.19,115.64],[8.17,116.82],[7.98,117.005],[0,117.005]
+  ],64).name='Switch body';
+  annulus(socket,clean,'Shell bead',[
+    [20.25,100.58],[20.45,100.58],[20.88,100.75],[21.03,100.98],
+    [21.08,102.42],[20.96,102.81],[20.61,102.99],[20.25,103.01]],64);
+  // Four rounded moulded ribs. The inside is a single continuous bore.
+  const ribs=[[13.99,76.55],[16.97,76.55],[17.49,76.66],[18.07,77.02],
+    [18.44,77.52],[18.54,78.25],[18.46,78.73],[18.12,79.37],[17.66,79.82]];
+  for(let i=0;i<4;i++){
+    const y=80.38+i*4.44;
+    ribs.push([17.41,y],[17.41,y+.84],[17.79,y+1.21],[18.28,y+1.67],
+      [18.41,y+2.03],[18.4,y+2.65],[18.29,y+2.97],[17.95,y+3.59],[17.58,y+3.94]);
+  }
+  ribs.push([17.47,98.32],[17.42,98.788],[13.65,98.788],[13.43,98.53],
+    [13.43,77.27],[13.53,76.94],[13.71,76.68]);
+  annulus(socket,porcelain,'Socket bore',ribs,64);
+  annulus(socket,brass,'Throat lip',[
+    [13.181,77.13],[13.351,77.13],[13.42,77.42],[13.42,94.46],[13.184,94.46]],64);
+  spun(socket,brown,[[0,94.47],[13.42,94.47,.82],[13.42,98.78],[0,98.78]],64);
+  // One spiral, fading into rolled edges, not a stack of flat rings.
+  const thread=[[0,67.09],[11.32,67.09],[11.79,67.17],[12.18,67.44]];
+  for(let j=0;j<78;j++)thread.push([12.284,67.705+.256*j,.42]);
+  thread.push([12.13,87.62],[11.94,87.91],[10.96,88.13],[0,88.13]);
+  spun(socket,nickel,thread,64,0,0,0,(r,h,a,k)=>{
+    const phase=tau*(h-67.62)/3.63-a+.96;
+    return r+(k?.733*smooth((h-67.7)/.84)*smooth((87.45-h)/1.31)*cos(phase):0);
+  }).name='Screw shell';
+  annulus(socket,nickel,'Rolled seal',[
+    [10.55,65.06],[11.13,65.06],[11.67,65.21],[12.19,65.63],[12.41,66.11],
+    [12.36,66.51],[12.13,66.9],[11.78,67.087],[10.55,67.087]],64);
+  const filament=material(mat,'bulb','plain',0xfff0cd,{emissive:0xffdea3,emissiveIntensity:6.76,roughness:.29});
+  filament.userData.bulb=true;
+  spun(socket,filament,[
+    [0,-87],[3.5,-86.91],[6,-86.54],[8,-86.11],[10,-85.48],[11.85,-84.62],
+    [13.5,-83.61],[15.01,-82.29],[15.82,-81.19],[16.57,-79.93],[17.14,-78.44],
+    [17.58,-76.96],[17.88,-75.26],[18,-72],[18,47],[17.91,51],[17.59,54],[17.14,55.27],
+    [16.24,57],[14.91,58.71],[13.2,60.49],[11.72,62.03],[10.9,63.2],
+    [10.53,64.5],[10.48,65.23],[10.48,67.085],[0,67.085]
+  ],72).name='Envelope';
+}
 export function lamp(g,mat){
   const metal=brassSet(mat);
   base(g,mat,metal);
-  hardware(g,metal);
+  hardware(g,metal);axles(g,metal,mat);
   const shade=group(g,'Opaline',0,333,3);
   shade.rotation.x=-.143;
   const opal=material(mat,'cased','plain',0xffffff,{roughness:.162},0x7c9174);
   mesh(shade,opal,glass());
-  const socket=group(shade,'Lampholder',0,0,0);
-  socket.rotation.z=-PI/2;
-  const ceramic=mat('plain',0x291d14,{roughness:.298});
-  mould(socket,ceramic,75.45,17.89,38.8);
-  mould(socket,metal.aged,104.37,20.77,18.94);
-  mould(socket,metal.clean,102.01,21.06,2.36);
-  for(const x of [78,84,90,96])mould(socket,metal.brass,x,18.58,2.53);
-  const filament=material(mat,'bulb','plain',0xfff0cd,{emissive:0xffdea3,emissiveIntensity:6.76,roughness:.29});
-  filament.userData.bulb=true;
-  spun(socket,filament,[
-    [0,-87],[6,-86.75],[10,-85.48],[13.5,-83.61],[15.82,-81.19],[17.14,-78.44],
-    [17.88,-75.26],[18,-72],[18,47],[17.91,51],[17.59,54],[16.24,57],
-    [13.76,60.49],[11.72,63],[10.81,65],[10.66,77],[0,77]
-  ],48);
+  holder(shade,mat);
   chain(g,metal);flex(g,mat,metal);
 }

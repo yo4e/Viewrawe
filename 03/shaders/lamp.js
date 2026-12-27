@@ -1,7 +1,7 @@
 import {craft,brdf,finish} from './shared.js';
 
 export function lampFinish(s,key){
-  if(!['brass','gilt','bronze','cased','braid','bulb'].includes(key))return;
+  if(!['brass','gilt','bronze','cased','braid','bulb','bakelite'].includes(key))return;
   craft(s);
   s.fragmentShader='uniform sampler2D patinaField,glazeField;\n'+s.fragmentShader;
   if(key==='cased'){
@@ -38,8 +38,33 @@ export function lampFinish(s,key){
       outgoingLight=totalEmissiveRadiance+totalDiffuse*mix(.18,.86,emerald)+reflection*mix(.26,1.,emerald);
     `);
   }else if(key==='bulb'){
+    brdf(s,`
+      vec3 p=(vRoom-vec3(-.83,1.103,-1.417))*1000.;
+      vec3 grain;
+      vec2 salt=mineral(glazeField,p/9.6,geoWorld,grain);
+      float neck=smoothstep(51.,66.45,p.x);
+      float frosting=(1.-smoothstep(45.,62.4,p.x))*(.44+.061*(salt.r-.5));
+      normal=normalize(normal+mat3(viewMatrix)*grain*.086*frosting);
+      roughnessFactor=.126+frosting+.057*(salt.g-.5);
+    `);
     finish(s,`
-      outgoingLight=totalEmissiveRadiance*(.71+.29*facing);
+      // A frosted tube with a clear neck and a compressed shoulder.
+      // Optical path through the opal layer falls away at the seal.
+      float joint=smoothstep(61.4,65.22,p.x);
+      float phosphor=(1.-neck)*(.694+.306*facing);
+      float glowEnd=1.-smoothstep(62.,92.,abs(p.x+7.));
+      float core=(.27+.73*glowEnd)*(.35+.65*phosphor)*phosphor;
+      vec3 warm=totalEmissiveRadiance*mix(vec3(.85,.616,.399),vec3(1.),phosphor);
+      outgoingLight=warm*(core+.053*(1.-joint))+.16*totalDiffuse+totalSpecular*finish;
+    `);
+  }else if(key==='bakelite'){
+    brdf(s,`
+      vec3 p=(vRoom-vec3(-.83,1.103,-1.417))*1000.;
+      vec3 grain;
+      vec2 salt=mineral(glazeField,p/23.,geoWorld,grain);
+      diffuseColor.rgb*=.72+.51*salt.r;
+      roughnessFactor=clamp(.238+.166*(salt.g-.5),.131,.37);
+      normal=normalize(normal+mat3(viewMatrix)*(grain*.076)*detail);
     `);
   }else if(key==='braid'){
     brdf(s,`
