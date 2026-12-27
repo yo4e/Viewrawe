@@ -52,3 +52,18 @@ assert(supported.every(([,d,gap])=>Math.abs(gap)<.15));
 assert(Math.min(...deltas)>-.023);
 console.log({atFloor:deltas.filter(d=>d<=.05).length,overAnother:supported.length});
 check(tail.geometry,2*deltas.length);
+
+check(g.getObjectByName('sideBraid').geometry,4);
+
+// A constant encoded radiance of 0.25 also catches reading RGBA as RGB.
+const {splitRoots}=await import('../fray.js');
+const test=new Uint8Array(p.count*4);test.fill(64);for(let i=3;i<test.length;i+=4)test[i]=231;
+const rgba=new T.InterleavedBuffer(test,4);
+tail.geometry.setAttribute('bounce',new T.InterleavedBufferAttribute(rgba,3,0,true));
+const roots=splitRoots(tail);
+assert.equal(roots.length,deltas.length);
+for(const {values:v} of roots){
+  const tangent=new T.Vector3().fromArray(v,4),up=new T.Vector3().fromArray(v,8);
+  assert(Math.abs(tangent.dot(up))<.0006);
+  assert(Math.abs(v[12]-(64/255)**2*4*tail.material.color.r*2.89)<.00001);
+}

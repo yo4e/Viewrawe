@@ -1,3 +1,4 @@
+import {frayed} from './fray.js';
 import {rug} from './rug.js';
 import {weaver} from './loom.js';
 import {through} from './gate.js';
@@ -78,6 +79,7 @@ export async function build(renderer,makeScene,progress) {
   const cut=cutList(groups);
   const weave=weaver(scene,groups,camera,state);
   const rugPile=rug(scene,groups,camera,state);
+  const tails=frayed(scene,groups,camera,state);
   const strands=fuzz(scene,groups,camera,small,state);
   const mirrors=planar(renderer,scene,groups,cut,state,type,small);
   const transmit=through(renderer,scene,groups,cut,state,type,small);
@@ -91,9 +93,10 @@ export async function build(renderer,makeScene,progress) {
     cut(frustum,enabled);
     weave.update(renderer.domElement.height,frustum);
     rugPile.update(renderer.domElement.height,frustum);
+    tails.update(renderer.domElement.height,frustum);
     return strands.update(renderer.domElement.height,frustum);
   }
-  return {scene,camera,state,mirrors,weave,rugPile,strands,total,vertices,batches:groups.length,visibility,type,small};
+  return {scene,camera,state,mirrors,weave,rugPile,tails,strands,total,vertices,batches:groups.length,visibility,type,small};
 }
 
 export function webGL(canvas) {

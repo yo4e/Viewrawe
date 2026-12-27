@@ -83,11 +83,20 @@ export function foundationSurface(s,key){
     vec3 slope,change;
     vec2 nap=mineral(napField,vRoom*91.283,geoWorld,slope);
     vec2 fleck=mineral(patinaField,vRoom*31.582,geoWorld,change);
-    float turn=craftUV.x*${key==='flax'?'4.613':'6.07'}+craftUV.y*2.83;
-    float thread=1.-smoothstep(.571,3.721,fwidth(turn));
-    float line=sin(turn+.650*nap.r);
-    diffuseColor.rgb*=max(.147,.932+thread*.172*line+.651*(nap.r-.487)+.539*(nap.y-.496)+.517*(fleck.g-.46));
-    normal=normalize(normal+mat3(viewMatrix)*(slope*.861+change*.322)*detail);
+    float phi=atan(geoWorld.x*sign(vRoom.z)+.00001,geoWorld.y);
+    float u=craftUV.x;
+    float lay=${key==='flax'?'1.0':'0.0'};
+    float warp=lay*phi*3.+(1.-lay)*craftUV.y*.67;
+    float turn=u*mix(6.426,3.161,lay)+warp+1.77*nap.x;
+    float thread=1.-smoothstep(.831,4.06,fwidth(u)*mix(6.426,3.161,lay));
+    float strand=sin(turn);
+    float twist=sin(turn*4.+fleck.x*1.79);
+    float line=(strand+.62*twist*thread)*thread;
+    float fur=.661*(nap.r-.487)+.572*(nap.y-.496)+.431*(fleck.g-.46);
+    diffuseColor.rgb*=max(.174,mix(.913,1.213,lay)+.223*line+fur);
+    vec3 axis=lay==1.?vec3(.147,.059,sign(vRoom.z)):vec3(0.,0.,1.);
+    normal=normalize(normal+mat3(viewMatrix)*(slope*.869+change*.321+
+        axis*(.3*cos(turn)+.097*twist)*thread)*detail);
   `);
   finish(s,`
     outgoingLight+=pow(1.-facing,2.191)*(.376*totalDiffuse+.053*received);
