@@ -14,6 +14,7 @@ export const points={
   lamp:{p:[-.769,.918,-1.313]},
   below:{p:[-.764,.132,-1.774],omit:'plug'},
   keyboard:{p:[-.436,.805,-1.323]},
+  letter:{p:[-.798,.986,-1.600],omit:'signet'},
   flora:{p:[-.83,.827,-1.114],omit:'spectacles'}
 };
 // Decode each roughness level *before* interpolation between PMREM
@@ -53,6 +54,11 @@ export function attachProbe(m,probes){
     if(tag==='below')s.fragmentShader=s.fragmentShader
       .replace('vec3(1.92,2.62,2.16)','vec3(1.92,.738,2.16)')
       .replace('vec3(-1.92,0.,-1.94)','vec3(-1.92,0.,-1.91168)');
+    if(tag==='letter')s.fragmentShader=s.fragmentShader
+      .replace('vec3(1.92,2.62,2.16)','vec3(-.646,1.046,-1.558)')
+      .replace('vec3(-1.92,0.,-1.94)','vec3(-.945,.978,-1.707)')
+      .replace('reflectVec=normalize(reflectedPoint-sampleCentre);',
+        'if(reflectedPoint.z< -1.55801)reflectVec=normalize(reflectedPoint-sampleCentre);');
     if(casement)s.fragmentShader=s.fragmentShader.replace(
       'reflectVec=normalize(reflectedPoint-sampleCentre);',
       'reflectVec=normalize(mix(reflectVec,normalize(reflectedPoint-sampleCentre),.51*smoothstep(.32,.87,t)));');
