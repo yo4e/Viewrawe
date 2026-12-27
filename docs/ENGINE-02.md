@@ -58,3 +58,13 @@ node 02/tools/input.mjs
 ```
 
 光の再計算時は頂点の並びも維持する必要がある。実行時にはデータ長を検査するが、同じ長さの異なる並びは検出できない。PCのフォント、WebGLドライバー、ブラウザの版などで表示の細部は変わり得る。
+
+### 公開後のブラウザ試験
+
+上記のPlaywrightを利用する。公開中の版と同じコードのルートで実行すると、実際の配信内容とこの作業コピーを比較できる。[試験コード](../02/tools/live.mjs)は公開時の操作を再実行できるよう入出力先を作業コピーに合わせたもの。画像は work/02/browser に出力する。
+
+```sh
+export NODE_PATH="$PWD/work/node_modules"
+node 02/tools/live.mjs
+node 02/tools/input.mjs https://yo4e.github.io/Viewrawe/
+```
