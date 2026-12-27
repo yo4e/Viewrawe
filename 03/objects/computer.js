@@ -3,7 +3,8 @@
 // Frame local: x to the right, y up, z towards the open front edge.
 import * as T from '../../vendor/three.module.js';
 import {Skin,material,mesh,group,repeat,tau,smooth} from '../forms.js';
-import {path,cap,join,waist,soften,plate,block,cylinder} from '../mill.js';
+import {path,cap,join,waist,soften,plate} from '../mill.js';
+import {part,annulus,pivotJoint} from './pivot.js';
 import {keyboard} from './keyboard.js';
 
 export function shell(){
@@ -65,47 +66,65 @@ export function shell(){
   return soften(s.geometry());
 }
 
+// Pressed contacts lie proud of the flattened moulding. Sweep the spring
+// along the insertion direction, easing the two ends down into a return.
+function leaf(port,m,d,z){
+  const s=new Skin();
+  const pathY=[[-3.867,0],[-3.759,.012],[-3.16,.021],[-2.432,.022],[-1.9,.015],[-1.833,.012],[-1.766,0]];
+  const sec=path(.044,.216,.0205,3);
+  const rows=pathY.map(([y,h],j)=>sec(j===0||j===pathY.length-1?.009:0).map(([x,b])=>s.add(d*(.393+h)+x,y,z+b)));
+  join(s,rows);cap(s,rows[0],[],1,-1);cap(s,rows.at(-1));
+  mesh(port,m,soften(s.geometry())).name='Gold contact';
+}
+
 function base(g,mat){
   const alloy=material(mat,'anodized','metal',0xa4a4a6,{roughness:.387,metalness:.758});
   const casework=material(mat,'chassis','metal',0xbabbbd,{roughness:.33,metalness:.72});
   const lower=material(mat,'rubberFoot','plain',0x171719,{roughness:.61});
   for(const x of [-133,133])for(const z of [-89,89]){
-    cylinder(g,lower,x,1.06,z,7.08,2.12,38);
-    cylinder(g,alloy,x,1.97,z,7.54,.33,42);
+    const foot=group(g,'Foot',x,0,z);
+    part(foot,lower,'Silicone',[[0,0],[5.91,0],[6.17,.012],[6.505,.081],[6.723,.18],
+      [6.903,.349],[6.98,.621],[6.98,1.461],[6.946,1.59],[6.889,1.652],[6.818,1.69],
+      [6.786,1.724],[6.786,2.074],[0,2.074]],56);
+    annulus(foot,alloy,'Socket',[[6.87,1.71],[7.277,1.71],[7.405,1.736],
+      [7.49,1.818],[7.51,1.903],[7.499,2.019],[7.456,2.074],[6.84,2.074],[6.84,1.737]],64);
   }
   const s=new Skin(),bottom=waist(s,path(319.68,219.62,11.9,14),
     [[2.08,5.91],[2.08,5.4],[2.101,4.38],[2.18,3.25],[2.34,2.07],[2.59,1.09],
       [2.88,.43],[3.17,.09],[3.38,0],[3.57,.078],[3.628,.225],[3.628,.35]]);
   join(s,bottom);cap(s,bottom[0],[],1,-1);cap(s,bottom.at(-1));
   mesh(g,alloy,soften(s.geometry()));
-  plate(g,lower,0,3.62,0,318.54,.21,218.69,11.41,.071,11);
+  plate(g,lower,0,3.634,0,318.54,.18,218.69,11.41,.071,11);
   mesh(g,casework,shell());
-  plate(g,lower,0,10.068,64.1,131.29,.96,74.38,5.42,.15);
+  plate(g,lower,0,10.076,64.1,131.29,.936,74.38,5.42,.15);
   const glass=material(mat,'touchpad','plain',0xa1a1a3,{roughness:.48,metalness:.18});
   plate(g,glass,0,11.018,64.1,130.84,.918,73.95,5.27,.225,10);
-  plate(g,lower,0,8.84,-102.52,291.86,.37,10.08,2.45,.129);
+  plate(g,lower,0,8.846,-102.52,291.4,.364,9.86,2.59,.129);
   const dark=mat('plain',0x0d0d11,{roughness:.56});
   const pins=mat('metal',0xbc9c64,{roughness:.34});
   for(const sign of [-1,1])for(const z of [-72,-52]){
     const port=group(g,'USB-C',sign*160,7.69,z);
     port.rotation.z=-sign*Math.PI/2;
     // Contact tongue sits behind the rolled outer rim, recessed from the surface.
-    plate(port,dark,0,-5.81,0,.733,4.73,6.81,.339,.214,6);
+    plate(port,dark,0,-5.78,0,.733,4.73,6.81,.339,.214,6);
     for(let j=0;j<12;j++)for(const d of [-1,1])
-      block(port,pins,d*.369,-2.798,(j-5.5)*.5,.037,2.04,.216);
+      leaf(port,pins,d,(j-5.5)*.5);
   }
   const jack=group(g,'Audio socket',160,7.69,-29);
   jack.rotation.z=-Math.PI/2;
   for(const y of [-.91,-2.39,-3.96]){
-    const o=mesh(jack,alloy,new T.TorusGeometry(.001954,.000108,6,42),0,y,0);
-    o.rotation.x=Math.PI/2;
+    const o=annulus(jack,alloy,'Contact ring',[
+      [1.96,-.125],[2.024,-.125],[2.024,.125],[1.96,.125],[1.892,.099],
+      [1.838,.055],[1.825,0],[1.838,-.055],[1.892,-.099]
+    ],48);
+    o.position.y=.001*y;
   }
   keyboard(g,mat);
   return {alloy,lower,dark};
 }
 
 
-export const computerPose={x:-436,z:-1317,yaw:.073,pivot:-102.52,height:16.42,tilt:-.251,lift:102};
+export const computerPose={x:-436,z:-1317,yaw:.073,pivot:-102.52,height:13.55,tilt:-.251,lift:107.83};
 const front=1.952;
 export function glassPlane(){
   const {x,z,yaw,pivot,height,tilt,lift}=computerPose;
@@ -118,35 +137,20 @@ export function glassPlane(){
 }
 export function computer(g,mat,art){
   const {alloy,lower,dark}=base(g,mat);
-  const {pivot,height,tilt,lift}=computerPose;
+  const {lift}=computerPose;
   const hinge=material(mat,'hinge','metal',0x6a6763,{metalness:.71,roughness:.34});
-  const knuckle=group(g,'Friction hinge',0,13.55,pivot);
-  const pin=(m,x,r,len)=>{const c=cylinder(knuckle,m,x,0,0,r,len,48);c.rotation.z=Math.PI*.5;return c};
-  pin(dark,0,3.96,246.46);
-  pin(hinge,0,1.87,289.86);
-  for(const side of [-1,1]){
-    pin(hinge,side*123.96,4.23,1.06);
-    pin(lower,side*124.95,4.09,.84);
-    pin(alloy,side*134.75,4.35,18.36);
-    pin(hinge,side*144.28,3.87,.47);
-    pin(dark,side*144.56,2.16,.24);
-    block(g,hinge,side*134.81,11.17,pivot,17.44,3.94,7.01,.85);
-    pin(hinge,side*145.03,3.49,.54);
-  }
-  const lid=group(g,'Lid',0,height,pivot);
-  lid.rotation.x=tilt;
-  block(lid,dark,0,.03,-.77,245.84,3.33,4.04,.93);
+  const lid=pivotJoint(g,alloy,lower,dark,hinge,computerPose);
   const panel=group(lid,'LCD',0,lift,0);
   panel.rotation.x=Math.PI/2;
   plate(panel,alloy,0,-3.68,0,320,4.81,202.8,11.98,1.42,13);
   const gasket=new Skin();
   const seal=waist(gasket,path(319.12,202.11,11.36,12),
-    [[1.09,.22],[1.17,.07],[1.36,0],[1.89,0],[2.07,.068],[2.15,.205],
-      [2.15,.553],[2.09,.665],[1.93,.73],[1.17,.73],[1.09,.63]]);
+    [[1.136,.22],[1.207,.07],[1.36,0],[1.89,0],[2.07,.068],[2.15,.205],
+      [2.15,.553],[2.09,.665],[1.93,.73],[1.207,.73],[1.136,.63]]);
   join(gasket,seal);
   gasket.bridge(seal.at(-1),seal[0]);
-  mesh(panel,lower,soften(gasket.geometry()));
-  plate(panel,dark,0,1.131,0,317.53,.54,200.53,10.46,.15,13);
+  mesh(panel,lower,soften(gasket.geometry())).userData.annular=true;
+  plate(panel,dark,0,1.136,0,317.47,.53,200.42,10.62,.15,13);
   // Display, camera and inactive border live under one uninterrupted cover.
   const lcd=material(mat,'screen','plain',0x050608,{
     emissive:0xffffff,emissiveIntensity:.89,emissiveMap:art,roughness:.126

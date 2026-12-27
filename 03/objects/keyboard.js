@@ -1,6 +1,8 @@
 import * as T from '../../vendor/three.module.js';
 import {Skin,material,mesh,tau,repeat,rnd} from '../forms.js';
-import {path,cap,join,waist,soften,plate,block,cylinder} from '../mill.js';
+import {path,cap,join,waist,soften,plate} from '../mill.js';
+import {part} from './pivot.js';
+import {patch,seatOn} from './pressure.js';
 
 const half=18.4/2;
 const W=282,D=110,Z=-32.5;
@@ -127,7 +129,7 @@ export function keyboard(g,mat){
   const frame=material(mat,'well','plain',0x29282b,{roughness:.43,metalness:.19});
   const black=mat('plain',0x070709,{roughness:.68});
   const support=mat('plain',0x1c191a,{roughness:.59});
-  const body=new Skin(),mask=new Skin();
+  const body=new Skin(),mask=new Skin(),markers=new T.Group();
   const border=waist(mask,path(280,109.4,4.98,9),[[9.76,.28],[9.78,0],[11.41,0],[11.63,.083],[11.74,.27],[11.74,.32]],0,Z);
   join(mask,border);
   const holes=[],under=[],dish=[];
@@ -164,14 +166,20 @@ export function keyboard(g,mat){
     row.push(Array(row[0].length).fill(push(0,0)));
     join(s,row);
     cap(s,row[0],[],1,-1);
-    block(g,support,x,10.235,z,Math.min(11,w*.68),1.25,d*.63);
+    const foot=new Skin();
+    const sockets=waist(foot,path(Math.min(11,w*.68),d*.63,1.069,2),[[9.766,.21],[9.989,0],[10.754,0]]);
+    join(foot,sockets);cap(foot,sockets[0],[],1,-1);cap(foot,sockets.at(-1));
+    mesh(g,support,soften(foot.geometry()),x,0,z).name='Key plunger';
     if(label==='F'||label==='J'){
-      plate(g,support,x,rest-.09,z+5.72,4.41,.273,.62,.302,.121,5);
+      const nub=plate(markers,support,x,rest,z+5.72,4.41,.189,.62,.302,.116,5);
+      nub.name='Home bar';
     }
     if(label==='caps lock'){
-      cylinder(g,black,x-w*.5+4.08,rest-.015,z-4.53,.66,.195,16);
+      const lamp=part(markers,black,'Lock indicator',[
+        [0,0],[.656,0],[.653,.068],[.617,.109],[.562,.129],[.46,.136],[0,.138]
+      ],28);
+      lamp.position.set(.001*(x-w*.5+4.08),.001*rest,.001*(z-4.53));
     }
-
   }
   cap(mask,border.at(-1),holes);
   cap(mask,border[0],under,1,-1);
@@ -180,7 +188,20 @@ export function keyboard(g,mat){
   for(const [i,x,z] of dish){
     const h=Math.hypot(x,1,z);normals.setXYZ(i,x/h,1/h,z/h);
   }
+  // Conform the whole marker to the already triangulated dish, not just
+  // its centre. Solve against a copy in keyboard space before attachment.
+  const seat=new T.Mesh(keyGeometry,caps);
+  for(const m of [...markers.children]){
+    m.updateMatrixWorld(true);
+    const fit=patch(m,[seat]),origin=m.position,p=m.geometry.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const h=fit.height({x:1000*(p.getX(i)+origin.x),z:1000*(p.getZ(i)+origin.z)});
+      p.setY(i,p.getY(i)+h*.001-origin.y);
+    }
+    seatOn(m,fit);soften(m.geometry);
+    g.add(m);
+  }
   mesh(g,caps,keyGeometry);
   mesh(g,frame,soften(mask.geometry()));
-  plate(g,black,0,9.21,Z,279.2,.55,108.6,4.5,.17);
+  plate(g,black,0,9.216,Z,279.2,.538,108.6,4.5,.17);
 }
