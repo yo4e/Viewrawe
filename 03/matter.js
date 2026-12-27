@@ -314,3 +314,36 @@ export function strainTile(){
     v[2]=.49+.424*dip[k];
   },1.52);
 }
+
+// 19 mm of short velvet pile. Lay small fibres about a slowly turning nap.
+// Clustered streaks matter in raking light. At distance the averaged response
+// replaces individual silhouettes.
+export function napTile(){
+  const w=512,rand=rnd(781123),n=noise(rand,256);
+  const plush=new Float32Array(w*w);
+  for(let j=0;j<43527;j++){
+    const x=rand()*w,y=rand()*w;
+    const bias=n(x/32,y/32,16);
+    const a=1.452+.866*bias+(rand()+rand()-1)*1.24;
+    const along=Math.sin(a),across=Math.cos(a);
+    const length=2.76+7.63*rand(),mag=.23+.71*rand();
+    for(let i=0;i<=length;i++){
+      const u=x+across*i,v=y+along*i;
+      const X=Math.floor(u),Y=Math.floor(v);
+      const k=mag*(.25+.74*Math.sin(Math.PI*(i/length)));
+      for(let p=X;p<=X+1;p++)for(let q=Y;q<=Y+1;q++){
+        const h=k*(1-Math.abs(u-p))*(1-Math.abs(v-q));
+        const idx=(p&511)+w*(q&511);
+        plush[idx]=Math.max(h,plush[idx]);
+      }
+    }
+  }
+  return field(w,(x,y,c)=>{
+    const q=plush[x+w*y],speck=rand()+rand()-1;
+    const ridge=n(x/2,y/4,256,128),comb=n(x/8,y/16,64,32),tilt=n(x/32,y/32,16);
+    const tuft=.19*ridge+.25*comb+.136*tilt+.276*speck;
+    c[0]=.317+.736*q+tuft;
+    c[1]=.671*q+.23*speck+.317*ridge+.344*comb;
+    c[2]=.493+.284*tilt+.369*comb+.47*ridge+.191*speck;
+  },1.18);
+}

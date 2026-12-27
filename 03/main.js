@@ -127,8 +127,8 @@ async function open(){
   // Opt-in instrumentation used for the reproducible trials in docs/REPORT-03.md.
   if(new URLSearchParams(location.search).has('lab')){
     window.lab={world,nav,film,quality,wake,get stats(){return {...status,readyMs}},
-      configure({gi=1,detail=1,contact=1,horizon=1,cull=true,lens=true,receiver=1,relief=1,finish=1,curve=1,surface=1,mirror=1,autoEV=1,bend=1,figure=1}={}){
-        world.state.gi.value=gi;world.state.detail.value=detail;
+      configure({gi=1,detail=1,contact=1,horizon=1,pile=1,fibres=1,cull=true,lens=true,receiver=1,relief=1,finish=1,curve=1,surface=1,mirror=1,autoEV=1,bend=1,figure=1}={}){
+        world.state.fibres.value=fibres;world.state.pile.value=pile;world.state.gi.value=gi;world.state.detail.value=detail;
         world.state.receiver.value=receiver;world.state.relief.value=relief;
         world.state.bend.value=bend;world.state.figure.value=figure;world.state.mirror.value=mirror;world.state.surface.value=surface;
         world.state.finish.value=finish;film.U.curve.value=curve;film.U.autoEV.value=autoEV;

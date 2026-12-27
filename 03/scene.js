@@ -1,3 +1,4 @@
+import {salon} from './objects/salon.js';
 import {writer} from './objects/writer.js';
 import {trays} from './objects/labels.js';
 import {papers} from './objects/papers.js';
@@ -22,6 +23,7 @@ export function room(mat){
   }
   replace('Banker',lamp);
   replace('Writing chair',writer);
+  replace('Fireside chair',salon);
   const base=root.getObjectByName('Bureau').children[0];
   base.clear();cabinet(base,mat);
   const lib=bindery(mat);

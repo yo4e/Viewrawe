@@ -2,7 +2,7 @@ import {through} from './gate.js';
 import {planar} from './mirrors.js';
 import {readProbes,bakeProbes,attachProbe} from './probe.js';
 import {cutList} from '../src/visibility.js';
-import {fibres} from '../src/fibre.js';
+import {fuzz} from './fuzz.js';
 import * as T from '../vendor/three.module.js';
 import {compile} from '../src/cluster.js';
 import {fields,illuminate} from './materials.js';
@@ -27,7 +27,7 @@ function transport(groups,bytes){
 export async function build(renderer,makeScene,progress) {
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(53,1,.0055,32);
-  const state={travel:{value:false},detail:{value:1},gi:{value:1},phase:{value:0}};
+  const state={fibres:{value:1},travel:{value:false},detail:{value:1},gi:{value:1},phase:{value:0}};
   const bake=new URLSearchParams(location.search).has('bake');
   const [{mat,backdrop},probes,lighting,bytes]=await Promise.all([
     surfaces(),bake?null:readProbes(),fields(),
@@ -67,7 +67,8 @@ export async function build(renderer,makeScene,progress) {
   }
   performance.mark('lightingReady');
   const frustum=new T.Frustum(),clip=new T.Matrix4();
-  const update=fibres(scene,groups),cut=cutList(groups);
+  const cut=cutList(groups);
+  const strands=fuzz(scene,groups,camera,small,state);
   const mirrors=planar(renderer,scene,groups,cut,state,type,small);
   const transmit=through(renderer,scene,groups,cut,state,type,small);
   performance.mark('transportReady');
@@ -77,9 +78,9 @@ export async function build(renderer,makeScene,progress) {
     mirrors.reflect(camera,frustum);
     transmit(camera,frustum,mirrors.stats);
     cut(frustum,enabled);
-    return update(camera,renderer.domElement.height,frustum,state.detail.value>0);
+    return strands.update(renderer.domElement.height,frustum);
   }
-  return {scene,camera,state,mirrors,total,vertices,batches:groups.length,visibility,type,small};
+  return {scene,camera,state,mirrors,strands,total,vertices,batches:groups.length,visibility,type,small};
 }
 
 export function webGL(canvas) {

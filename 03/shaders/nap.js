@@ -1,0 +1,89 @@
+import {brdf,finish,craft} from './shared.js';
+
+const velvet=`
+uniform sampler2D napField,patinaField;
+uniform float pile;
+float velvetGlint(vec3 n,vec3 l,vec3 viewDir,float k){
+  // Sine distribution after Estevez & Kulla. Use an inexpensive reciprocal
+  // visibility factor and a broad source. This is not their full BSDF.
+  vec3 H=normalize(l+viewDir);
+  float ax=clamp(dot(n,H),0.,1.);
+  float D=(2.+k)*.15915494*pow(max(.0001,1.-ax*ax),k*.5);
+  float nv=max(.034,dot(n,viewDir));
+  float nl=clamp(.122+.88*dot(n,l),0.,1.);
+  return D*nl/(.33+3.67*(nl+nv-nl*nv));
+}
+`;
+const seam=`
+    float reliefPile=vColor.z;
+    float hem=exp(-abs(craftUV.x)*.179);
+    float bite=exp(-abs(abs(craftUV.x)-3.37)*2.163);
+    float panel=1.-smoothstep(-2.,1.,craftUV.x);
+    float seamShade=clamp(.439*hem+.316*bite,0.,.665);
+    vec2 clothCoordinate=vColor.xy;
+    float spaced=abs(fract(craftUV.y*.2614)-.5);
+    float stitch=exp(-1.97*abs(abs(craftUV.x)-4.16))*
+      (1.-smoothstep(.048,.132,spaced))*(1.-smoothstep(.746,2.48,fwidth(craftUV.y)));
+    float dyeScale=(1.-seamShade-.05*panel)*(1.-stitch*.377);
+`;
+
+const surface=`
+    vec3 pileNormal,changes,stamp,baseTex;
+    vec2 velvetFiber=mineral(napField,vRoom*vec3(56.,52.,54.),geoWorld,pileNormal);
+    vec2 bunch=mineral(patinaField,vRoom*vec3(5.16,3.29,4.537),geoWorld,changes);
+    vec2 original=mineral(map,vRoom*vec3(16.7,18.7,19.1),geoWorld,baseTex);
+    vec2 clumps=mineral(napField,vRoom*vec3(15.07,12.13,14.76),geoWorld,stamp);
+    vec3 sideN=vec3(-.581,.024,.814);
+    vec3 leanN=normalize(sideN-geoWorld*dot(geoWorld,sideN)+vec3(.014,-.33,.013));
+    float fade=smoothstep(.000053,.0007,length(fwidth(vRoom)));
+    vec4 sweeping=texture2D(patinaField,clothCoordinate/vec2(.317,.437)+bunch.g*.063);
+    float variation=(original.x-.621)*.754+(velvetFiber.r-.48)*1.559+
+       (clumps.r-.48)*.47+.174*(bunch.g-.5);
+    float napDirection=(sweeping.a-.51)*.327+(bunch.g-.49)*.281+(clumps.y-.49)*.392;
+    vec3 tip=stamp*.191+pileNormal*.186+changes*.081;
+    vec3 napN=normalize(geoWorld+leanN*(.113+napDirection)+tip*detail);
+    vec3 eyeW=normalize(cameraPosition-vRoom);
+    float graze=clamp(1.-abs(dot(eyeW,geoWorld)),0.,1.);
+    float brushed=dot(eyeW,leanN)*napDirection;
+    float flatten=clamp(.4*reliefPile+.61*(velvetFiber.g-.5)+.264*bunch.g,0.,1.);
+    vec3 velvetBase=diffuseColor.rgb*vec3(.682,.7,.607);
+    vec3 castDye=mix(vec3(.76,.819,.671),vec3(1.06,1.021,1.118),smoothstep(-.45,.285,brushed));
+    float factor=(1.+variation*detail)*(1.-.295*reliefPile)*dyeScale;
+    diffuseColor.rgb=velvetBase*clamp(factor,.16,2.19)*mix(vec3(1.),castDye,pile);
+    normal=normalize(normal+mat3(viewMatrix)*tip*detail);
+    roughnessFactor=clamp(roughnessFactor+.218*flatten-.032,.546,.971);
+`;
+
+const soft=`
+    vec3 mainL=normalize(vec3(-.41,1.842,-2.)-vRoom);
+    vec3 backL=normalize(vec3(.826,1.33,2.203)-vRoom);
+    float napR=3.172+3.31*flatten;
+    float glint=velvetGlint(napN,mainL,eyeW,napR)+.914*velvetGlint(napN,backL,eyeW,napR);
+    float view=pow(graze,2.14);
+    vec3 fibreReflectance=mix(sqrt(velvetBase)*1.47,vec3(.82,.855,.632),view);
+    vec3 diffuseBounce=mix(vec3(dot(received,vec3(.232,.725,.043))),received,.64);
+    vec3 sheen=fibreReflectance*diffuseBounce*(2.082*glint+.404*view)*
+       (1.-.4*flatten)*clamp(factor,.173,1.681);
+    float loss=clamp(.013+.132*view+.715*glint,.0,.45);
+    outgoingLight-=totalSpecular*.812;
+    outgoingLight+=pile*(sheen-loss*totalDiffuse);
+`;
+
+export function nap(s,key){
+  if(!['velour','upholstered','piping'].includes(key))return;
+  craft(s);
+  s.fragmentShader=velvet+s.fragmentShader
+    .replace('#include <map_fragment>','').replace('#include <normal_fragment_maps>','')
+    .replace('#include <color_fragment>','');
+  const trim=key==='upholstered'?`
+    float reliefPile=.287+.674*exp(-abs(craftUV.x-11.)*2.739);
+    vec2 clothCoordinate=localXZ(vRoom.xz,-.62);
+    float dyeScale=.94-.333*reliefPile;
+  `:`
+    float reliefPile=.062;
+    vec2 clothCoordinate=vRoom.xy;
+    float dyeScale=.883+.231*craftUV.y;
+  `;
+  brdf(s,(key==='velour'?seam:trim)+surface);
+  finish(s,soft);
+}

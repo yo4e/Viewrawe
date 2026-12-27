@@ -63,3 +63,11 @@ node 03/tools/probe.mjs
 [横木の試作](../../docs/plates-03/stages/08-before.webp) と [組み直した横木](../../docs/plates-03/stages/08-after.webp)、[穴を上から見る](../../docs/plates-03/stages/08-socket.webp)。[Jimenez らの GTAO](https://www.activision.com/cdn/research/Practical_Real_Time_Strategies_for_Accurate_Indirect_Occlusion_NEW%20VERSION_COLOR.pdf)を参考に奥行きから失われた明るさを角度方向に積分した。中間版でこの変更だけを有効にしたとき、横木の右の柱のすぐ下の50 × 5画素（左上826,347）の平均階調は135.0から129.1に変わったが、光沢が柱と交差する問題が残った。そこで横木に止まり穴を7つ開け、反射方向の遮蔽を柱の根元の円柱で近似した。曲げ加工で反転していた三角形4枚は、穴に沿った三角形の対角線を曲げる前に選び直して解消した。
 
 画像は1000 × 625。頂点の基準サンプル数は初期の横木が18、遮蔽比較が32、改修後は28。遮蔽比較のカメラは椅子のローカル座標で位置 (−.102, .62, .426)、目標 (−.102, .537, .21)、縦画角27度。2枚の PNG をグレースケールで比較した。公開する段階画像は圧縮した別撮りで、座面を含めて形状も更新している。
+
+## 09 一人掛けのソファ
+
+ブランケットを掛ける前に、[張り地](../../docs/plates-03/stages/09-salon.webp) と [毛並みの反射を外した対照](../../docs/plates-03/stages/09-flat.webp)、[ひだ](../../docs/plates-03/stages/09-tuft.webp) と [ボタン](../../docs/plates-03/stages/09-button.webp) を撮影した。毛並みの反射は [Estevez と Kulla の分布](https://blog.selfshadow.com/publications/s2017-shading-course/imageworks/s2017_pbs_imageworks_sheen.pdf)と [Sadeghi らによる糸の方向の研究](https://sadeghi.com/Sadeghi-2013-A-Practical-Microcylinder-Appearance-Model-for-Cloth-Rendering.pdf)を参考に、二つの窓に対する近似を加えた。`pile=0` で向きによる色と光沢、`fibres=0` で立体の短繊維だけを外せる。実測した布の反射特性との適合は行っていない。
+
+肘掛けの縁取りは最初、[途中で切れていた](../../docs/plates-03/stages/09-loose.webp)ため、手前の丸みを回り込ませて[縁に差し込んだ](../../docs/plates-03/stages/09-tucked.webp)。`node 03/tools/salon.mjs` で8端とボタンの取付、支持面との交差、壁際の余裕を確認する。頂点の試作は初回が20、修正後は30サンプル。1000 × 625 のボタン接写（椅子基準の位置 .102, .727, −.123、目標 .129, .714, −.17、画角31度）で短繊維は95,464本、全景で0本。毛は根と曲がりを固定して幅だけを視点へ向けた5三角形。`node 03/tools/fuzz.mjs` は倍率を変えても毛の根が入れ替わらないことと、ランプの可視率が RGB に混ざらないことを検査する。
+
+接写の座標 (640,202) にだけ出る孤立した白い点を追い、法線と視線の内積から求めた値を、非整数乗する前に定義域へ制限した。同一姿勢・24サンプルの PNG で変化はその1画素だけ。明度は248から46へ戻った。
