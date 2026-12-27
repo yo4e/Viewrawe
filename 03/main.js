@@ -2,6 +2,8 @@ import {webGL,build} from './engine.js';
 import {room} from './scene.js';
 import {Film} from './film.js';
 import {views,Navigation} from './navigation.js';
+import {catalog} from './atlas.js';
+import {short} from './views.js';
 import {Quality} from '../src/quality.js';
 
 const $=s=>document.querySelector(s);
@@ -25,10 +27,11 @@ async function open(){
   await next();
   const world=await build(r,room,stage);
   const film=new Film(r,world),quality=new Quality(world.small);
-  const dlg=$('dialog'),buttons=new Map(),meter=$('#meter');
+  const dlg=$('#help'),atlas=$('#atlas'),buttons=new Map(),meter=$('#meter');
+  let loaded=false,selected='';
   for(const id of ['axisX','axisY']){
     const box=document.getElementById(id);
-    try{box.checked=localStorage.getItem('viewrawe03.'+id)==='01'}catch{}
+    try{box.checked=(localStorage.getItem('viewrawe03.'+id)??localStorage.getItem('viewrawe02.'+id))==='01'}catch{}
     box.onchange=()=>{try{localStorage.setItem('viewrawe03.'+id,box.checked?'01':'02')}catch{}};
   }
   $('#lens').onchange=e=>{film.aperture=Number(e.target.value);wake()};
@@ -40,19 +43,32 @@ async function open(){
       el.animate([{opacity:1,transform:'scale(1.2)'},{opacity:1,transform:'scale(.75)',offset:.36},{opacity:0,transform:'scale(.75)'}],{duration:590});
     },
     pose(key,mag,inspect){
-      $('#orbit').hidden=!inspect||key==='bureau';
+      $('#orbit').hidden=!inspect;
+      if(loaded&&key&&key!==selected){
+        $('#intro').classList.add('done');
+        try{
+          const url=new URL(location.href);
+          if(!url.searchParams.has('lab')){
+            url.hash='';url.searchParams.set('view',key);
+            history.replaceState(history.state,'',url);
+          }
+        }catch{}
+      }
+      selected=key;
       for(const [k,b] of buttons)if(b.getAttribute('aria-pressed')!==String(key===k))b.setAttribute('aria-pressed',String(key===k));
       const label=Number(mag.toFixed(1))+'×';
       if($('#times').textContent!==label)$('#times').textContent=label;
     },
-    open:()=>dlg.open,help:()=>{nav.keys.clear();if(!dlg.open)dlg.showModal()},
+    open:()=>dlg.open||atlas.open,
+    help:()=>{nav.cancel();if(!ui.open())dlg.showModal()},
+    catalog:()=>{nav.cancel();if(!ui.open())browse(nav.preset)},
     hide:()=>{
       const clean=document.body.classList.toggle('clean');
       $('#clean').setAttribute('aria-label',clean?'操作表示を戻す':'操作表示を隠す');
       $('#clean').title=clean?'操作表示を戻す（H）':'表示を隠す（H）';
     }
   };
-  for(const [key,[label]] of Object.entries(views).slice(0,8)){
+  for(const [key,label] of Object.entries(short)){
     const b=document.createElement('button');b.textContent=label;b.id='view-'+key;
     b.onclick=()=>nav.select(key);$('nav').append(b);buttons.set(key,b);
   }
@@ -64,6 +80,8 @@ async function open(){
     status.done=false;dirty=true;deadline=performance.now()+130;schedule();
   }
   const nav=new Navigation(canvas,world,wake,ui);
+  const browse=catalog(atlas,key=>nav.select(key));
+  $('#gallery').onclick=ui.catalog;
   canvas.addEventListener('pointerdown',()=>$('#intro').classList.add('done'),{once:true});
   $('nav').addEventListener('click',()=>$('#intro').classList.add('done'),{once:true});
   for(const b of document.querySelectorAll('[data-pose]')){
@@ -71,21 +89,28 @@ async function open(){
   }
   const entry=new URLSearchParams(location.search).get('view')||location.hash.slice(1);
   if(Object.hasOwn(views,entry))nav.select(entry);
+  loaded=true;
   $('#orbit').onclick=()=>{
     $('#orbit').setAttribute('aria-pressed',String(!ui.orbit()));
-    $('#orbit').title=ui.orbit()?'ドラッグで見回す操作に戻す':'机上の物を中心に回り込む';
+    $('#orbit').title=ui.orbit()?'ドラッグで見回す操作に戻す':'つかんだ場所を中心に回り込む';
   };
   $('#closer').onclick=()=>nav.zoom(1.35);
   $('#wider').onclick=()=>nav.zoom(1/1.35);
   $('#times').onclick=()=>nav.zoom(1/nav.magnification);
   $('#info').onclick=ui.help;$('#clean').onclick=ui.hide;$('#close').onclick=()=>dlg.close();
-  dlg.onclick=e=>{if(e.target===dlg){
-    const a=dlg.getBoundingClientRect();
-    if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)dlg.close();
+  for(const box of [dlg,atlas])box.onclick=e=>{if(e.target===box){
+    const a=box.getBoundingClientRect();
+    if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)box.close();
   }};
   $('#quality').onchange=e=>{quality.mode=e.target.value;wake()};
   $('#measure').onchange=e=>{meter.hidden=!e.target.checked;wake()};
-  addEventListener('resize',()=>nav.preset?nav.select(nav.preset):wake());
+  let portrait=innerWidth/innerHeight<.88;
+  addEventListener('resize',()=>{
+    const next=innerWidth/innerHeight<.88;
+    if(next!==portrait&&nav.preset&&!nav.changed)nav.select(nav.preset);
+    else wake();
+    portrait=next;
+  });
   addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
   function draw(now){
     requested=false;
@@ -110,8 +135,8 @@ async function open(){
       interval:delta,readyMs,accumulationMs:still?performance.now()-stillStart:0};
     if(!meter.hidden)meter.textContent=
       w+' × '+h+'   '+(still?sample+' / '+target:'移動中')+
-      '\n'+stats.calls+' draw calls'+
-      '\n'+stats.triangles.toLocaleString('en-US')+' triangles'+
+      '\n主画面　'+stats.calls+' 回　'+stats.triangles.toLocaleString('en-US')+' △'+
+      '\n反射・屈折　'+stats.sequence.passes+' 面　'+stats.sequence.triangles.toLocaleString('en-US')+' △'+
       (moving&&delta<130?'\n'+delta.toFixed(1)+' ms / frame':'');
     if(first){
       first=false;

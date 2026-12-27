@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 import {once} from 'node:events';
 const {chromium}=createRequire(import.meta.url)('playwright-core');
-export async function studio(task,width=832,height=520){
+export async function studio(task,width=832,height=520,options={}){
   const root=resolve('.');
   const server=createServer(async(req,res)=>{
    try{
@@ -20,15 +20,19 @@ export async function studio(task,width=832,height=520){
   server.listen(0,'127.0.0.1');await once(server,'listening');
   const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking','--mute-audio']});
   try{
-    const page=await browser.newPage({viewport:{width,height}});
+    const page=await browser.newPage({viewport:{width,height},hasTouch:!!options.touch,isMobile:!!options.touch,deviceScaleFactor:options.dpr||1});
     const errors=[];
     page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
     page.on('console',e=>{
       if(e.type()==='error'){console.error(e.text().slice(0,800));errors.push(e.text().slice(0,240))}
     });
-    await page.goto('http://127.0.0.1:'+server.address().port+'/03/?lab',{timeout:90000});
-    await page.waitForFunction(()=>window.lab?.stats.done,null,{timeout:70000});
-    await task(page);
+    const origin=options.live?'https://yo4e.github.io/Viewrawe':'http://127.0.0.1:'+server.address().port;
+    const route=options.route??'/03/?lab';
+    page.on('response',r=>{if(!r.ok()&&r.status()>=400)errors.push([r.status(),r.url()].join(' '))});
+    await page.goto(origin+route,{timeout:90000,waitUntil:'domcontentloaded'});
+    if(route.includes('lab'))await page.waitForFunction(()=>window.lab?.stats.done,null,{timeout:70000});
+    else await page.locator('#loading.done').waitFor({state:'attached',timeout:70000});
+    await task(page,origin);
     if(errors.length)throw Error(errors[0]);
   }finally{await browser.close();server.close();server.closeAllConnections()}
 }

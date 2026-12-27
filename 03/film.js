@@ -34,6 +34,11 @@ export class Film extends Optics {
     // Lock the exposure across all sub-rays and avoid CPU readbacks.
     this.measure=i===0;
     this.world.state.areaShift.value.set(...illuminateAt(i,!still));
-    return super.expose(w,h,i,still,count);
+    const {extras}=this.world;
+    extras.passes=extras.calls=extras.triangles=0;
+    const main=super.expose(w,h,i,still,count);
+    if(!i)this.range={passes:0,calls:0,triangles:0};
+    for(const k of ['passes','calls','triangles'])this.range[k]+=extras[k];
+    return {...main,secondary:{...extras},sequence:{...this.range}};
   }
 }

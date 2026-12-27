@@ -115,6 +115,7 @@ export async function build(renderer,makeScene,progress) {
   const varnish=varnishMirror(renderer,scene,groups,cut,state,type,small);
   const transmit=through(renderer,scene,groups,cut,state,type,small);
   performance.mark('transportReady');
+  const extras={passes:0,calls:0,triangles:0};
   function visibility(enabled=true){
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -123,13 +124,16 @@ export async function build(renderer,makeScene,progress) {
     mirrors.reflect(camera,frustum);
     varnish.capture(camera,frustum,mirrors.stats);
     transmit(camera,frustum,mirrors.stats);
+    extras.passes+=mirrors.stats.passes;
+    extras.calls+=mirrors.stats.calls;
+    extras.triangles+=mirrors.stats.triangles;
     cut(frustum,enabled);
     weave.update(renderer.domElement.height,frustum);
     rugPile.update(renderer.domElement.height,frustum);
     tails.update(renderer.domElement.height,frustum);
     return strands.update(renderer.domElement.height,frustum);
   }
-  return {scene,camera,guide,state,mirrors,varnish,weave,rugPile,tails,strands,total,vertices,batches:groups.length,visibility,type,small};
+  return {scene,camera,guide,state,extras,mirrors,varnish,weave,rugPile,tails,strands,total,vertices,batches:groups.length,visibility,type,small};
 }
 
 export function webGL(canvas) {
