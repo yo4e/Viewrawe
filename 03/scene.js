@@ -1,3 +1,4 @@
+import {pothos} from './objects/pothos.js';
 import {pilea} from './objects/pilea.js';
 import {containers} from './objects/pots.js';
 import {pictures} from './objects/herbarium.js';
@@ -43,7 +44,8 @@ export function room(mat,pattern,solved,pages){
   const plants=root.children.filter(o=>o.isGroup&&[.381,-1.64].includes(o.position.x));
   if(plants.length!==2)throw Error('Unknown plants');
   root.remove(...plants);
-  const [,coinPlant]=containers(root,mat);pilea(coinPlant,mat);
+  const [vine,coinPlant]=containers(root,mat);
+  pilea(coinPlant,mat);pothos(vine,mat);
   const original=root.children.find(o=>o.material?.userData.kind==='floor');
   root.remove(original);boards(root,mat);
   function replace(label,make){

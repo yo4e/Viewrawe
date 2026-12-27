@@ -92,18 +92,58 @@ export function cane(g,m,path,radii,name,kind=0,n=11,per=4,seed=0){
     else across.addScaledVector(dir,-dir.dot(across)).normalize();
     const axis=V().crossVectors(across,dir);
     const q=i/per,k=min(path.length-2,floor(q)),r=mix(radii[k],radii[k+1],q-k);
-    const v=kind+t*.82;
+    const v=kind===5?kind+q/16:kind+t*.82;
+    const cue=kind===5?exp(-((min(1.,abs(q-Math.round(q)))*8)**2)):0;
     rings.push(repeat(n,(_,j)=>{
       const a=j*tau;
       const groove=kind===2?pow(max(0,cos(a)),19)*.567:0;
-      const l=r*(1.-groove+.029*sin(3*a+seed+t*2.81)+.016*cos(5*a+seed*.53));
+      const l=r*(1.+.193*cue-groove+.029*sin(3*a+seed+t*2.81)+.016*cos(5*a+seed*.53));
       const b=p.clone().addScaledVector(across,l*cos(a)).addScaledVector(axis,l*sin(a));
-      return s.add(b.x,b.y,b.z,seed,v);
+      return s.add(b.x,b.y,b.z,seed+(kind===5?.04*cos(3*a):0),v);
     }));
   }
   rings.unshift(Array(n).fill(s.add(...path[0].toArray(),seed,kind)));
-  rings.push(Array(n).fill(s.add(...path.at(-1).toArray(),seed,kind+.82)));
+  rings.push(Array(n).fill(s.add(...path.at(-1).toArray(),seed,kind+(kind===5?(path.length-1)/16:.82))));
   join(s,rings);
   const o=mesh(g,m,soften(s.geometry()));o.name=name;
   return o;
+}
+// Margins extend behind the insertion of the petiole. The leading and
+// trailing poles are single paired vertices, so both sides close at the tip.
+export function cordate(g,m,idx,centre,yaw,tilt,roll,L,B,seed){
+  const {forward,across,normal}=basis(yaw,tilt,roll);
+  const {pair,face,edge,finish}=lamina(seed,idx/32);
+  const n=18,phi=seed*tau;
+  const stations=[0,.008,.021,.036,.053,.078,.105,.146,.183,.221,.267,.303,.35,.395,
+    .436,.48,.525,.57,.617,.664,.706,.753,.796,.847,.899,.937,.966,.985,.995,1];
+  const sway=t=>.056*sin(4.11*t+phi)*t+.034*seed*t*t;
+  const camber=t=>.0194*sin(t*5.22)-.143*t*t+.062*seed*t*t;
+  let prior;
+  for(const t of stations){
+    const w=pow(max(0.,sin(PI*pow(t,.618))),.858)*(1.+.159*sin(t*6.17));
+    const hollow=(.218+.108*seed)*(1.-exp(-34.*t))*exp(-t*7.384);
+    function vertex(u){
+      const q=abs(u),d=u*w;
+      const margin=1.+.086*sin(t*3.29+phi)*u+.035*sin(t*22.37+phi)*q*q;
+      const crease=exp(-.23*(d*B)**2);
+      const along=(t-.036-q*q*hollow)*L*(1.-.031*t*t);
+      const side=B*d*margin+L*(sway(t)-sway(.036)+.086*t*t*sin(phi+2.316*t));
+      const ripple=.021*sin(11.147*t+phi+2.*u)*q*q;
+      const bend=-.069*t*u+.119*sin(t*6.39+phi)*t*q+.031*cos(t*19+phi)*u
+        +.171*sin(t*8.46+phi)*u*t+.042*cos(phi+u+7.33*t)*q;
+      const rollUp=(.196+.093*sin(phi)-.139*t)*q*q+ripple+bend-.079*crease;
+      const lift=L*(camber(t)-camber(.036)+.163*t**3*cos(phi+.821))+B*(w*rollUp+.079*.463308);
+      const p=centre.clone().addScaledVector(forward,along).addScaledVector(across,side).addScaledVector(normal,lift);
+      const thickness=.222+.191*(1.-t)+.752*crease*(1.-t)+.643*exp(-q*q*6.-t*t*44.);
+      return pair(p,normal,thickness,d,t);
+    }
+    const row=t===0||t===1?Array(n+1).fill(vertex(0)):
+      repeat(n+1,i=>vertex(Math.sin((i/n-.5)*PI)*.783+.217*(i/n-.5)*2));
+    if(prior){
+      for(let i=0;i<n;i++)face(prior[i],row[i],row[i+1],prior[i+1]);
+      edge(prior[0],row[0]);edge(row[n],prior[n]);
+    }
+    prior=row;
+  }
+  return finish(g,m,'Blade '+idx);
 }

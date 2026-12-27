@@ -71,3 +71,46 @@ export function networkPixels(drawGraph=grow,size=768){
   }
   return data;
 }
+
+// The petiole feeds one continuous midrib. Its lateral branches approach
+// the margin without crossing the outline or running into the opposite side.
+export function pinnate(_,index,draw){
+  const random=rnd(33729+119*index);
+  const xy=(d,t)=>[.837*d,1.856*(t-.5)];
+  function bank(t){
+    return Math.max(.0001,Math.sin(Math.PI*Math.min(1,t)**.618))**.858*(1.+.159*sin(t*6.17));
+  }
+  const centre=t=>.0047*sin(t*11.64+index*2.)*sin(t*3.14);
+  draw(t=>xy(centre(t),t),83,.0161,.0007,.96);
+  for(const sign of [-1,1]){
+    const parts=11+index%2;
+    const arm=[];
+    for(let i=0;i<parts;i++){
+      const fraction=i/parts;
+      const t=.028+.942*fraction+(random()-.5)*.027;
+      const reach=max(.0,1-t)*(.073+fraction*.311)+random()*.053;
+      const top=min(.982,t+reach);
+      const bend=.0072*(random()-.4);
+      const curve=q=>{
+        const v=mix(t,top,q*(1.349-.349*q))+.007*sin(q*6.483+i+index)*q+q*bend;
+        const d=sign*(q+.026*sin(v*11.35+index)*q)*bank(v);
+        return xy(centre(v)+d,v);
+      };
+      arm.push(curve);
+      draw(curve,42,.00633*(1.-.578*fraction),.00069,.629+random()*.16);
+      if(i)for(let j=0;j<7;j++){
+        const u=.026+.131*j+.031*random();
+        const p=arm[i-1](u),q=curve(min(.99,u+.127+random()*.108));
+        const x0=arm[i-1](min(1.,u+.139));
+        const mid=blend(x0,q,.297);
+        const sprout=f=>blend(blend(p,mid,f),blend(mid,q,f),f);
+        draw(sprout,12,.00241,.00041,.376);
+        for(let b=0;b<3;b++){
+          const m=.231+.18*b+random()*.063;
+          const a=sprout(m),to=curve(min(1.,u+.084*b));
+          draw(f=>blend(a,to,.68*f),4,.0011,.00029,.213);
+        }
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import {heart} from './cordate.js';
 import {craft,brdf,finish} from './shared.js';
 
 const ducts=`
@@ -56,7 +57,7 @@ const back=`
 export function leaves(s,key){
   if(!['rib','peltate','cordate'].includes(key))return;
   craft(s);
-  s.fragmentShader='uniform sampler2D ribsField,areoleField,patinaField,glazeField;\n'+s.fragmentShader;
+  s.fragmentShader='uniform sampler2D heartField,ribsField,areoleField,patinaField,glazeField;\n'+s.fragmentShader;
   if(key==='rib'){
     brdf(s,`
       vec3 ribsBump;
@@ -68,13 +69,30 @@ export function leaves(s,key){
       float bark=1.-smoothstep(.0,.839,craftUV.y);
       float seams=1.-smoothstep(.11,.203,abs(fract(stroke*19.+serial+sap.a*.13)-.5));
       stalk=mix(stalk,vec3(.147,.073,.032),bark*(.423+.456*seams));
-      if(craftUV.y>=3.){
+      if(craftUV.y>=3.&&craftUV.y<5.){
         float dry=clamp(.69*stroke+.53*serial+.117*sap.a,.0,.961);
         if(craftUV.y>=4.)dry=.64+.18*sap.r;
         stalk=mix(vec3(.101,.176,.023),vec3(.479,.214,.091),dry);
         float shell=smoothstep(.841,.91,stroke);
         stalk*=1.+.451*shell;
         roughnessFactor=.734;
+      }
+      if(craftUV.y>=5.){
+        float ring=fract(16.*craftUV.y+.017*(sap.g-.45)+.087*serial);
+        float node=1.-smoothstep(.0,.127,min(ring,1.-ring));
+        float eye=1.-smoothstep(.0,.032,abs(.953-ring));
+        vec3 trunk=mix(vec3(.057,.16,.026),vec3(.169,.263,.05),serial);
+        stalk=mix(trunk,vec3(.157,.192,.046),node);
+        stalk=mix(stalk,vec3(.461,.319,.126),eye);
+        if(craftUV.y>=6.){
+          float tip=smoothstep(.38,.871,stroke+.162*(sap.a-.5));
+          stalk=mix(vec3(.199,.103,.04),vec3(.329,.193,.091),tip);
+          roughnessFactor=.771;
+        }
+      }
+      if(craftUV.y>=2.&&craftUV.y<3.){
+        float sheath=1.-smoothstep(.108,.467,stroke+.071*(sap.a-.5)+.144*(serial-.5));
+        stalk=mix(stalk,vec3(.311,.328,.046),sheath*.743);
       }
       stalk*=1.+detail*(.518*(sap.a-.5)+.49*(freckle.x-.481));
       diffuseColor.rgb=mix(diffuseColor.rgb,stalk,surface);
@@ -90,6 +108,6 @@ export function leaves(s,key){
     float serial=vColor.x;
     float age=vColor.y;
     float side=vColor.z;
-  `+ducts+common);
+  `+(key==="cordate"?heart:ducts)+common);
   finish(s,back);
 }

@@ -218,3 +218,11 @@ node 03/tools/stitch.mjs
 撮影時にはまだ古い葉痕と節の鱗片は付けていない。1000 × 625、露出2.11、絞り設定.064、静止24サンプル、頂点23。各位置から22 × 22画素、元JPEGをLにした平均階調。反対側からの寄与だけを `translucent` で切り替えた。両視点の差は、透過の近似が葉全体を一律に明るくする操作と違う挙動を示した例。
 
 [葉と小さな鱗片のある節](../../docs/plates-03/stages/22-petiole.webp)と[鉢全体](../../docs/plates-03/stages/22-pilea.webp)。
+
+## 23 窓辺のポトス
+
+[ウィスコンシン大学の園芸資料](https://hort.extension.wisc.edu/articles/pothos-epipremmum-aureum/) と [NC State](https://plants.ces.ncsu.edu/plants/epipremnum-aureum/) にある若い葉の輪郭、斑と気根を参考にした。[窓辺の日陰](../../docs/plates-03/stages/23-window.webp)、[上から見た艶](../../docs/plates-03/stages/23-leaves.webp)、[透過光なし](../../docs/plates-03/stages/23-opaque.webp) と [あり](../../docs/plates-03/stages/23-through.webp)。[強く折れていた葉柄](../../docs/plates-03/stages/23-kink.webp) は根元と先の向きを与えた三次曲線で修正し、[節と短い気根](../../docs/plates-03/stages/23-joint.webp) を作った。
+
+[縦筋の強い斑](../../docs/plates-03/stages/23-streaks.webp) → [側脈に沿わせた斑](../../docs/plates-03/stages/23-islands.webp)。カメラ (.354,1.446,−1.691) から (.366,1.321,−1.805) へ、縦21°、露出1.27、絞り.089、静止24サンプル、頂点23。形や光を固定して色の生成方法を切り替えた。1000 × 625 の原JPEGをLに変換し、葉の内側 (386,86) から344 × 392画素について左と上に各4画素離れた点との絶対階調差の平均を比較。左7.28 / 上4.88（比1.49）から左5.97 / 上6.14（比0.97）へ。この部分の縦の偏りが弱まったことを確認する目安で、写真らしさの尺度ではない。
+
+`node 03/tools/pothos.mjs` はつる5本、葉32枚、葉柄、気根の閉曲面と接合、葉同士・鉢・窓との交差を検査する。`node 03/tools/supports.mjs` で全景中の設置を検査。この段階ではポトス105部品に対して周囲21部品との衝突0。
