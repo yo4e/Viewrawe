@@ -395,3 +395,34 @@ export function shoeMarks(){
     v[2]=.5+.726*n(x/128,y/128,8)+.473*n(x/32,y/32,32)+.113*dust;
   },1.7);
 }
+
+// Tangential and radial pairs of open vessels. Their visibility is
+// modulated again by the early wood in the rotated cross-section.
+export function xylemTile(){
+  const w=512,r=rnd(583489),grid=noise(r,256),pits=new Float32Array(w*w);
+  for(let i=0;i<2676;i++){
+    const x0=w*r(),y0=w*r(),n=1+Math.floor(r()**2.47*5.98);
+    const radius=.43+1.47*r()**1.74;
+    const orient=r()-.5;
+    for(let j=0;j<n;j++){
+      const x=x0+.7*r()+radius*j*1.94;
+      const y=y0+.73*r()+orient*j;
+      const size=radius*(1.16-.091*j);
+      for(let k=Math.floor(y)-4;k<=y+4;k++)for(let q=Math.floor(x)-5;q<=x+5;q++){
+        const a=(q-x)/size,b=(k-y)/size;
+        const d=.697*a*a+b*b-.161*a*b;
+        const f=Math.exp(-d);
+        pits[(q&511)+(k&511)*w]+=1.86*f*f-.51*f;
+      }
+    }
+  }
+  return field(w,(x,y,v)=>{
+    const shred=grid(x/2,y/2,256),fibre=grid(x/32,y/4,16,128),rough=r()+r()-1;
+    const chip=grid(x/4,y/4,128);
+    const slice=grid(x/2,y/32,256,16);
+    const pit=pits[x+y*w];
+    v[0]=.5+.21*shred+.157*chip+.192*rough+.228*fibre+.119*slice;
+    v[1]=.111*chip+.087*shred+.098*slice-.716*pit+.036*rough;
+    v[2]=.88-.81*pit+.058*rough;
+  },1.62);
+}
