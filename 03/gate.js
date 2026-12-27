@@ -3,7 +3,7 @@
 // The transmission shader uses this camera's depth for a second hit test.
 import * as T from '../vendor/three.module.js';
 export function gateState(){
-  return {secondaryGlass:{value:1},dispersion:{value:1},resinBehind:{value:null},resinDepth:{value:null},resinReady:{value:0},readerBehind:{value:null},readerDepth:{value:null},readerReady:{value:0},
+  return {recurrence:{value:1},secondaryGlass:{value:1},dispersion:{value:1},resinBehind:{value:null},resinDepth:{value:null},resinReady:{value:0},readerBehind:{value:null},readerDepth:{value:null},readerReady:{value:0},
     readerPV:{value:new T.Matrix4()},readerVP:{value:new T.Matrix4()},bend:{value:1}};
 }
 export function through(renderer,scene,groups,cut,state,type,small){

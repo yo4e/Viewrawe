@@ -6,6 +6,7 @@ export const glassPath=`
   struct Path {
     vec3 outPoint;vec3 march;vec3 ghost;vec3 ghostPoint;
     float lengthMM;float F;float T;float G;float edge;
+    vec3 bounce;float more;float rail;float runMM;
   };
   float sFresnel(float a,float b,float ratio){
     float u=(ratio*a-b)/max(.000001,ratio*a+b);
@@ -46,13 +47,34 @@ export const glassPath=`
     float third=sFresnel(-dot(v,m),-dot(ghost,m),ior);
     float edge=smoothstep(-.035,.026,rimDistance(hit.xz))*step(.0,t)*step(t,9.);
     float inside=smoothstep(-.035,.026,rimDistance(again.xz))*step(.0,s)*step(s,9.);
-    return Path(hit,leave,ghost,again,t,first,edge*(1.-first)*(1.-second),
-      edge*inside*(1.-first)*second*(1.-third),edge);
+    float loss=1.-first;
+    float rail=loss*((1.-edge)+edge*second*(1.-inside));
+    return Path(hit,leave,ghost,again,t,first,edge*loss*(1.-second),
+      edge*inside*loss*second*(1.-third),edge,reflect(v,m),
+      edge*inside*loss*second*third,rail,t+s);
+  }
+  // A single ray remains inside after each split. Send the escaped
+  // part to the lighting model and continue with the reflected part.
+  float nextExit(inout Path path,bool toBack,float ior,out vec3 escaped){
+    vec3 n;
+    vec3 u=path.bounce;
+    float t=opposite(path.ghostPoint,u,toBack,n);
+    path.ghostPoint+=u*t;
+    path.runMM+=t;
+    float openRim=smoothstep(-.035,.026,rimDistance(path.ghostPoint.xz))*step(.0,t)*step(t,9.);
+    path.rail+=(1.-openRim)*path.more;
+    path.more*=openRim;
+    escaped=refract(u,n,ior);
+    float f=sFresnel(-dot(u,n),-dot(escaped,n),ior);
+    float result=path.more*(1.-f);
+    path.more*=f;
+    path.bounce=reflect(u,n);
+    return result;
   }
 `;
 
 export const behindLens=`
-  uniform float secondaryGlass,dispersion;
+  uniform float secondaryGlass,dispersion,recurrence;
   uniform vec3 opticRight;
   float rangeToGlass(vec3 p,vec3 d){
     float t=d.y<-.01?clamp((.7992-p.y)/d.y+.00014,.0008,.34):.19;
@@ -83,6 +105,47 @@ export const behindLens=`
   }
 `;
 
+// Insert after the built-in environment functions and uniforms.
+export const farSide=`
+  vec3 roomRadiance(vec3 p,vec3 d,float rough,bool localHit){
+    vec3 radiance=gables(p,d,rough);
+    #ifdef ENVMAP_TYPE_CUBE_UV
+      vec3 stopRay=max((vec3(1.92,2.62,2.16)-p)/(d+1.e-8),
+                       (vec3(-1.92,0.,-1.94)-p)/(d+1.e-8));
+      float distanceM=min(stopRay.x,min(stopRay.y,stopRay.z));
+      vec3 source=p+d*distanceM;
+      if(localHit&&d.y<-.0001){
+        float t=(.7992-p.y)/d.y;
+        vec3 cover=p+d*t;
+        vec2 uv=localXZ(cover.xz-vec2(-.831,-1.136),.158);
+        if(t>.0&&t<distanceM&&abs(uv.x)<.081&&abs(uv.y)<.106)source=cover;
+      }
+      vec3 direction=normalize(source-sampleCentre);
+      radiance+=textureCubeUV(envMap,envMapRotation*direction,rough).rgb*5.1;
+    #endif
+    return radiance;
+  }
+  vec3 lateLight(Path path,mat3 axis,bool toBack){
+    vec3 sum=vec3(.0);
+    if(recurrence<.5)return vec3(.076,.043,.018)*(1.-path.edge);
+    for(int j=2;j<54;j++){
+      if(path.more<.00018)break;
+      vec3 escaped;
+      float weight=nextExit(path,toBack,crown.y,escaped);
+      toBack=!toBack;
+      if(weight>.000032){
+        vec3 origin=opticOrigin+.001*(axis*path.ghostPoint);
+        vec3 d=axis*escaped;
+        vec3 transmittance=exp(-max(0.,path.runMM)*vec3(.00121,.00059,.00087));
+        float spread=min(.199,.072+float(j)*.0041);
+        sum+=weight*transmittance*roomRadiance(origin,d,spread,true);
+      }
+    }
+    // The milled non-polished brass channel, seen through the ground edge.
+    return sum+vec3(.076,.043,.018)*path.rail;
+  }
+`;
+
 export const reading=`
   vec3 zAxis=cross(opticRight,opticAxis);
   mat3 axis=mat3(opticRight,opticAxis,zAxis);
@@ -99,14 +162,7 @@ export const reading=`
   vec3 L=totalSpecular*glass.F/max(fresnel.r,.011);
   L+=gables(vRoom,R,.061)*glass.F;
   if(glass.G>1.e-5){
-    vec3 backL=gables(ghostP,extra,.077);
-    #ifdef ENVMAP_TYPE_CUBE_UV
-      vec3 stopRay=max((vec3(1.92,2.62,2.16)-ghostP)/(extra+1.e-8),
-                       (vec3(-1.92,0.,-1.94)-ghostP)/(extra+1.e-8));
-      vec3 source=ghostP+extra*min(stopRay.x,min(stopRay.y,stopRay.z));
-      vec3 direction=normalize(source-sampleCentre);
-      backL+=textureCubeUV(envMap,envMapRotation*direction,.076).rgb*5.1;
-    #endif
+    vec3 backL=roomRadiance(ghostP,extra,.076,false);
     L+=backL*glass.G;
   }
   vec3 baseLight=(outgoingLight-totalDiffuse-totalSpecular)+L;
@@ -133,7 +189,7 @@ export const reading=`
   }
   float haze=max(0.,min(9.,glass.lengthMM));
   vec3 passage=exp(-haze*vec3(.00121,.00059,.00087));
-  vec3 trim=vec3(.076,.043,.018)*(1.-glass.edge);
+  vec3 trim=lateLight(glass,axis,normLocal.y>0.);
   diffuseColor.a=mix(max(.019,1.-clear),1.,weight);
   outgoingLight=(under*clear*passage*weight+trim+baseLight*finish)/diffuseColor.a;
 `;

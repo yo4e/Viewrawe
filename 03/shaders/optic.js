@@ -1,5 +1,5 @@
 // Stock materials for the atlas and its folded reading glasses.
-import {glassPath,behindLens,reading} from './reading.js';
+import {glassPath,behindLens,farSide,reading} from './reading.js';
 import {translucentParts} from './resin.js';
 import {craft,brdf,finish} from './shared.js';
 
@@ -22,6 +22,7 @@ function transmit(s,u){
       return q.xyz/max(.00001,q.w);
     }
   `+glassPath+behindLens+s.fragmentShader;
+  s.fragmentShader=s.fragmentShader.replace('void main() {',farSide+'void main() {');
   brdf(s,`
     vec3 incident=normalize(vRoom-cameraPosition);
     bool towards=dot(geoWorld,opticAxis)>0.;
