@@ -13,13 +13,15 @@
 | [Old Wooden Floor 01](https://polyhaven.com/a/old_wooden_floor_01) | Charlotte Baglioni、Dario Barresi | 床板。boards |
 | [Wood Table](https://polyhaven.com/a/wood_table) | Dimitrios Savva | 古材の梁。timber |
 | [Plastered Wall 02](https://polyhaven.com/a/plastered_wall_02) | Charlotte Baglioni | 壁と天井の漆喰。lime |
-| [Alps Field](https://polyhaven.com/a/alps_field) | Andreas Mischok | 窓の外の遠景。現像済みの正距円筒図を縮小し alps.webp に収録 |
+| [Alps Field](https://polyhaven.com/a/alps_field) | Andreas Mischok | 窓の外の遠景。現像済みの正距円筒図を縮小し alps.webp に収録。実験03は同じ撮影の [2K Radiance HDR](https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/alps_field_2k.hdr) から照明計算用の角度別の光量と太陽を 03/tools/alps.bin に集約 |
 
 ## 変換と再現
 
 通常の実行に変換は不要。各素材ページで 2K（漆喰のみ 1K）の JPG を選び、Diffuse、nor_gl、Rough を作業用フォルダに保存する。ファイル名は素材 ID と種類をハイフンで結ぶ。たとえば american_walnut_veneer-Diffuse.jpg。Alps Field は Tonemapped JPG を alps_field.jpg とする。対応は https://api.polyhaven.com/files/ に各素材 ID を続けて確認できる。
 
-そのフォルダから [tools/pack.py](tools/pack.py) を Python 3、NumPy と Pillow で実行。色の平均とコントラストを調整し、木材を再着色できるようにした。末尾が -nr のファイルは法線 XY と粗さを RGB に格納している。cloth、velvet、paper、leather はこのスクリプトで数値的に生成した。assets/indirect.bin は光の数値、assets/reflection.webp は上記の素材を配置した室内から計算した反射用のアトラス。docs/plates の画像はブラウザで描いた本作の比較記録。
+実験03で追加した照明データは [environment.py](03/tools/environment.py) で再生成できる。配布元の2K HDRファイルと照合する。実際に空が撮影された場所の室内照度の再現を意図していない。薄雲による散乱と透過率は創作上の設定。[計算過程と実測](03/tools/README.md) に記録する。
+
+元画像のフォルダから [tools/pack.py](tools/pack.py) を Python 3、NumPy と Pillow で実行。色の平均とコントラストを調整し、木材を再着色できるようにした。末尾が -nr のファイルは法線 XY と粗さを RGB に格納している。cloth、velvet、paper、leather はこのスクリプトで数値的に生成した。assets/indirect.bin は光の数値、assets/reflection.webp は上記の素材を配置した室内から計算した反射用のアトラス。docs/plates の画像はブラウザで描いた本作の比較記録。
 
 ## 実験02
 

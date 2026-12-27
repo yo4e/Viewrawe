@@ -68,7 +68,8 @@ template<bool any,int mode=0> Hit ray(V p,V d,float limit){
         }
         for(int i=node.first;i<node.end;i++){
             auto &t=tris[i];if((mode==1&&tag[t.a]!=Leaf)||(mode==2&&tag[t.a]!=Deck)
-               ||(mode==3&&tag[t.a]!=Ground)||(mode==4&&tag[t.a]!=Rug))continue;V s=p-t.p,r=cross(d,t.f);
+               ||(mode==3&&tag[t.a]!=Ground)||(mode==4&&tag[t.a]!=Rug))continue;
+            V s=p-t.p,r=cross(d,t.f);
             float det=dot(t.e,r);
             if(fabsf(det)<1e-13f)continue;
             float u=dot(s,r)/det;
@@ -125,14 +126,15 @@ void readScene(const char* path){
     fclose(f);build(0,tris.size());
 }
 
-// Light travelling through the two actual window openings. The sky at the
-// gable is brighter on the upper left. A low, overcast daylight is used here.
+// Daylight through the two window openings. The measured environment
+// is split into sky and a finite solar cone. Keep the old cloud for tests.
 // Samples in aperture area -> solid angle -> Lambert irradiance divided by pi.
 float scramble(int i){
     uint32_t x=i; x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;x^=x>>16;
     return float(x>>8)/16777216.f;
 }
-enum class Method {Old,Area,Angle,Split,Frame,Guided,Adaptive};
+#include "sky.h"
+enum class Method {Old,Area,Angle,Split,Frame,Guided,Adaptive,Portal,Cosine,Production};
 // Rectangular aperture centred in the plane z=constant. Let the relative
 // horizontal angle theta satisfy x=D tan(theta), and h=y/length(d).
 // The solid angle differential is d theta d h. h limits depend on
@@ -182,7 +184,14 @@ Bands project(float p,float s,float width,float f,float a,float b,float c,float 
     auto project=[&](float q){return clamp((q-base)/(width*f),0.f,1.f);};
     return {project(a),project(b),project(c),project(d)};
 }
-V windowLight(V p,V n,int S,int id,Method method=Method::Adaptive){
+V incoming(bool back,V d,float u,float v){
+    if(sky.enabled)return sky.light(d);
+    // Control for the analytical cloud of checkpoint 26.
+    float dx=(u-.113f)*5.6f,dy=(v-.66f)*4.21f;
+    float cloud=expf(-dx*dx-dy*dy);
+    return back?V{4.62f,5.03f,6.17f}:V{2.66f,3.1f,3.92f}*(.72f+.55f*v)+V{29.4f,28.3f,26.9f}*cloud;
+}
+V windowLight(V p,V n,int S,int id,Method selected=Method::Production){
     V sum{};
     for(int k=0;k<2;k++){
         bool back=k==1;
@@ -193,6 +202,10 @@ V windowLight(V p,V n,int S,int id,Method method=Method::Adaptive){
         const float u0=scramble(2*id+k),v0=scramble(5*id+7*k+1);
         const V s=start-p;
         const float D=fabsf(s.z),area=span.x*span.y;
+        // Angular sampling near a pane limits high weights on the
+        // reveal. A frame in area space wins on the desk and floor.
+        Method method=selected==Method::Production?
+            (D<span.x*.4f?Method::Cosine:fabsf(n.x)>.92f?Method::Portal:Method::Frame):selected;
         const bool angles=method==Method::Angle||method==Method::Split;
         const Arc arc(s.x,s.x+span.x,D);
         // The cloud is concentrated near the top left of the main
@@ -206,6 +219,50 @@ V windowLight(V p,V n,int S,int id,Method method=Method::Adaptive){
                               :project(p.x,s.x,span.x,f,-.736f,-.193f,-.107f,.436f);
             const Bands Vt=back?project(p.y,s.y,span.y,f,.906f,1.213f,1.238f,1.545f)
                                :project(p.y,s.y,span.y,f,1.229f,1.632f,1.658f,2.061f);
+            if(method==Method::Portal||method==Method::Cosine){
+                // Sample theta through the projected vertical stiles, then
+                // sample h=sin(elevation) through the two horizontal rails.
+                // The second CDF is conditional on theta. A linear proposal
+                // fits the cosine at the endpoints with a nonzero floor.
+                auto th=U.map([&](float u){
+                    return clamp((atan2f(s.x+u*span.x,D)-arc.low)/arc.range,0.f,1.f);
+                });
+                for(int j=0;j<count;j++){
+                    float a=th.sample((j+u0)/count);
+                    float x=D*arc.at(a);
+                    float rr=x*x+D*D;
+                    float y0=s.y,y1=s.y+span.y;
+                    float l0=1.f/sqrtf(rr+y0*y0),l1=1.f/sqrtf(rr+y1*y1);
+                    float h0=y0*l0,h1=y1*l1,dh=h1-h0;
+                    if(dh<=0)continue;
+                    float nxz=n.x*x+n.z*s.z;
+                    if(nxz+max(y0*n.y,y1*n.y)<=0)continue;
+                    float t=1.f;
+                    if(method==Method::Cosine){
+                        float q0=max(0.f,(nxz+n.y*y0)*l0);
+                        float q1=max(0.f,(nxz+n.y*y1)*l1);
+                        t=clamp(2.f*q0/max(1.e-15f,q0+q1),.12f,1.88f);
+                    }
+                    auto ht=Vt.map([&](float v){
+                        float y=y0+v*span.y;
+                        float z=clamp((y/sqrtf(rr+y*y)-h0)/dh,0.f,1.f);
+                        return z*(t+(1.f-t)*z);
+                    });
+                    const float cdf=ht.sample(frac(j*.618033989f+v0));
+                    float hPDF=sqrtf(max(.00001f,t*t+4.f*(1.f-t)*cdf));
+                    float h=h0+dh*(2.f*cdf/(t+hPDF));
+                    float g=sqrtf(max(1.e-11f,1.f-h*h)/rr);
+                    float c=nxz*g+n.y*h;
+                    if(c<=0)continue;
+                    V d={x,h/g,s.z};
+                    if(ray<true>(p,d,1.f).i>=0)continue;
+                    float weight=arc.range*dh*th.integral()*ht.integral()/
+                        (pi*count*th.weight(a)*ht.weight(cdf)*hPDF);
+                    float u=(d.x-s.x)/span.x,v=(d.y-s.y)/span.y;
+                    sum=sum+incoming(back,d,u,v)*(c*weight);
+                }
+                continue;
+            }
             const auto dist=[](const Peak &peak,float t){
                 return (atan2f(t-peak.mid,peak.s)-peak.arc.low)/peak.arc.range;
             };
@@ -242,9 +299,7 @@ V windowLight(V p,V n,int S,int id,Method method=Method::Adaptive){
                 float intensity=horizontal.density(u)*vertical.density(v);
                 float pdf=(skyWeight+cloudWeight*intensity)*U.weight(u)*Vt.weight(v);
                 float w=c*D*inv*inv*area/(pi*pdf);
-                float dx=(u-.113f)*5.6f,dy=(v-.66f)*4.21f;
-                float cloud=expf(-dx*dx-dy*dy);
-                V L=back?V{4.62f,5.03f,6.17f}:V{2.66f,3.1f,3.92f}*(.72f+.55f*v)+V{29.4f,28.3f,26.9f}*cloud;
+                V L=incoming(back,d,u,v);
                 sum=sum+L*w;
             }
             continue;
@@ -291,12 +346,11 @@ V windowLight(V p,V n,int S,int id,Method method=Method::Adaptive){
                 weight=area/(count*pi)*(method==Method::Old?min(24.f,q):q);
             }
             if(ray<true>(p,d,1.f).i>=0)continue;
-            float dx=(u-.113f)*5.6f,dy=(v-.66f)*4.21f;
-            float cloud=expf(-dx*dx-dy*dy);
-            V L=back?V{4.62f,5.03f,6.17f}:V{2.66f,3.1f,3.92f}*(.72f+.55f*v)+V{29.4f,28.3f,26.9f}*cloud;
+            V L=incoming(back,d,u,v);
             sum=sum+L*weight;
         }
     }
+    if(sky.enabled)return sum+sky.beam(p,n,S,id);
     // Bright cloud bank well beyond the window. Unlike the local sky
     // gradient it has a fixed direction in the world. Trace a broad lobe
     // through the transom so the penumbra widens with caster distance.
@@ -498,6 +552,7 @@ int main(int argc,char**argv){
     if(argc<4){fprintf(stderr,"light scene.dat vertex.bin samples [desk.rgb book.rgb point.rgb wide.rgb cover.rgba deck.rgba cabinet.rgb boards.rgb rug.rgb]\n");return 1;}
     auto start=chrono::steady_clock::now();
     auto report=[&](const char* s){fprintf(stderr,"%s %.2f s\n",s,chrono::duration<double>(chrono::steady_clock::now()-start).count());};
+    sky.load();
     readScene(argv[1]);report("BVH");
     int S=max(4,atoi(argv[3])),M=int(P.size());
     fprintf(stderr,"%zu tris, %d vertices, base samples %d\n",tris.size(),M,S);

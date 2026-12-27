@@ -30,11 +30,12 @@ int main(int argc,char **argv){
     if(argc<2)return 1;
     const int high=argc>=3?max(32,atoi(argv[2])):2048;
     const int low=argc>=4?max(8,atoi(argv[3])):23;
+    if(argc>=6&&string(argv[5])=="alps")sky.load();
     readScene(argv[1]);
     printf("Reference %d, test %d, %d points, 6 shifts per method\n",high,low,points);
     printf("     method      mean     RMSE       MAE    maximum\n");
     for(const auto &t:trials){
-        if(argc>=5&&string(t.label)!=argv[4])continue;
+        if(argc>=5&&string(argv[4])!="all"&&string(t.label)!=argv[4])continue;
         auto loc=[&](int i){
             return t.centre+t.dx*((i%W+.5f)/W-.5f)+t.dy*((i/W+.5f)/H-.5f);
         };
@@ -46,9 +47,11 @@ int main(int argc,char **argv){
         Metrics reference;
         for(auto x:ref)reference.update(x,x);
         reference.print("reference");
-        for(const auto method:{Method::Old,Method::Angle,Method::Split,Method::Frame,Method::Guided,Method::Adaptive}){
+        for(const auto method:{Method::Old,Method::Angle,Method::Split,Method::Frame,Method::Guided,Method::Adaptive,Method::Portal,Method::Cosine,Method::Production}){
             const int n=6*points;
-            const char* key=method==Method::Old?"old":method==Method::Angle?"angle":method==Method::Split?"split":method==Method::Frame?"frame":method==Method::Guided?"guided":"adaptive";
+            const char* key=method==Method::Old?"old":method==Method::Angle?"angle":method==Method::Split?"split":method==Method::Frame?"frame":method==Method::Guided?"guided":method==Method::Adaptive?"adaptive":method==Method::Portal?"portal":method==Method::Cosine?"cosine":"chosen";
+            if(!sky.enabled&&method==Method::Production)continue;
+            if(sky.enabled&&(method==Method::Adaptive||method==Method::Guided||method==Method::Split))continue;
             vector<float> test(n);
             parallel(n,[&](int i){
                 test[i]=windowLight(loc(i%points),t.normal,low,i+8711,method).y;

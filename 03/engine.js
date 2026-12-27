@@ -60,7 +60,7 @@ export async function build(renderer,makeScene,progress) {
   ]);
   Object.assign(state,lighting);
   state.alpine={value:backdrop};
-  state.outerView={value:new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(-.051,-3.21,0)))};
+  state.outerView={value:new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(0,-2.798839603,0)))};
   progress('書斎の道具を組み立てています');
   await new Promise(requestAnimationFrame);
   performance.mark('materialsReady');
@@ -78,7 +78,7 @@ export async function build(renderer,makeScene,progress) {
   scene.add(...groups);
   scene.background=backdrop;
   scene.backgroundIntensity=4.85;
-  scene.backgroundRotation.set(.051,3.21,0);
+  scene.backgroundRotation.set(0,2.798839603,0);
   const small=matchMedia('(pointer:coarse)').matches;
   progress('窓の光を計算しています');
   await new Promise(requestAnimationFrame);
