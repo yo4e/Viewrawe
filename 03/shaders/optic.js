@@ -1,4 +1,5 @@
 // Stock materials for the atlas and its folded reading glasses.
+import {translucentParts} from './resin.js';
 import {craft,brdf,finish} from './shared.js';
 
 function transmit(s,u){
@@ -102,6 +103,7 @@ export function optics(s,u){
       outgoingLight+=(finish*(.28+.72*access)-1.)*totalSpecular;
       outgoingLight+=finish*fresnel*gables(vRoom,R,material.roughness)*access*.357;
     `);
+    if(key!=='optical')translucentParts(s,key);
     return;
   }
   if(key==='leaves'){

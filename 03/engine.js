@@ -1,3 +1,5 @@
+import {marbling} from './objects/resin.js';
+import {shells} from './boundary.js';
 import {flitches} from './flitches.js';
 import {survey} from './survey.js';
 import {varnishMirror,varnishState} from './local.js';
@@ -79,6 +81,7 @@ export async function build(renderer,makeScene,progress) {
   performance.mark('materialsReady');
   const model=makeScene(mat,pattern,solved,pages);
   performance.mark('modellingReady');
+  Object.assign(state,shells(model),{pigment:{value:marbling()}});
   const groups=compile(model);
   flitches(model,groups);
   performance.mark('geometryReady');
@@ -123,6 +126,7 @@ export async function build(renderer,makeScene,progress) {
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     state.focalThread.value=state.focalRug.value=0;
     state.varnishValid.value=0;
+    state.resinReady.value=0;
     mirrors.reflect(camera,frustum);
     varnish.capture(camera,frustum,mirrors.stats);
     transmit(camera,frustum,mirrors.stats);
