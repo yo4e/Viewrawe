@@ -426,3 +426,36 @@ export function xylemTile(){
     v[2]=.88-.81*pit+.058*rough;
   },1.62);
 }
+
+// A thin lip of plaster gathers at the edge of the float. Draw only
+// broken portions of its trajectory and let later sweeps flatten earlier
+// ones. This is a height signal, independent of the light direction.
+export function floatTile(){
+  const w=512,n=rnd(103151),waves=noise(n,256),h=new Float32Array(w*w);
+  const {sin,cos,abs,max,floor,exp,PI}=Math;
+  for(let i=0;i<126;i++){
+    const x0=w*n(),y0=w*n(),scale=31+80*n();
+    const a=PI*2*n(),dx=cos(a),dy=sin(a);
+    const steep=(n()-.5)*34,depth=.41+.62*n();
+    const erosion=n();
+    for(let x=-scale;x<scale;x+=.76){
+      const t=x/scale;
+      const drift=t*t*steep+.44*sin(.199*x)+.23*n();
+      const ridge=(.72+.273*n())*depth*(1.-t*t)*(.61+.29*cos(x*.127+a*9.45));
+      for(let y=-10;y<=4;y++){
+        const u=floor(x0+x*dx-(drift+y)*dy),v=floor(y0+x*dy+(drift+y)*dx);
+        const k=(u&511)+w*(v&511);
+        h[k]=h[k]*(1-erosion*.49)+ridge*(.612*exp(-.642*y*y)-.072*exp(-((y+3)**2)*.121));
+      }
+    }
+  }
+  return field(w,(x,y,v)=>{
+    const z=h[x+w*y],panel=waves(x/64,y/64,8),coarse=waves(x/16,y/16,32);
+    const a=waves(x/4,y/4,128),b=waves(x/2,y/2,256);
+    const stony=.263*a+.147*b+.162*coarse+.111*panel;
+    const tint=.347*panel+.313*coarse+.137*a+.117*b;
+    v[0]=.5+stony+.341*z;
+    v[1]=.17*panel+.586*stony+z*.46;
+    v[2]=.5+tint;
+  },1.47);
+}

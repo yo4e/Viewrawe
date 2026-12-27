@@ -1,3 +1,4 @@
+import {plaster,skirting} from './objects/shell.js';
 import {timbers} from './objects/timber.js';
 import {carpet} from './objects/medallion.js';
 import {boards} from './objects/boards.js';
@@ -20,7 +21,9 @@ import {kiln} from './objects/kiln.js';
 export function room(mat,pattern,solved){
   const root=study(mat);
   root.remove(...root.children.filter(o=>o.isMesh&&(o.material.userData.kind==='timber'||
-    o.geometry.type==='CylinderGeometry'&&o.position.y<1)));
+    o.geometry.type==='CylinderGeometry'&&o.position.y<1||
+    o.material.userData.kind==='plaster'||o.material.userData.kind==='wood'&&o.position.y<.18)));
+  plaster(root,mat);skirting(root,mat);
   timbers(root,mat);
   const original=root.children.find(o=>o.material?.userData.kind==='floor');
   root.remove(original);boards(root,mat);
