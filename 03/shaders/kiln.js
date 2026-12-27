@@ -1,3 +1,4 @@
+import {bark} from './chip.js';
 import {craft,brdf,finish} from './shared.js';
 
 export function kilnShader(s,component){
@@ -38,7 +39,7 @@ export function kilnShader(s,component){
     `);
   }
   if(component==='cork'){
-    s.fragmentShader='uniform sampler2D corkField;\n'+s.fragmentShader;
+    s.fragmentShader='uniform sampler2D corkField;\n'+s.fragmentShader.replace('void main() {',bark+'\nvoid main() {');
     brdf(s,`
       vec3 d;
       vec3 p=1000.*(vRoom-vec3(.15,.77,-1.39));
@@ -47,9 +48,23 @@ export function kilnShader(s,component){
       vec3 c=mix(vec3(.064,.018,.005),vec3(.648,.357,.133),clamp(grit.r-.087+tint,.0,1.));
       float stain=1.-smoothstep(.16,1.79,abs(length(p.xz-vec2(1.9,-3.11))-29.5+(grit.g-.5)*.93));
       c*=1.+.46*(grit.g-.5)-.22*stain;
+      vec3 pore,dye,bump;
+      vec2 dust=mineral(corkField,p/13.7,geoWorld,pore);
+      float rough;
+      vec3 at=p;
+      at.xz=localXZ(p.xz,-.53);
+      corkSample(at,geoWorld,dust,pore,dye,bump,rough);
+      vec3 dustSlope;
+      vec2 powder=mineral(corkField,p/5.17,geoWorld,dustSlope);
+      float flecks=smoothstep(.147,.422,.42-powder.r)*smoothstep(.16,.44,dust.r);
+      dye=mix(dye,c,.183)*max(.21,1.+.589*(powder.r-.45)+.51*(powder.g-.47)-.43*flecks);
+      bump+=.57*dustSlope;
+      float amount=aggregate*(1.-smoothstep(.19,.74,max(length(dFdx(p)),length(dFdy(p)))));
+      c=mix(c,dye*(1.-stain*.27),amount);
       diffuseColor.rgb=mix(vec3(.39,.214,.092),c,surface);
+      d=mix(d,bump,amount);
       normal=normalize(normal+mat3(viewMatrix)*d*.89*detail);
-      roughnessFactor=.82+.22*(grit.g-.5);
+      roughnessFactor=mix(.82+.22*(grit.g-.5),rough,amount);
     `);
     finish(s,`
       outgoingLight-=totalSpecular*(1.-finish*smoothstep(0.,.34,received.g));

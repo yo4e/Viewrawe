@@ -1,8 +1,9 @@
 // Thrown stoneware. The pulled handle and body are one oriented surface
 // of genus one, including the recessed bottom, foot and interior.
+import {coaster} from './cork.js';
 import {capillary} from './capillary.js';
 import * as T from '../../vendor/three.module.js';
-import {Skin,tau,repeat,mix,smooth,rnd,turn,mesh,material} from '../forms.js';
+import {Skin,tau,repeat,mix,smooth,rnd,mesh,material} from '../forms.js';
 const {sin,cos,abs,exp,pow,max,min,sqrt,PI}=Math;
 const sides=224,half=11,arc=half*8;
 const da=tau/sides;
@@ -245,14 +246,6 @@ function brew(g,mat){
 export function kiln(g,mat){
   mesh(g,material(mat,'stoneware','plain',0xffffff,{roughness:.22},0xabc3b6),body());
   const cork=material(mat,'cork','plain',0xffffff,{roughness:.84},0xb78958);
-  const shape=[[0,0],[54.5,0],[55.05,.07],[55.48,.24],[55.79,.51],[55.99,.9],
-    [56,1.38],[56,2.2],[55.99,3.13],[55.92,3.66],[55.7,4.18],[55.35,4.58],
-    [54.82,4.78],[54.41,4.85]];
-  for(let r=54;r>=0;r-=1.5)shape.push([r,4.85]);
-  mesh(g,cork,turn(shape,192,(r,y,a)=>{
-    const w=smooth((r-51)/4);
-    const R=r+w*(.108*sin(a*23)+.122*cos(a*12)+.083*sin(a*72+.8*y));
-    return [R*cos(a),y+.067*w*sin(55*a+2*y)*min(y,1),R*sin(a),r,y];
-  }));
+  mesh(g,cork,coaster());
   brew(g,mat);
 }
