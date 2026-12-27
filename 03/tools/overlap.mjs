@@ -65,3 +65,26 @@ export function inside(p,target){
   }
   return count(tree)%2===1;
 }
+
+// For indexed meshes sharing their seam vertices. Neighbouring faces
+// sharing an endpoint touch by construction. Only test unrelated faces.
+export function selfCross(o,all=false){
+  const {tris,tree}=soup(o),result=[];
+  function visit(cell,t){
+    if(!cell.box.intersectsBox(t.bbox))return false;
+    if(cell.children)return cell.children.some(c=>visit(c,t));
+    for(const q of cell.tris){
+      if(q.i<=t.i||!q.bbox.intersectsBox(t.bbox))continue;
+      if(q.a===t.a||q.b===t.a||q.c===t.a||
+         q.a===t.b||q.b===t.b||q.c===t.b||
+         q.a===t.c||q.b===t.c||q.c===t.c)continue;
+      if(crosses(t,q)||crosses(q,t)){
+        if(!all)return true;
+        result.push([t.i,q.i]);
+      }
+    }
+    return false;
+  }
+  for(const t of tris)if(visit(tree,t))return true;
+  return all?result:false;
+}

@@ -18,10 +18,10 @@ check(shell(),2);
 import {glass} from '../objects/lamp.js';
 check(glass(),-2);
 import {lens,rim} from '../objects/optic.js';
-check(lens(),2);check(rim(),0);
+check(lens(),2);check(rim(),-2);
 import {spectacles} from '../objects/optic.js';
 const frames=new T.Group();spectacles(frames,raw);frames.updateMatrixWorld(true);
-const wires=frames.children.filter(o=>o.geometry?.isTubeGeometry||o.geometry?.type==='TubeGeometry');
+const wires=frames.children.filter(o=>o.name==='Temple core');
 const sleeves=frames.children.filter(o=>o.name==='acetate');
 const touch=[];
 frames.traverse(o=>{
@@ -35,19 +35,22 @@ assert.equal(touch.length,4);
 assert.equal(wires.length,2);
 assert.equal(sleeves.length,2);
 for(let k=0;k<2;k++){
-  // The wire end must be inside the winding, not just in its bounding box.
+  // The tip is drilled. The centre of the wire end must be inside its
+  // bore, with an inner wall and an outer wall above it.
   const wire=wires[k],sleeve=sleeves[k];
-  const end=wire.geometry.parameters.path.getPoint(1);
+  const end=wire.userData.wire.end.clone().multiplyScalar(.001);
   const ray=new T.Ray(end,new T.Vector3(0,1,0));
   const g=sleeve.geometry,p=g.attributes.position;
   const a=new T.Vector3(),b=a.clone(),c=a.clone(),h=a.clone();
-  let crossings=0;
+  const crossings=[];
   for(let j=0;j<g.index.count;j+=3){
     a.fromBufferAttribute(p,g.index.getX(j));b.fromBufferAttribute(p,g.index.getX(j+1));
     c.fromBufferAttribute(p,g.index.getX(j+2));
-    if(ray.intersectTriangle(a,b,c,false,h))crossings++;
+    if(ray.intersectTriangle(a,b,c,false,h))crossings.push(h.distanceTo(end)*1000);
   }
-  assert.equal(crossings%2,1,'wire seated in earpiece');
+  crossings.sort((a,b)=>a-b);
+  assert.equal(crossings.length,2,'wire seated in bored earpiece');
+  assert.ok(crossings[0]>.838&&crossings[0]<.888&&crossings[1]>1.22);
   check(g,2);
 }
 console.log({coverContactMM:touch.map(v=>+v.toFixed(4)),seated:2});
