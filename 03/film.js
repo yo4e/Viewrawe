@@ -1,6 +1,7 @@
 import {illuminateAt} from './shaders/radiator.js';
 import {horizons} from './shaders/contact.js';
 import {display} from './shaders/print.js';
+import {diffusion} from './scatter.js';
 import {meter} from './meter.js';
 import {Film as Optics} from '../02/film.js';
 
@@ -11,10 +12,11 @@ export class Film extends Optics {
     this.meter=meter(this);
     const screen=this.present.material;
     screen.fragmentShader=display(screen.fragmentShader);
+    const scatter=diffusion(this);
     this.present.onBeforeRender=()=>{
-      if(!this.measure)return;
       const saved=r.getRenderTarget();
-      this.meter.run();
+      if(this.measure)this.meter.run();
+      scatter();
       r.setRenderTarget(saved);
     };
   }
