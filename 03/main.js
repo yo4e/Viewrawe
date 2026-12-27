@@ -127,10 +127,10 @@ async function open(){
   // Opt-in instrumentation used for the reproducible trials in docs/REPORT-03.md.
   if(new URLSearchParams(location.search).has('lab')){
     window.lab={world,nav,film,quality,wake,get stats(){return {...status,readyMs}},
-      configure({gi=1,sourceScale=1,sunGloss=1,coating=1,detail=1,contact=1,horizon=1,pile=1,fibres=1,yarn=1,knots=1,cull=true,lens=true,receiver=1,closeLight=1,optics=1,aggregate=1,relief=1,finish=1,curve=1,stock=1,flare=1,surface=1,mirror=1,autoEV=1,bend=1,glazeArt=1,crazing=1,translucent=1,kernels=1,figure=1}={}){
+      configure({gi=1,sourceScale=1,sunGloss=1,coating=1,detail=1,contact=1,horizon=1,pile=1,fibres=1,yarn=1,knots=1,cull=true,lens=true,receiver=1,closeLight=1,optics=1,aggregate=1,inclusionDepth=1,relief=1,finish=1,curve=1,stock=1,flare=1,surface=1,mirror=1,autoEV=1,bend=1,glazeArt=1,crazing=1,translucent=1,kernels=1,figure=1}={}){
         world.state.sourceScale.value=sourceScale;world.state.sunGloss.value=sunGloss;world.state.coating.value=coating;
         world.state.rugDetail.value=knots;world.state.threadDetail.value=yarn;world.state.fibres.value=fibres;world.state.pile.value=pile;world.state.gi.value=gi;world.state.detail.value=detail;
-        world.state.receiver.value=receiver;world.state.closeLight.value=closeLight;world.state.optics.value=optics;world.state.aggregate.value=aggregate;world.state.relief.value=relief;
+        world.state.receiver.value=receiver;world.state.closeLight.value=closeLight;world.state.optics.value=optics;world.state.aggregate.value=aggregate;world.state.inclusionDepth.value=inclusionDepth;world.state.relief.value=relief;
         world.state.kernels.value=kernels;world.state.crazing.value=crazing;world.state.translucent.value=translucent;world.state.glazeArt.value=glazeArt;world.state.bend.value=bend;world.state.figure.value=figure;world.state.mirror.value=mirror;world.state.surface.value=surface;
         world.state.finish.value=finish;film.U.curve.value=curve;film.U.stock.value=stock;film.U.flare.value=flare;film.U.autoEV.value=autoEV;
         film.U.contact.value=contact;film.U.horizon.value=horizon;film.cull=cull;film.lens=lens;wake();

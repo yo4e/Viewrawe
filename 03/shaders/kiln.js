@@ -5,29 +5,42 @@ export function kilnShader(s,component){
   if(!['stoneware','cork','brew','bubble'].includes(component))return;
   craft(s);
   if(component==='stoneware'){
-    s.fragmentShader='uniform sampler2D glazeField;\n'+s.fragmentShader;
+    s.fragmentShader='uniform float inclusionDepth;uniform sampler2D glazeField;\n'+s.fragmentShader;
     brdf(s,`
       vec3 p=(vRoom-vec3(.15,.77,-1.39))*1000.;
-      vec3 d,d2;
-      vec2 speck=mineral(glazeField,p/47.3,geoWorld,d);
+      vec3 d,d2,undulation;
       vec2 tide=mineral(glazeField,p/181.7+vec3(.1,.1,.31),geoWorld,d2);
       float glaze=smoothstep(.028,.936,craftUV.x);
       float wheel=1.-smoothstep(44.,50.,length(p.xz));
       float trail=wheel*(.38*sin(2.4*p.y+.6*tide.g+.09*p.x)+.45*sin(p.y*.87+.13*p.z));
-      float pool=craftUV.y+.248*(tide.g-.5)+.146*(speck.g-.5)+.038*trail;
+      // Keep the glossy surface fixed. Only the inclusions in the body
+      // are seen through the thin coating, displaced by refraction.
+      vec3 warp=p+vec3(
+        1.55*sin(.12*p.y+.058*p.z)+.68*cos(.223*p.z+.047*p.x),
+        1.85*cos(.088*p.z+.083*p.x)+.81*sin(.19*p.x-.038*p.y),
+        1.46*sin(.133*p.x-.064*p.y)+.64*sin(.226*p.y+.069*p.z));
+      vec2 flakes=mineral(glazeField,warp/47.3,geoWorld,d);
+      float pool=craftUV.y+.27*(tide.g-.5)+.162*(flakes.g-.5)+.038*trail;
+      float sheet=clamp(.175+.125*pool,.04,.31)*glaze;
+      vec3 transmitted=refract(normalize(vRoom-cameraPosition),geoWorld,1./1.51);
+      vec3 tangentRay=transmitted-geoWorld*dot(transmitted,geoWorld);
+      vec3 inclusion=mix(p,warp+sheet*tangentRay/max(.68,-dot(transmitted,geoWorld)),inclusionDepth);
+      vec2 speck=mineral(glazeField,inclusion/47.3,geoWorld,undulation);
       float breakage=smoothstep(.045,.94,-pool);
-      float iron=smoothstep(.023,.356,.50-speck.r)*detail;
-      float fire=smoothstep(.139,.48,.5-speck.r)*detail;
-      float gray=.13*trail+.51*(tide.g-.5)+.34*(speck.g-.5);
-      vec3 bisque=vec3(.405,.241,.139)*(.96+gray*.35+.63*(speck.g-.5)+.44*(speck.r-.5));
-      vec3 celadon=mix(vec3(.656,.714,.601),vec3(.245,.493,.438),.24+.52*pool);
-      celadon*=1.+.28*gray+.016*trail;
-      celadon=mix(celadon,vec3(.387,.174,.052),breakage*.79);
-      celadon=mix(celadon,vec3(.182,.075,.031),.79*iron);
-      vec3 colour=mix(bisque,celadon,glaze);
-      diffuseColor.rgb=mix(vec3(.61,.63,.51),mix(colour,vec3(.045,.015,.007),fire),surface);
-      roughnessFactor=mix(.811,.213+.074*(tide.g-.5)+.047*(speck.g-.5)+.064*iron,glaze);
-      normal=normalize(normal+mat3(viewMatrix)*(d*mix(.74,.073,glaze)+d2*.073)*detail);
+      float melt=clamp(1.31-.73*tide.g-.265*pool,.45,1.25);
+      float iron=smoothstep(.043,.373,(.50-speck.r)*melt)*detail;
+      float fire=smoothstep(.154,.48,(.5-speck.r)*melt)*detail;
+      float gray=.13*trail+.546*(tide.g-.5)+.34*(speck.g-.5);
+      vec3 biscuit=vec3(.444,.264,.149)*(.96+gray*.35+.63*(speck.g-.5)+.44*(speck.r-.5));
+      vec3 milky=mix(vec3(.74,.738,.618),vec3(.168,.461,.396),.26+.627*pool);
+      milky*=1.+.298*gray+.027*trail;
+      milky=mix(milky,vec3(.394,.202,.091),breakage*.753);
+      milky=mix(milky,vec3(.217,.09,.036),.78*iron);
+      vec3 colour=mix(biscuit,milky,glaze);
+      diffuseColor.rgb=mix(vec3(.61,.63,.51),mix(colour,vec3(.043,.014,.006),fire),surface);
+      float filmWear=smoothstep(.089,.415,.5-flakes.r);
+      roughnessFactor=mix(.811,.192+.092*(tide.g-.5)+.082*(flakes.g-.5)+.082*filmWear,glaze);
+      normal=normalize(normal+mat3(viewMatrix)*(d*mix(.757,.128,glaze)+d2*.129)*detail);
     `);
     finish(s,`
       float vis=smoothstep(.005,.26,received.g);

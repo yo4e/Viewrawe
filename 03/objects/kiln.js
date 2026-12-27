@@ -1,5 +1,6 @@
 // Thrown stoneware. The pulled handle and body are one oriented surface
 // of genus one, including the recessed bottom, foot and interior.
+import {fair} from './fair.js';
 import {coaster} from './cork.js';
 import {capillary} from './capillary.js';
 import * as T from '../../vendor/three.module.js';
@@ -28,7 +29,7 @@ function outer(y,a){
 function wall(y,a){
   return 40.65-.069*(y-coffeeY)+.036*sin(y*1.74+a)+wander(y,a);
 }
-function body(){
+export function body(refine=true){
   const skin=new Skin(),rows=new Map();
   const wrap=i=>(i+sides)%sides;
   let prev;
@@ -152,7 +153,16 @@ function body(){
     return [rr*cos(a),y,rr*sin(a),1,0];
   });
   pole(12,1);
-  return skin.geometry();
+  if(!refine)return skin.geometry();
+  return fair(skin,(x,y,z)=>{
+    const r=Math.hypot(x,z);
+    const outside=smooth((r-41.5)/1.5);
+    const top=smooth((y-83.04)/3.34);
+    const foot=smooth((r-31.5)/2.16)*smooth((21-y)/4);
+    const extent=max(smooth((x-46)/4),smooth((14.5-min(abs(y-low),abs(y-high)))/3.5));
+    const roots=extent*smooth((x-34)/4)*smooth((17-abs(z))/4)*max(outside,smooth((53-y)/5));
+    return max(top,foot,roots);
+  }).geometry();
 }
 
 // Capillary rise toward the actual inner profile, not a circular disc.
