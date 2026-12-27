@@ -2,6 +2,18 @@
 
 **[書斎に入る](https://yo4e.github.io/Viewrawe/)　·　[画像を見比べる](https://yo4e.github.io/Viewrawe/compare.html)　·　[実測記録](docs/REPORT.md)　·　[先行研究](docs/RELATED.md)　·　[実装と再現手順](docs/ENGINE.md)　·　[素材とライセンス](SOURCES.md)**
 
+## 実験02　紙と鉛筆
+
+**[ノートを開く](https://yo4e.github.io/Viewrawe/02/)　·　[鉛筆の先を見る](https://yo4e.github.io/Viewrawe/02/?view=tip)　·　[同じ角度で01と比較する](https://yo4e.github.io/Viewrawe/02/compare.html)　·　[結果](docs/REPORT-02.md)　·　[設計と追試](docs/ENGINE-02.md)**
+
+紙の厚み、糸綴じ、削り跡と黒鉛、光の反射と接触部の陰を作り直しました。画面を一度押してピントを合わせ、接写中は右上の回転ボタンを選んでドラッグすると、紙の上へ回り込めます。2本指での見回しは01から両軸を反転しました。右上の「？」から左右・上下を個別に01の向きに戻せます。
+
+![実験02の紙面と六角軸の鉛筆](docs/plates-02/tip.webp)
+
+## 実験01　屋根裏の書斎
+
+[公開版](https://yo4e.github.io/Viewrawe/)と[確定コミット](https://github.com/yo4e/Viewrawe/tree/e2fb81bce242ec7784fe7cb68530d365c21170ed)を残しています。以下の部屋・操作・測定値は実験01のものです。
+
 ![窓際のライティングビューロー、曲げ木の椅子、毛布を掛けた一人掛けソファ](docs/plates/attic.webp)
 
 Viewrawe（ビューロー）は、[4der の研究課題](https://github.com/yo4e/4der/blob/main/docs/RESEARCH-AGENDA.md)から生まれた独立した描画実験です。小さな空間の中で、立ち位置や画角に応じて、肉眼で見分けられる細部をどこまで描けるかを試しています。

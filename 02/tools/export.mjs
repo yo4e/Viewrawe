@@ -1,0 +1,32 @@
+// Scene interchange in metres, linear sRGB, 32-bit little-endian components.
+import * as T from '../../vendor/three.module.js';
+import {compile} from '../../src/cluster.js';
+import {room} from '../scene.js';
+import fs from 'node:fs';
+const mat=(kind,color,options={})=>{
+  const m=new T.MeshStandardMaterial({color,...options});
+  m.userData.kind=kind;
+  return m;
+};
+const groups=compile(room(mat));
+const file=fs.openSync(process.argv[2],'w');
+let count=0,tri=0;
+function put(a){fs.writeSync(file,a)}
+put(new Uint32Array([groups.length]));
+const labels={};
+for(const {geometry:g,material:m} of groups){
+  const n=g.attributes.position.count,t=g.index.count/3;
+  count+=n;tri+=t;
+  const f=m.userData;
+  const tag=m.transparent?0:f.writingSurface?2:f.nib?3:f.desk?4:f.journal?5:1;
+  labels[tag]=(labels[tag]||0)+n;
+  const C=typeof f.albedo==='number'?new T.Color(f.albedo):m.color.clone();
+  if(m.map&&C.getHex()===0xffffff)C.set(f.writingSurface?0xede9de:f.journal?0xe6d9c4:0xada395);
+  if(f.kind==='metal')C.multiplyScalar(.36);
+  put(new Uint32Array([n,t,tag]));
+  put(new Float32Array(C.toArray()));
+  put(g.attributes.position.array);put(g.attributes.normal.array);
+  put(new Uint32Array(g.index.array));
+}
+fs.closeSync(file);
+console.log({batches:groups.length,vertices:count,triangles:tri,labels});

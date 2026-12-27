@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#211e1a">
+<title>紙と鉛筆を見比べる　|　Viewrawe 02</title>
+<link rel="icon" href="../mark.svg">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#211e1a;color:#f7efe4;font-family:system-ui,-apple-system,sans-serif}
+body{width:min(1210px,94vw);margin:auto;padding:20px 0 40px}
+header,footer,.row,nav,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #fcebd128;padding-bottom:15px}
+strong{font:normal 26px Georgia,serif;letter-spacing:-.7px;display:flex;align-items:center;gap:10px}
+strong small{font:11px system-ui;letter-spacing:.14em;color:#dfc3a1;margin:3px 0 0 7px}
+a{color:#ebce9e;text-underline-offset:4px;font-size:13px}
+.row{margin:20px 0 8px;justify-content:space-between}
+h1{font:500 clamp(19px,2.45vw,26px)/1.4 "Hiragino Mincho ProN",serif;letter-spacing:.05em;margin:0}
+p{color:#e3d9cc;font-size:13px;line-height:1.8;margin:7px 0 14px}
+nav,.actions{gap:5px}
+button{border:1px solid #e9d8bb40;border-radius:20px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer;background:transparent;color:inherit}
+button:hover{background:#ffefd41a}
+button[aria-pressed=true]{background:#eddbbc;color:#392a1c}
+figure{width:min(100%,max(690px,105vh));margin:15px auto;position:relative;aspect-ratio:1.6;--p:50%;background:#332d26}
+figure img,figure input{position:absolute;width:100%;height:100%;inset:0;margin:0;display:block}
+#left{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+figure input{opacity:0;cursor:ew-resize;touch-action:pan-y;z-index:2}
+figure:focus-within{outline:2px solid #e0bd8c;outline-offset:3px}
+figure i{position:absolute;width:2px;height:100%;background:#fff4e2;top:0;left:var(--p);transform:translateX(-50%);box-shadow:0 1px 4px #0005}
+figure i:after{content:"‹  ›";font:22px/1 Georgia;white-space:pre;display:grid;place-content:center;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;width:40px;height:40px;background:#fff4e2;color:#221a15;box-shadow:1px 2px 10px #21190635}
+figure span{position:absolute;top:13px;font-size:12px;background:#1c1712ce;color:#fff9ee;padding:5px 10px;border-radius:5px}
+#before{left:13px}#after{right:13px}
+footer,.actions{justify-content:center;font-size:12px;color:#cdbda8;text-align:center}
+footer{margin-top:16px;gap:18px}
+.actions button{font-size:12px}
+@media(max-width:700px){body{width:92vw}header strong{font-size:22px}nav{gap:5px}button{padding:7px 10px}figure span{font-size:10px;top:6px;padding:4px 7px}#before{left:6px}#after{right:6px}figure i:after{width:31px;height:31px;font-size:18px}footer{gap:10px}}
+</style>
+</head>
+<body>
+<header><strong><img alt="" src="../mark.svg" width="30">Viewrawe <small>02 / 紙と鉛筆</small></strong><a href="./" id="enter">この視点で入る ↗</a></header>
+<div class="row"><h1>紙と鉛筆を見比べる</h1><nav aria-label="比較する条件"></nav></div>
+<p id="desc" aria-live="polite"></p>
+<figure>
+ <img id="right" alt=""><img id="left" alt=""><span id="before"></span><span id="after"></span><i></i>
+ <input type="range" min="0" max="100" value="50" aria-label="左右の比較境界">
+</figure>
+<div class="actions"><button data-p="100">左だけ</button><button data-p="50">左右に分割</button><button data-p="0">右だけ</button></div>
+<footer><span>境界を左右にドラッグ　·　Chrome で描画した 1600 × 1000 px の記録</span><a id="large" target="_blank" rel="noopener">右の画像を原寸で開く</a><a href="https://github.com/yo4e/Viewrawe/blob/main/docs/REPORT-02.md">計測結果 ↗</a></footer>
+<script>
+const old='実験 01',now='実験 02';
+const pairs=[
+ ['鉛筆の先','old-tip','tip',old,now,'削った木と塗膜の境目、灰色に光る芯、紙から浮いた先端が落とす影を見比べてください。最初の6組は同じカメラから見た新旧の書斎です。'],
+ ['ノート','old-pages','pages',old,now,'軸を支える紙のうねり、日の当たる側の反射、束の手前の輪郭を比較できます。光と形状と材質をまとめて変更しています。'],
+ ['軸と箔','old-cedar','cedar',old,now,'六角軸の角を丸め、塗装の細かい凹凸、箔とインクの光り方を分けました。'],
+ ['糸綴じ','old-seam','seam',old,now,'折り返した見開きの谷に、撚った二本の糸と横糸が通ります。'],
+ ['小口','old-edge','edge',old,now,'上の3枚とその下の紙の束、表紙に落ちる影を横から観察します。'],
+ ['消しゴム','old-rubber','rubber',old,now,'紺色のスリーブの端とゴムの境目、黒鉛をこすった角の形を見比べられます。'],
+ ['接地','low-side','side','頂点の光だけ','紙面を細かく計算','実験02のまま、紙面と机に届く光の計算密度を変えています。先端の下の影と、軸の下で影が締まる場所に注目してください。'],
+ ['反射','matte-cedar','cedar','反射を抑えた状態','反射あり','実験02で机上の鏡面反射を切り替えます。文字の近くと角の細い光を見比べてください。'],
+ ['凹凸','flat-tip','tip','凹凸の陰影を抑える','凹凸の陰影あり','紙の繊維と削り跡が斜めの光を受けて作る明暗を切り替えます。色の模様、鏡面反射、形状は共通です。'],
+ ['明るさ','curve-pages','pages','S字の階調','明るい部分を緩く圧縮','実験02の同じ光、同じ露出で、表示する直前の階調の変換を変えています。紙の白と木の色を比較できます。'],
+ ['ピント','sharp-pages','pages','全体にピント','芯の近くに合焦','カメラの開口を変えた比較です。実験02では画面上を一度押すとピントを合わせ直せます。']
+];
+const $=s=>document.querySelector(s),strip=$('nav'),range=$('input');
+function slide(){
+  $('figure').style.setProperty('--p',range.value+'%');
+  const pos=Number(range.value);
+  $('#before').hidden=pos<18;$('#after').hidden=pos>82;
+  $('figure i').hidden=pos===0||pos===100;
+  for(const b of document.querySelectorAll('[data-p]'))b.setAttribute('aria-pressed',String(b.dataset.p===range.value));
+}
+range.oninput=slide;
+for(const b of document.querySelectorAll('[data-p]'))b.onclick=()=>{range.value=b.dataset.p;slide()};
+function pick(i){
+ const [name,l,r,a,b,d]=pairs[i];
+ $('#desc').textContent=d;
+ $('#left').src='../docs/plates-02/'+l+'.webp';$('#right').src='../docs/plates-02/'+r+'.webp';
+ $('#left').alt=name+'・'+a;$('#right').alt=name+'・'+b;
+ $('#before').textContent=a;$('#after').textContent=b;
+ $('#large').href=$('#right').src;$('#enter').href='./?view='+r;
+ Array.from(strip.children).forEach((n,j)=>n.setAttribute('aria-pressed',String(i===j)));
+ range.value=50;slide();
+}
+pairs.forEach(([label],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>pick(i);strip.append(b)});
+pick(0);
+</script>
+</body>
+</html>

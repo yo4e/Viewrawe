@@ -1,0 +1,310 @@
+// Viewrawe 02 | Window and interreflection solver. No third-party dependencies.
+// Distances in metres. RGB radiance. Compile with -O3 -std=c++17 -pthread.
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <thread>
+#include <vector>
+#include <chrono>
+using namespace std;
+struct V {
+    float x=0,y=0,z=0;
+    float operator[](int i)const{return i?i==1?y:z:x;}
+    V operator+(V v)const{return {x+v.x,y+v.y,z+v.z};}
+    V operator-(V v)const{return {x-v.x,y-v.y,z-v.z};}
+    V operator*(V v)const{return {x*v.x,y*v.y,z*v.z};}
+    V operator*(float t)const{return {x*t,y*t,z*t};}
+};
+float dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+V unit(V a){return a*(1.f/sqrtf(max(1e-24f,dot(a,a))));}
+V cross(V a,V b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+V lo(V a,V b){return {min(a.x,b.x),min(a.y,b.y),min(a.z,b.z)};}
+V hi(V a,V b){return {max(a.x,b.x),max(a.y,b.y),max(a.z,b.z)};}
+struct Tri {int a,b,c;V p,e,f,center;};
+struct Node {V l,h;int first,end,left,right,axis;};
+enum Kind {Skip,Room,Leaf,Pen,Desk,Binding};
+vector<int> tag;
+vector<V> P,N,rho;
+vector<Tri> tris;
+vector<Node> tree;
+int build(int a,int b){
+    int k=tree.size();tree.emplace_back();
+    V l{1e6,1e6,1e6},h=l*(-1),L=l,H=h;
+    for(int i=a;i<b;i++){
+        auto &t=tris[i];
+        l=lo(l,lo(t.p,lo(P[t.b],P[t.c])));
+        h=hi(h,hi(t.p,hi(P[t.b],P[t.c])));
+        L=lo(L,t.center);H=hi(H,t.center);
+    }
+    V span=H-L;
+    int ax=span.y>span.x?1:0;
+    if(span.z>span[ax])ax=2;
+    tree[k]={l,h,a,b,-1,-1,ax};
+    if(b-a>6){
+        int m=(a+b)/2;
+        nth_element(tris.begin()+a,tris.begin()+m,tris.begin()+b,[ax](const Tri &u,const Tri &v){return u.center[ax]<v.center[ax];});
+        int left=build(a,m),right=build(m,b);tree[k].left=left;tree[k].right=right;
+    }
+    return k;
+}
+struct Hit {int i=-1; float u=0,v=0;};
+template<bool any,bool leafOnly=false> Hit ray(V p,V d,float limit){
+    Hit h;
+    V inv{1/(d.x+1e-22f),1/(d.y+1e-22f),1/(d.z+1e-22f)};
+    int stack[64]={0};int count=1;
+    while(count){
+        auto &node=tree[stack[--count]];
+        V aa=(node.l-p)*inv, bb=(node.h-p)*inv, a=lo(aa,bb),b=hi(aa,bb);
+        if(max(0.f,max(a.x,max(a.y,a.z)))>min(limit,min(b.x,min(b.y,b.z))))continue;
+        if(node.left>=0){
+            bool flip=d[node.axis]<0;
+            stack[count++]=flip?node.left:node.right;
+            stack[count++]=flip?node.right:node.left;
+            continue;
+        }
+        for(int i=node.first;i<node.end;i++){
+            auto &t=tris[i];if(leafOnly && tag[t.a]!=Leaf)continue;V s=p-t.p,r=cross(d,t.f);
+            float det=dot(t.e,r);
+            if(fabsf(det)<1e-13f)continue;
+            float u=dot(s,r)/det;
+            if(u<0||u>1)continue;
+            V q=cross(s,t.e);float v=dot(d,q)/det;
+            if(v<0||u+v>1)continue;
+            float dist=dot(t.f,q)/det;
+            if(dist>0.000008f&&dist<limit){h={i,u,v};if(any)return h;limit=dist;}
+        }
+    }
+    return h;
+}
+template<class F>void parallel(int size,F fn){
+    atomic<int> cursor=0;vector<thread> pool;
+    for(unsigned j=0;j<min(4u,max(1u,thread::hardware_concurrency()));j++)
+        pool.emplace_back([&]{
+            for(;;){
+                int a=cursor.fetch_add(128);
+                if(a>=size)break;
+                for(int i=a;i<min(size,a+128);i++)fn(i);
+            }
+        });
+    for(auto &t:pool)t.join();
+}
+float frac(float x){return x-floorf(x);}
+constexpr float pi=3.14159265f;
+void readScene(const char* path){
+    FILE *f=fopen(path,"rb");if(!f)exit(2);
+    auto read=[&](void* dest,size_t bytes){if(fread(dest,1,bytes,f)!=bytes)exit(3);};
+    int groups;read(&groups,4);
+    while(groups--){
+        int n,t,kind,base=P.size();V color;
+        read(&n,4);read(&t,4);read(&kind,4);read(&color,12);
+        tag.resize(base+n,kind);P.resize(base+n);N.resize(base+n);rho.resize(base+n,color);
+        read(P.data()+base,n*12);read(N.data()+base,n*12);
+        for(int i=0;i<t;i++){
+            int a[3];read(a,12);if(kind==Skip)continue;
+            int A=a[0]+base,B=a[1]+base,C=a[2]+base;
+            V p=P[A],e=P[B]-p,q=P[C]-p;
+            if(dot(cross(e,q),cross(e,q))>1e-23f)
+                tris.push_back({A,B,C,p,e,q,p+(e+q)*(1.f/3)});
+        }
+    }
+    fclose(f);build(0,tris.size());
+}
+
+// Light travelling through the two actual window openings. The sky at the
+// gable is brighter on the upper left. A low, overcast daylight is used here.
+// Samples in aperture area -> solid angle -> Lambert irradiance divided by pi.
+float scramble(int i){
+    uint32_t x=i; x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;x^=x>>16;
+    return float(x>>8)/16777216.f;
+}
+V windowLight(V p,V n,int S,int id){
+    V sum{};
+    for(int k=0;k<2;k++){
+        bool back=k==1;
+        V span=back?V{.668f,.797f,0}:V{1.32f,.99f,0};
+        V start=back?V{.512f,.827f,2.31f}:V{-.81f,1.15f,-2.082f};
+        if(back?p.z>=start.z:p.z<=start.z)continue;
+        // Cranley–Patterson shift per receiver; deliberately decorrelate
+        // neighbours. Much fewer rear-window trials near the front desk.
+        int count=back && p.z<-.6f?max(4,S/6):S;
+        float u0=scramble(2*id+k),v0=scramble(5*id+7*k+1);
+        float scale=span.x*span.y/(count*pi);
+        for(int j=0;j<count;j++){
+            float u=frac((j+u0)/count),v=frac(j*.618033989f+v0);
+            V q=start+span*V{u,v,0},d=q-p;
+            float c=dot(n,d);
+            if(c<=0)continue;
+            float r2=dot(d,d),inv=1.f/max(.0001f,r2);
+            float w=scale*min(24.f,c*fabsf(d.z)*inv*inv);
+            if(ray<true>(p,d,1.f).i>=0)continue;
+            float dx=(u-.113f)*5.6f,dy=(v-.66f)*4.21f;
+            float cloud=expf(-dx*dx-dy*dy);
+            V L=back?V{3.4f,3.94f,5.02f}:V{2.66f,3.1f,3.92f}*(.72f+.55f*v)+V{29.4f,28.3f,26.9f}*cloud;
+            sum=sum+L*w;
+        }
+    }
+    // Bright cloud bank well beyond the window. Unlike the local sky
+    // gradient it has a fixed direction in the world. Trace a broad lobe
+    // through the transom so the penumbra widens with caster distance.
+    if(p.z> -1.94f && dot(n,{-.62f,1.054f,-1.f})>-.26f){
+        int K=max(8,S/3);
+        float phase=scramble(id+43),e=scramble(id+58);
+        float beam=0;
+        for(int i=0;i<K;i++){
+            float a=2*pi*frac(phase+.618034f*i);
+            float r=.168f*sqrtf((i+e)/K);
+            V v={-.62f+cosf(a)*r,1.054f+sinf(a)*r,-1.f};
+            float t=2.07f+p.z;
+            V q=p+v*t;
+            if(q.x<-.81f||q.x>.51f||q.y<1.15f||q.y>2.14f)continue;
+            float cosTheta=dot(n,unit(v));
+            if(cosTheta>0 && ray<true>(p,v,t).i<0)beam+=cosTheta;
+        }
+        sum=sum+V{.357f,.321f,.282f}*(beam/K);
+    }
+    return sum;
+}
+V lampLight(V p,V n){
+    V d=V{-.83f,1.042f,-1.40f}-p;
+    float r2=dot(d,d);V l=unit(d);
+    // Only the small area directly under the lamp is lit by the spot.
+    float a=max(0.f,(l.y-.38f)*1.613f);
+    return V{.25f,.13f,.049f}*(max(0.f,dot(n,l))*a*a/(.004f+r2));
+}
+struct Surface {V p,n;};
+// Vertex radiance is used at indirect hits. The receiver is offset by
+// 12 microns on the stationery, below the thickness of the thinnest leaf.
+Surface vertex(int i){
+    V n=unit(N[i]);
+    return {P[i]+n*(tag[i]==Room?.00019f:.000012f),n};
+}
+V transport(Surface s,const vector<V>& incident,int K,int id){
+    V p=s.p,n=s.n;
+    V b=unit(cross(n,fabsf(n.y)<.93f?V{0,1,0}:V{1,0,0})),t=cross(n,b);
+    V sum{};
+    float phase=scramble(id+31),jitter=scramble(id+71);
+    for(int j=0;j<K;j++){
+        float a=2*pi*frac(.618033989f*j+phase),r=(j+jitter)/K;
+        V d=(b*cosf(a)+t*sinf(a))*sqrtf(r)+n*sqrtf(1-r);
+        auto hit=ray<false>(p,d,8.f);
+        if(hit.i==-1)continue;
+        auto &tri=tris[hit.i];
+        const auto sample=[&](int i){return rho[i]*incident[i];};
+        V L=sample(tri.a)*(1-hit.u-hit.v)+sample(tri.b)*hit.u+sample(tri.c)*hit.v;
+        // A paper underside transmits only a fraction of the incoming light.
+        V face=cross(tri.e,tri.f);
+        if(dot(face,d)>0.f)L=L*(tag[tri.a]==Leaf?.15f:.04f);
+        sum=sum+lo(V{3.5f,3.5f,3.5f},L);
+    }
+    return sum*(1.f/K);
+}
+// Filter over connected vertices only; do not leak through leaves.
+void smooth(vector<V>& f,int times){
+    vector<V> sums(P.size());vector<float> weights(P.size());
+    for(int k=0;k<times;k++){
+        fill(sums.begin(),sums.end(),V{});fill(weights.begin(),weights.end(),0);
+        auto link=[&](int a,int b){
+            V d=P[a]-P[b];
+            float a2=tag[a]==Room?.0025f:tag[a]==Pen?1.6e-6f:8.e-6f;
+            float w=max(0.f,dot(N[a],N[b])-.66f)*(a2/(a2+dot(d,d)));
+            sums[a]=sums[a]+f[b]*w;weights[a]+=w;
+        };
+        for(auto &t:tris){link(t.a,t.b);link(t.b,t.a);link(t.a,t.c);link(t.c,t.a);link(t.b,t.c);link(t.c,t.b);}
+        for(size_t i=0;i<P.size();i++)f[i]=(f[i]*.72f+sums[i])*(1/(.72f+weights[i]));
+    }
+}
+void save(const char *path,const vector<V>& data){
+    FILE *dst=fopen(path,"wb");if(!dst)exit(4);
+    for(V L:data)for(int c=0;c<3;c++)fputc(min(255,int(.5f+127.5f*sqrtf(max(0.f,L[c])))),dst);
+    fclose(dst);
+}
+// Three independent fields in receiver space. Sample the leaf itself, not
+// whatever happens to be visible above it. Otherwise pencil parallax would
+// reveal a hole when looking underneath the tip. x,z in metres; +z is down.
+V rotateXZ(float x,float z,float yaw){
+    return {cosf(yaw)*x+sinf(yaw)*z,0,-sinf(yaw)*x+cosf(yaw)*z};
+}
+void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
+    vector<V> data(W*H);
+    vector<float> depth(W*H,-1.f);
+    parallel(W*H,[&](int i){
+        float u=((i%W+.5f)/W-.5f),v=((i/W+.5f)/H-.5f);
+        Surface s;
+        if(level==0){
+            s={{-.069f+.46f*u,.770018f,-1.15f+.37f*v},{0,1,0}};
+        }else{
+            V q=level==1?V{.30f*u,0,.225f*v}:
+                V{.078f,0,.001f}+rotateXZ(.050f*u,.2f*v,atan2f(-64,164));
+            V origin=V{-.069f,.85f,-1.15f}+rotateXZ(q.x,q.z,-.135f);
+            Hit h=ray<false,true>(origin,{0,-1,0},.1f);
+            if(h.i<0)return;
+            Tri &t=tris[h.i];
+            V n=unit(N[t.a]*(1-h.u-h.v)+N[t.b]*h.u+N[t.c]*h.v);
+            s={t.p+t.e*h.u+t.f*h.v+n*.000012f,n};
+        }
+        depth[i]=s.p.y;
+        int k=(level==2&&fabsf(u)<.255f)?S*2:S;
+        data[i]=windowLight(s.p,s.n,k,i+3371)+transport(s,field,k,i+236);
+    });
+    // Spatial denoising in the plane of the receiver, with range and
+    // height tests so a deep contact or turned corner stays distinct.
+    vector<V> tmp(W*H);
+    auto pass=[&](int step){
+        parallel(W*H,[&](int i){
+            if(depth[i]<0)return;
+            V sum{};float tot=0;
+            for(int y=max(0,i/W-2*step);y<=min(H-1,i/W+2*step);y+=step)
+            for(int x=max(0,i%W-2*step);x<=min(W-1,i%W+2*step);x+=step){
+                int j=y*W+x;
+                if(depth[j]<0)continue;
+                float a=float(x-i%W)/step,b=float(y-i/W)/step;
+                V d=data[j]-data[i];
+                float z=(depth[j]-depth[i])/(.0007f*step);
+                float w=expf(-.31f*(a*a+b*b)-z*z-7.f*dot(d,d)/(data[i].y+.08f));
+                sum=sum+data[j]*w;tot+=w;
+            }
+            tmp[i]=sum*(1.f/max(tot,.00001f));
+        });data.swap(tmp);
+    };
+    pass(1);pass(1);if(level!=0)pass(2);
+    // Padding for bilinear and mip filtering across curved leaf silhouettes.
+    if(level!=0)for(int k=0;k<12;k++){
+        tmp=data;
+        for(int i=W+1;i<(H-1)*W-1;i++)if(data[i].y==0)
+            for(int j:{i-1,i+1,i-W,i+W})if(data[j].y>0){tmp[i]=data[j];break;}
+        data.swap(tmp);
+    }
+    save(path,data);
+}
+
+int main(int argc,char**argv){
+    if(argc<4){fprintf(stderr,"light scene.dat vertex.bin samples [desk.rgb book.rgb point.rgb]\n");return 1;}
+    auto start=chrono::steady_clock::now();
+    auto report=[&](const char* s){fprintf(stderr,"%s %.2f s\n",s,chrono::duration<double>(chrono::steady_clock::now()-start).count());};
+    readScene(argv[1]);report("BVH");
+    int S=max(4,atoi(argv[3])),M=int(P.size());
+    fprintf(stderr,"%zu tris, %d vertices, base samples %d\n",tris.size(),M,S);
+    vector<V> direct(M),first(M),second(M),field(M);
+    parallel(M,[&](int i){
+        auto s=vertex(i);
+        direct[i]=windowLight(s.p,s.n,tag[i]==Room?S:S*2,i);
+    });
+    smooth(direct,2);report("windows");
+    for(int i=0;i<M;i++)field[i]=direct[i]+lampLight(P[i],N[i]);
+    parallel(M,[&](int i){first[i]=transport(vertex(i),field,S,i);});
+    smooth(first,2);report("one bounce");
+    parallel(M,[&](int i){second[i]=transport(vertex(i),first,max(4,S/2),i+981);});
+    smooth(second,2);report("two bounces");
+    for(int i=0;i<M;i++){
+        // A small tail estimates higher orders of the diffuse transport.
+        field[i]=direct[i]+first[i]+second[i]*1.24f;
+    }
+    save(argv[2],field);report("vertices");
+    for(int i=0;i<M;i++)field[i]=field[i]+lampLight(P[i],N[i]);
+    if(argc>=5){atlas(0,576,464,S,field,argv[4]);report("desk");}
+    if(argc>=6){atlas(1,640,480,S,field,argv[5]);report("paper");}
+    if(argc>=7){atlas(2,320,1280,S,field,argv[6]);report("contact");}
+}

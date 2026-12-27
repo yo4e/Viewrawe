@@ -1,0 +1,748 @@
+{
+  "chrome": "159.0.8154.113",
+  "viewport": {
+    "width": 1600,
+    "height": 1000
+  },
+  "series": [
+    {
+      "version": "01",
+      "environment": {
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "timing": [
+          [
+            "boot",
+            47
+          ],
+          [
+            "materialsReady",
+            110
+          ],
+          [
+            "modellingReady",
+            590
+          ],
+          [
+            "geometryReady",
+            716
+          ],
+          [
+            "lightingReady",
+            842
+          ],
+          [
+            "transportReady",
+            852
+          ],
+          [
+            "firstDraw",
+            855
+          ],
+          [
+            "firstSubmit",
+            1663
+          ],
+          [
+            "previewReady",
+            1663
+          ]
+        ],
+        "vertices": 463505,
+        "triangles": 584703,
+        "batches": 285
+      },
+      "frames": [
+        {
+          "id": "old-pages",
+          "pose": [
+            0.031,
+            0.923,
+            -0.889,
+            -0.009,
+            0.778,
+            -1.098,
+            28.3,
+            [
+              -0.026,
+              0.784,
+              -1.081
+            ]
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 24,
+          "triangles": 58571,
+          "calls": 34,
+          "accumulationMs": 385,
+          "fov": 28.3
+        },
+        {
+          "id": "old-tip",
+          "pose": [
+            -0.014,
+            0.866,
+            -1.001,
+            -0.029,
+            0.784,
+            -1.075,
+            23,
+            [
+              -0.031,
+              0.7843,
+              -1.069
+            ]
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 24,
+          "triangles": 20991,
+          "calls": 27,
+          "accumulationMs": 385,
+          "fov": 23
+        },
+        {
+          "id": "old-cedar",
+          "pose": [
+            0.091,
+            0.843,
+            -1.101,
+            0.018,
+            0.787,
+            -1.16,
+            24
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 24,
+          "triangles": 38284,
+          "calls": 44,
+          "accumulationMs": 385,
+          "fov": 24
+        },
+        {
+          "id": "old-edge",
+          "pose": [
+            0.127,
+            0.829,
+            -0.971,
+            0.054,
+            0.776,
+            -1.034,
+            24,
+            [
+              0.05,
+              0.777,
+              -1.031
+            ]
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 24,
+          "triangles": 31924,
+          "calls": 41,
+          "accumulationMs": 385,
+          "fov": 24
+        },
+        {
+          "id": "old-seam",
+          "pose": [
+            -0.064,
+            0.838,
+            -0.996,
+            -0.08,
+            0.779,
+            -1.068,
+            26
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 24,
+          "triangles": 20376,
+          "calls": 27,
+          "accumulationMs": 385,
+          "fov": 26
+        },
+        {
+          "id": "old-rubber",
+          "pose": [
+            0.17,
+            0.871,
+            -1.132,
+            0.14,
+            0.776,
+            -1.169,
+            31
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 24,
+          "triangles": 15769,
+          "calls": 27,
+          "accumulationMs": 386,
+          "fov": 31
+        }
+      ]
+    },
+    {
+      "version": "02",
+      "environment": {
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "timing": [
+          [
+            "boot",
+            38
+          ],
+          [
+            "materialsReady",
+            82
+          ],
+          [
+            "modellingReady",
+            856
+          ],
+          [
+            "geometryReady",
+            1001
+          ],
+          [
+            "lightingReady",
+            1096
+          ],
+          [
+            "transportReady",
+            1109
+          ],
+          [
+            "firstDraw",
+            1112
+          ],
+          [
+            "firstSubmit",
+            1657
+          ],
+          [
+            "previewReady",
+            1658
+          ]
+        ],
+        "vertices": 610901,
+        "triangles": 866183,
+        "batches": 295
+      },
+      "frames": [
+        {
+          "id": "pages",
+          "pose": [
+            0.031,
+            0.923,
+            -0.889,
+            -0.009,
+            0.778,
+            -1.098,
+            28.3,
+            [
+              -0.026,
+              0.784,
+              -1.081
+            ]
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 292210,
+          "calls": 43,
+          "accumulationMs": 785,
+          "fov": 28.3
+        },
+        {
+          "id": "pages-all",
+          "pose": [
+            0.031,
+            0.923,
+            -0.889,
+            -0.009,
+            0.778,
+            -1.098,
+            28.3,
+            [
+              -0.026,
+              0.784,
+              -1.081
+            ]
+          ],
+          "options": {
+            "cull": false
+          },
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 866195,
+          "calls": 296,
+          "accumulationMs": 785,
+          "fov": 28.3
+        },
+        {
+          "id": "tip",
+          "pose": [
+            -0.014,
+            0.866,
+            -1.001,
+            -0.029,
+            0.784,
+            -1.075,
+            23,
+            [
+              -0.031,
+              0.7843,
+              -1.069
+            ]
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 113299,
+          "calls": 33,
+          "accumulationMs": 784,
+          "fov": 23
+        },
+        {
+          "id": "tip-all",
+          "pose": [
+            -0.014,
+            0.866,
+            -1.001,
+            -0.029,
+            0.784,
+            -1.075,
+            23,
+            [
+              -0.031,
+              0.7843,
+              -1.069
+            ]
+          ],
+          "options": {
+            "cull": false
+          },
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 866195,
+          "calls": 296,
+          "accumulationMs": 784,
+          "fov": 23
+        },
+        {
+          "id": "cedar",
+          "pose": [
+            0.091,
+            0.843,
+            -1.101,
+            0.018,
+            0.787,
+            -1.16,
+            24
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 95854,
+          "calls": 48,
+          "accumulationMs": 785,
+          "fov": 24
+        },
+        {
+          "id": "edge",
+          "pose": [
+            0.127,
+            0.829,
+            -0.971,
+            0.054,
+            0.776,
+            -1.034,
+            24,
+            [
+              0.05,
+              0.777,
+              -1.031
+            ]
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 52747,
+          "calls": 42,
+          "accumulationMs": 785,
+          "fov": 24
+        },
+        {
+          "id": "edge-all",
+          "pose": [
+            0.127,
+            0.829,
+            -0.971,
+            0.054,
+            0.776,
+            -1.034,
+            24,
+            [
+              0.05,
+              0.777,
+              -1.031
+            ]
+          ],
+          "options": {
+            "cull": false
+          },
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 866195,
+          "calls": 296,
+          "accumulationMs": 785,
+          "fov": 24
+        },
+        {
+          "id": "seam",
+          "pose": [
+            -0.064,
+            0.838,
+            -0.996,
+            -0.08,
+            0.779,
+            -1.068,
+            26
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 62438,
+          "calls": 32,
+          "accumulationMs": 785,
+          "fov": 26
+        },
+        {
+          "id": "rubber",
+          "pose": [
+            0.17,
+            0.871,
+            -1.132,
+            0.14,
+            0.776,
+            -1.169,
+            31
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 38822,
+          "calls": 28,
+          "accumulationMs": 785,
+          "fov": 31
+        },
+        {
+          "id": "side",
+          "pose": [
+            0.045,
+            0.805,
+            -1.021,
+            -0.022,
+            0.784,
+            -1.082,
+            22
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 215635,
+          "calls": 62,
+          "accumulationMs": 784,
+          "fov": 22
+        },
+        {
+          "id": "cap",
+          "pose": [
+            0.142,
+            0.844,
+            -1.15,
+            0.045,
+            0.785,
+            -1.2,
+            25
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 118798,
+          "calls": 51,
+          "accumulationMs": 784,
+          "fov": 25
+        },
+        {
+          "id": "spread",
+          "pose": [
+            -0.131,
+            1.032,
+            -0.933,
+            -0.068,
+            0.783,
+            -1.149,
+            44
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 366820,
+          "calls": 59,
+          "accumulationMs": 784,
+          "fov": 44
+        },
+        {
+          "id": "attic",
+          "pose": [
+            0.09,
+            1.39,
+            1.855,
+            -0.014,
+            1.064,
+            -0.969,
+            59
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 24,
+          "triangles": 792082,
+          "calls": 252,
+          "accumulationMs": 385,
+          "fov": 59
+        },
+        {
+          "id": "bureau",
+          "pose": [
+            -0.259,
+            1.343,
+            -0.459,
+            -0.292,
+            0.895,
+            -1.285,
+            48
+          ],
+          "options": {},
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 514418,
+          "calls": 141,
+          "accumulationMs": 785,
+          "fov": 48
+        },
+        {
+          "id": "zoom",
+          "pose": [
+            0.031,
+            0.923,
+            -0.889,
+            -0.009,
+            0.778,
+            -1.098,
+            28.3,
+            [
+              -0.026,
+              0.784,
+              -1.081
+            ]
+          ],
+          "options": {},
+          "zoom": 3,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 89902,
+          "calls": 28,
+          "accumulationMs": 786,
+          "fov": 9.6073
+        },
+        {
+          "id": "low-side",
+          "pose": [
+            0.045,
+            0.805,
+            -1.021,
+            -0.022,
+            0.784,
+            -1.082,
+            22
+          ],
+          "options": {
+            "receiver": 0
+          },
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 215635,
+          "calls": 62,
+          "accumulationMs": 784,
+          "fov": 22
+        },
+        {
+          "id": "matte-cedar",
+          "pose": [
+            0.091,
+            0.843,
+            -1.101,
+            0.018,
+            0.787,
+            -1.16,
+            24
+          ],
+          "options": {
+            "finish": 0
+          },
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 95854,
+          "calls": 48,
+          "accumulationMs": 784,
+          "fov": 24
+        },
+        {
+          "id": "flat-tip",
+          "pose": [
+            -0.014,
+            0.866,
+            -1.001,
+            -0.029,
+            0.784,
+            -1.075,
+            23,
+            [
+              -0.031,
+              0.7843,
+              -1.069
+            ]
+          ],
+          "options": {
+            "relief": 0
+          },
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 113299,
+          "calls": 33,
+          "accumulationMs": 785,
+          "fov": 23
+        },
+        {
+          "id": "curve-pages",
+          "pose": [
+            0.031,
+            0.923,
+            -0.889,
+            -0.009,
+            0.778,
+            -1.098,
+            28.3,
+            [
+              -0.026,
+              0.784,
+              -1.081
+            ]
+          ],
+          "options": {
+            "curve": 0
+          },
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 292210,
+          "calls": 43,
+          "accumulationMs": 784,
+          "fov": 28.3
+        },
+        {
+          "id": "sharp-pages",
+          "pose": [
+            0.031,
+            0.923,
+            -0.889,
+            -0.009,
+            0.778,
+            -1.098,
+            28.3,
+            [
+              -0.026,
+              0.784,
+              -1.081
+            ]
+          ],
+          "options": {
+            "lens": false
+          },
+          "zoom": 1,
+          "w": 1600,
+          "h": 1000,
+          "samples": 48,
+          "triangles": 292309,
+          "calls": 43,
+          "accumulationMs": 784,
+          "fov": 28.3
+        }
+      ]
+    }
+  ],
+  "culling": {
+    "pages-all": {
+      "changedPixels": 0,
+      "maxError": 0
+    },
+    "tip-all": {
+      "changedPixels": 0,
+      "maxError": 0
+    },
+    "edge-all": {
+      "changedPixels": 0,
+      "maxError": 0
+    }
+  }
+}

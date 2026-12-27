@@ -20,3 +20,7 @@
 通常の実行に変換は不要。各素材ページで 2K（漆喰のみ 1K）の JPG を選び、Diffuse、nor_gl、Rough を作業用フォルダに保存する。ファイル名は素材 ID と種類をハイフンで結ぶ。たとえば american_walnut_veneer-Diffuse.jpg。Alps Field は Tonemapped JPG を alps_field.jpg とする。対応は https://api.polyhaven.com/files/ に各素材 ID を続けて確認できる。
 
 そのフォルダから [tools/pack.py](tools/pack.py) を Python 3、NumPy と Pillow で実行。色の平均とコントラストを調整し、木材を再着色できるようにした。末尾が -nr のファイルは法線 XY と粗さを RGB に格納している。cloth、velvet、paper、leather はこのスクリプトで数値的に生成した。assets/indirect.bin は光の数値、assets/reflection.webp は上記の素材を配置した室内から計算した反射用のアトラス。docs/plates の画像はブラウザで描いた本作の比較記録。
+
+## 実験02
+
+実験01の部屋、ライブラリ、素材を継承した。紙の繊維、綴じ糸、鉛筆の刻印・塗膜・削り跡、消しゴム、木材の導管を [02](02/) のコードで作成。文字にはブラウザから利用できるシステム書体を使う。追加のフォントファイルは同梱していない。[光のデータ](02/light/)はこの立体から計算し、比較画像にはブラウザの描画結果を使用した。制作時に内蔵画像生成で作った独立した参考画像は、色と構図を検討するための資料で、配信データと比較画像には含まれない。元の素材のライセンスと本リポジトリの [権利表記](LICENSE) を継続する。
