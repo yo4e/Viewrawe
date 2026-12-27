@@ -186,3 +186,14 @@ node 03/tools/stitch.mjs
 [フィラデルフィアの歴史地区の建具資料](https://www.phila.gov/media/20190213124021/Historic-District-Rittenhouse-Fitler-Manual.pdf#page=27) を参考に、縦框、上下の桟と錠を受ける中桟、面を取った羽目板、留めに切った押縁を組んだ。[握り玉と真鍮の座金](../../docs/plates-03/stages/19-grip.webp)、[蝶番](../../docs/plates-03/stages/19-hinge.webp)、[手と鍵の当たる部分を再調整](../../docs/plates-03/stages/19-worn.webp)。最後の画像は露出も違う。閉じた状態専用。ほぞや内部の機構、戸の向こうの部屋はない。`node 03/tools/entry.mjs` で72部品の組み合わせや隣の建具と幅木との表面交差、64個の閉じたメッシュの位相、鍵穴を抜ける5本の光線と外側の対照1本を検査する。
 
 [旧配置の床の影](../../docs/plates-03/stages/19-oldshadow.webp) と [更新後](../../docs/plates-03/stages/19-newshadow.webp)。柱の位置が変わっても以前の床の光が残り、隅に黒い四角が生じた。880 × 550、露出1.782、絞り0、静止14サンプル。西のカメラ (−1.298, .372, 1.747) m、目標 (−1.66, .05, 2.101) m、画角41度。元のJPEGをLに変換し、左上 (533,253) から 37 × 21 画素の平均を測定。床の照明を現状に合わせると 0.96 から 17.49 へ回復。東も (1.283, .286, 1.383) m から (1.496, .026, 2.1) m へ36度、(102,262) から32 × 11画素で 1.43 → 28.74。0〜255の階調。比較時の床の基準サンプル数は17と19、頂点20と19。完成版では全受光面を一緒に作り直す。
+
+## 20 額装した植物画
+
+[シダ](../../docs/plates-03/stages/20-polypody.webp)、[月桂樹](../../docs/plates-03/stages/20-laurel.webp)、[ナナカマド](../../docs/plates-03/stages/20-rowan.webp)。図柄は `engrave.js` で葉の縁、軸、葉脈、実、網掛けと点描を作ったオリジナルの習作。標本の同定用ではない。`node 03/tools/press.mjs` で3枚を再描画できる。`playwright-core` と Chrome を使用。文字は実行環境のシステム書体で画像化し、書体ファイルを配布しない。
+
+- [Polypodium vulgare](https://www.ema.europa.eu/en/documents/herbal-report/assessment-report-polypodium-vulgare-l-rhizoma_en.pdf#page=7) は葉裏の黄色から褐色の胞子嚢群を二列に配置。
+- [Laurus nobilis](https://landscapeplants.oregonstate.edu/plants/laurus-nobilis) は互生する葉のゆるい波、黒い実、別図に淡い花。
+- [Sorbus aucuparia](https://extension.usu.edu/treebrowser/catalog/mountain-ash-european-rowan) は鋸歯のある小葉と赤い果実。彩色と点描を[版画の技法例](https://www.metmuseum.org/art/collection/search/830253)から着想した。資料画像の流用はない。
+- [紙作品の額装](https://www.loc.gov/preservation/care/mat)を調べ、厚紙の窓の下に絵を配置。紙からガラスの表まで 4.702 mm。`node 03/tools/frames.mjs` は各16部品を周囲の建具と漆喰に対して検査。ガラス越しに見える絵は光を受ける面。明るい遠景と室内が額のガラスに重なる分は、枠ごとに別の鏡像視点から投影する。小さく投影されるときは省略。
+
+[マットを継いだ試作](../../docs/plates-03/stages/20-board.webp)、[一体の厚紙に窓を切り抜いた版](../../docs/plates-03/stages/20-reflection.webp)、[そのガラス反射だけを切った状態](../../docs/plates-03/stages/20-open.webp)。カメラ (−1.084, 1.173, 1.839) m、目標 (−1.082, 1.124, 2.118) m、画角25度、940 × 588、露出1.89、絞り0、静止14サンプル。元のJPEG画面の左上から (148,110)〜(292,146) の144 × 36画素のLの標準偏差は3.790、1.226、1.270。厚紙の下側 (115,300) から323 × 31画素では3.267、1.744、1.738。初回は全体の光の基準数15。改良時は全体15のまま、版と厚紙の5,454頂点だけ最低144に引き上げ、面内での平滑化距離も変えた。厚紙では形状と紙質も同時に変えており、単一の要因の効果とは言えない。

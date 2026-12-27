@@ -1,3 +1,4 @@
+import {pictures} from './objects/herbarium.js';
 import {entry} from './objects/entry.js';
 import {fittings} from './objects/ironwork.js';
 import {casements} from './objects/sash.js';
@@ -21,7 +22,7 @@ import {computer} from './objects/computer.js';
 import {room as study} from '../02/scene.js';
 import {kiln} from './objects/kiln.js';
 
-export function room(mat,pattern,solved){
+export function room(mat,pattern,solved,pages){
   const root=study(mat);
   root.remove(...root.children.filter(o=>o.isMesh&&(o.material.userData.kind==='timber'||
     o.geometry.type==='CylinderGeometry'&&o.position.y<1||
@@ -34,6 +35,9 @@ export function room(mat,pattern,solved){
   root.remove(...door);entry(root,mat);
   plaster(root,mat);skirting(root,mat);
   timbers(root,mat);
+  const prints=root.children.filter(o=>o.isGroup&&[.865,-1.009,-.971].includes(o.position.x));
+  if(prints.length!==3)throw Error('Unknown frames');
+  root.remove(...prints);pictures(root,mat,pages);
   const original=root.children.find(o=>o.material?.userData.kind==='floor');
   root.remove(original);boards(root,mat);
   function replace(label,make){

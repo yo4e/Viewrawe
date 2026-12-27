@@ -1,3 +1,4 @@
+import {printPanes} from './objects/herbarium.js';
 import {glazing} from './objects/sash.js';
 import {glassPlane} from './objects/computer.js';
 // Finite planar receivers. From the reflected eye each surface is its own
@@ -6,11 +7,11 @@ import {glassPlane} from './objects/computer.js';
 import * as T from '../vendor/three.module.js';
 const vec=(x,y,z)=>new T.Vector3(x,y,z);
 export const receivers=[
-  ...glazing(),glassPlane(),
+  ...glazing(),...printPanes(),glassPlane(),
   {key:'coffee',origin:vec(.15,.84953,-1.39),normal:vec(0,1,0),axis:vec(1,0,0),w:.083,h:.083}
 ];
 export function mirrorState(){
-  const result={mirror:{value:1}};
+  const result={glazeArt:{value:1},mirror:{value:1}};
   for(const {key} of receivers){
     result[key+'Image']={value:null};
     result[key+'Valid']={value:0};
@@ -44,9 +45,10 @@ export function planar(renderer,scene,groups,cut,state,type,small){
       const height=delta.dot(normal);
       const px=w*renderer.domElement.height*camera.projectionMatrix.elements[5]/(2*Math.max(.008,delta.length()));
       if(height<.001||px<9)continue;
+      if(o.smallPane&&(!state.glazeArt.value||px<42))continue;
       const resolution=still?(small?448:832):(small?192:320);
       const width=Math.min(resolution,Math.max(128,Math.ceil(px/128)*128));
-      valid.value=T.MathUtils.smoothstep(px,9,29);
+      valid.value=o.smallPane?T.MathUtils.smoothstep(px,42,118):T.MathUtils.smoothstep(px,9,29);
       // Reuse the reflected image across sub-pixel jitter. Keep the pupil
       // of a very close lens small enough to preserve the reflected rim.
       if(rt.width===width&&o.still===still&&eye.distanceToSquared(camera.position)<(still?1.42e-6:1e-13))continue;

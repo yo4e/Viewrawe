@@ -3,6 +3,7 @@ import {rug} from './rug.js';
 import {weaver} from './loom.js';
 import {through} from './gate.js';
 import {planar} from './mirrors.js';
+import {loadSheets} from './objects/herbarium.js';
 import {readProbes,bakeProbes,attachProbe} from './probe.js';
 import {cutList} from '../src/visibility.js';
 import {fuzz} from './fuzz.js';
@@ -37,13 +38,13 @@ export async function build(renderer,makeScene,progress) {
     if(!response.ok)throw Error('Shape '+name+' HTTP '+response.status);
     return new Int16Array(await response.arrayBuffer());
   };
-  const [{mat,backdrop},probes,lighting,bytes,pattern,solved]=await Promise.all([
+  const [{mat,backdrop},probes,lighting,bytes,pattern,solved,pages]=await Promise.all([
     surfaces(),bake?null:readProbes(),fields(),
     fetch('03/light/vertices.bin').then(r=>{
       if(!r.ok)throw Error('Light data HTTP '+r.status);
       return r.arrayBuffer();
     }),
-    rest('loom'),rest('warp')
+    rest('loom'),rest('warp'),loadSheets()
   ]);
   Object.assign(state,lighting);
   state.alpine={value:backdrop};
@@ -51,7 +52,7 @@ export async function build(renderer,makeScene,progress) {
   progress('書斎の道具を組み立てています');
   await new Promise(requestAnimationFrame);
   performance.mark('materialsReady');
-  const model=makeScene(mat,pattern,solved);
+  const model=makeScene(mat,pattern,solved,pages);
   performance.mark('modellingReady');
   const groups=compile(model);
   performance.mark('geometryReady');

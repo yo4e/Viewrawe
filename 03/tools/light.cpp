@@ -26,7 +26,7 @@ V lo(V a,V b){return {min(a.x,b.x),min(a.y,b.y),min(a.z,b.z)};}
 V hi(V a,V b){return {max(a.x,b.x),max(a.y,b.y),max(a.z,b.z)};}
 struct Tri {int a,b,c;V p,e,f,center;};
 struct Node {V l,h;int first,end,left,right,axis;};
-enum Kind {Skip,Room,Leaf,Pen,Desk,Binding,Studio,Screen,Bulb,Deck,Ground,Rug};
+enum Kind {Skip,Room,Leaf,Pen,Desk,Binding,Studio,Screen,Bulb,Deck,Ground,Rug,Sheet};
 vector<int> tag;
 vector<V> P,N,rho;
 vector<Tri> tris;
@@ -238,7 +238,7 @@ void smooth(vector<V>& f,int times){
         fill(sums.begin(),sums.end(),V{});fill(weights.begin(),weights.end(),0);
         auto link=[&](int a,int b){
             V d=P[a]-P[b];
-            float a2=tag[a]==Room?.0025f:tag[a]==Pen?1.6e-6f:tag[a]==Studio?.000017f:8.e-6f;
+            float a2=tag[a]==Room?.0025f:tag[a]==Sheet?.000186f:tag[a]==Pen?1.6e-6f:tag[a]==Studio?.000017f:8.e-6f;
             float w=max(0.f,dot(N[a],N[b])-.66f)*(a2/(a2+dot(d,d)));
             sums[a]=sums[a]+f[b]*w;weights[a]+=w;
         };
@@ -367,6 +367,9 @@ int main(int argc,char**argv){
         auto s=vertex(i);
         if(tag[i]==Skip||tag[i]==Bulb) {direct[i]={.22f,.21f,.20f};return;}
         int count=(tag[i]==Room||tag[i]==Studio||tag[i]==Desk||tag[i]>=Deck)?S:S*2;
+        // Smooth sheets viewed against the light reveal sampling error
+        // before textured surfaces do. Spend extra rays only on those.
+        if(tag[i]==Sheet)count=max(144,count);
         direct[i]=windowLight(s.p,s.n,count,i)+fixture(s.p,s.n,count,i+53,&glow[i]);
     });
     smooth(direct,2);report("windows");
@@ -378,9 +381,9 @@ int main(int argc,char**argv){
         return h<.41f?V{.08f,.094f,.126f}:h<.78f?V{.76f,.57f,.39f}:V{.22f,.33f,.49f};
     };
     for(int i=0;i<M;i++)field[i]=direct[i]+screen(i);
-    parallel(M,[&](int i){first[i]=transport(vertex(i),field,S,i);});
+    parallel(M,[&](int i){first[i]=transport(vertex(i),field,tag[i]==Sheet?max(144,S):S,i);});
     smooth(first,2);report("one bounce");
-    parallel(M,[&](int i){second[i]=transport(vertex(i),first,max(4,S/2),i+981);});
+    parallel(M,[&](int i){second[i]=transport(vertex(i),first,max(tag[i]==Sheet?72:4,S/2),i+981);});
     smooth(second,2);report("two bounces");
     for(int i=0;i<M;i++){
         // A small tail estimates higher orders of the diffuse transport.
