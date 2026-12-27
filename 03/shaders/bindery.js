@@ -2,6 +2,8 @@ import {ornament} from '../objects/tools.js';
 import {craft,brdf,finish} from './shared.js';
 
 const scroll=`
+  uniform sampler2D laidPaper;
+  uniform float variegated;
   float leafRule(float value,float width,float pixel){
     float coverage=1.-smoothstep(max(width-pixel,-width),width+pixel,abs(value));
     return coverage*min(1.,width/max(pixel,.00001));
@@ -125,8 +127,46 @@ export function bindSurface(s,key){
     float strike=back?max(title,max(band,ornaments)):0.;
     float faded=(part==11.||part==15.||mod(id,13.)==6.)?.124:1.;
     float foil=back?max(title,max(band,ornaments*faded)):0.;
-    float gilt=foil;
-    float pressDepth=.044*labelWear-.077*strike;
+    // A half binding has a leather spine and two leather triangles.
+    // Work in the unreversed face coordinates of the cover board.
+    float faceX=x*.99375+.5;
+    vec2 side=vec2(faceX,y);
+    float edge=min(y,1.-y);
+    float run=max(max(.194-faceX,.04-edge)*1.12,
+      max(faceX-.942,faceX-.758-edge*1.529));
+    run+=.0012*(age.r-.5)+.00071*(speck.g-.5);
+    float grainWidth=clamp(.45*fwidth(run),.00032,.004);
+    float deckle=(1.-smoothstep(-grainWidth,grainWidth,run));
+    float halfBound=mod(id,4.)==0.||id==51.||id==58.?1.:0.;
+    float boardMask=back?0.:variegated;
+    float marbled=boardMask*deckle*halfBound;
+    float inkSet=mod(floor(id*.25),2.);
+    vec2 offset=vec2(sin(id*1.93),cos(id*2.84));
+    vec2 tank=(side-.5)*(.765+.14*cos(id*.73))+.5+offset*.031;
+    if(mod(id,3.)==1.)tank=1.-tank;
+    tank+=.00128*(age-.5)+.00048*(speck-.5);
+    vec3 mottled=texture2D(laidPaper,vec2(.5*(inkSet+tank.x),tank.y)).rgb;
+    float fleck=smoothstep(.64,.898,age.y*.791+speck.r*.461);
+    vec3 printed=mix(mottled,vec3(.476,.326,.159),.09+.407*fleck);
+    dye=mix(dye,printed*(.89+.46*(speck.r-.5)+.482*(age.r-.5)),marbled);
+    float welt=leafRule(run-.012,.00178,grainWidth);
+    float groove=leafRule(run-.019,.00099,grainWidth);
+    float pair=max(welt,groove)*halfBound;
+    float shape=max(abs(faceX-.5)*1.049,abs(y-.5)*1.004);
+    float ruled=max(leafRule(shape-.392,.00108,width),leafRule(shape-.408,.0023,width));
+    float central=dieAt(part+64.,vec2((faceX-.5)*2.67,(.521-y)*3.84)+.5);
+    float boardGold=max(pair,(1.-halfBound)*max(ruled,central));
+    float stamp=boardGold*boardMask;
+    strike=max(strike,stamp);
+    float rich=(mod(id,3.)==1.?1.:.105);
+    float gilt=max(foil,stamp*mix(rich,.718,halfBound));
+    // Scored hinge at the front of the board. It remains on full bindings.
+    float crease=(faceX-.031-.0018*(age.r-.5))/.012;
+    float score=boardMask*exp2(-crease*crease*1.84);
+    float lip=boardMask*halfBound*exp2(-run*run*49081.);
+    dye*=1.-.24*score-.211*lip;
+    float pressDepth=.044*labelWear-.077*strike-.156*marbled-.492*score-.116*lip;
+    dye*=1.-boardMask*halfBound*.463*leafRule(run,.00137,grainWidth);
     vec3 coined=impression(vRoom,geoWorld,pressDepth);
     dye*=1.-.317*strike;
     float abrasion=smoothstep(.597,.872,.413*speck.r+.743*age.y+.116*weave);
@@ -135,9 +175,9 @@ export function bindSurface(s,key){
     vec3 sheenColor=mod(id,7.)==2.?vec3(.656,.629,.509):mod(id,7.)==5.?vec3(.798,.482,.191):vec3(.777,.466,.132);
     vec3 metal=sheenColor*(1.+.25*(age.y-.5)+.143*weave);
     diffuseColor.rgb=mix(dye,metal,gilt);
-    roughnessFactor=clamp(mix(.537+.213*cloth-.084*rubbed,.377,gilt)+.216*(age.g-.5),.214,.932);
+    roughnessFactor=clamp(mix(mix(.537+.213*cloth-.084*rubbed,.737,marbled),.377,gilt)+.216*(age.g-.5),.214,.932);
     metalnessFactor=gilt*.724;
-    normal=normalize(normal+mat3(viewMatrix)*(wear*.167+pores*(.239-.087*gilt)-coined)*detail);
+    normal=normalize(normal+mat3(viewMatrix)*(wear*.167+pores*(.239-.087*gilt+.114*score)-coined)*detail);
   `);
   finish(s,`
     float access=smoothstep(.002,.115,received.g);

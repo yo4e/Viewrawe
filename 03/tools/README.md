@@ -939,3 +939,15 @@ work/fold work/scene.dat 03/light/vertices.bin work/deck.rgba
 |引き|.009054|.005634|.006408|.003489|
 
 `--integrate` を外すと通常の24サンプルで静止した結果と比べられる。引きの変化の誤差はこの試験でも.006440から.003404に減った。一方、96サンプル基準での引きの最大変化は両方.153529。輪郭の飛びなど最大の不安定さは残り、自由移動の全条件を保証するものではない。
+
+### 64　半革装とマーブル紙
+
+[Jaffer の水面に絵の具を落とす変形](https://people.csail.mit.edu/jaffer/Marbling/Dropping-Paint) と [櫛の経路](https://people.csail.mit.edu/jaffer/Marbling/Serpentine) を参考にした。6色の染料を想定し、櫛を動かす向き、渦の回転、滴が広がる順番を逆に辿って紙の各位置の色を得る。境界に小さな揺れを加え、1画素当たり4 × 4地点で色を平均する。滴より前の単純な同心円に戻る場合もある。粘性、拡散、乾燥の物理計算はしていない。色と染め方は独自の設計。
+
+[無地](../../docs/plates-03/stages/64-plain.webp)・[マーブル紙](../../docs/plates-03/stages/64-shell.webp)・[革の溝](../../docs/plates-03/stages/64-hinge.webp)・[角](../../docs/plates-03/stages/64-corner.webp)・[渦の擦れ](../../docs/plates-03/stages/64-dye.webp)・[櫛目](../../docs/plates-03/stages/64-rake.webp)・[棚の奥](../../docs/plates-03/stages/64-folio.webp)・[革装](../../docs/plates-03/stages/64-blind.webp)。表紙の上に表示する2種の色材は合計2048 × 1472。表面の傷・革と紙の反射の差・角の補強・箔・溝は3Dの材質側で組み合わせる。押し線は表面勾配の変化を使うため、輪郭そのものに段差は出ない。`lab.configure({variegated:0})` で表紙板の装飾を外せる。
+
+```sh
+clang++ -O3 -std=c++17 -pthread 03/tools/tank.cpp -o work/tank
+work/tank work/case.ppm
+python3 -c "from PIL import Image; Image.open('work/case.ppm').save('03/laid.webp',quality=94,method=6)"
+```

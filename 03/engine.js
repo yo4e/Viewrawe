@@ -81,7 +81,7 @@ export async function build(renderer,makeScene,progress) {
   performance.mark('materialsReady');
   const model=makeScene(mat,pattern,solved,pages);
   performance.mark('modellingReady');
-  Object.assign(state,shells(model),{pigment:{value:marbling()}});
+  Object.assign(state,shells(model),{laidPaper:{value:pages.laid},variegated:{value:1},pigment:{value:marbling()}});
   const groups=compile(model);
   flitches(model,groups);
   performance.mark('geometryReady');

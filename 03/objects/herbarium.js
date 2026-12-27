@@ -13,7 +13,7 @@ const plates=[
 ];
 export async function loadSheets(){
   const loader=new T.TextureLoader(),pages={};
-  await Promise.all([...plates.map(([key])=>key),'lakeshore','dyestuff'].map(async key=>{
+  await Promise.all([...plates.map(([key])=>key),'lakeshore','dyestuff','laid'].map(async key=>{
     const t=await loader.loadAsync('03/'+key+'.webp');
     t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
     if(key==='dyestuff'){
