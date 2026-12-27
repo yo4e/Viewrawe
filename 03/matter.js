@@ -347,3 +347,22 @@ export function napTile(){
     c[2]=.493+.284*tilt+.369*comb+.47*ridge+.191*speck;
   },1.18);
 }
+
+// A brushed bundle. The x coordinate wraps once around a ply. The y
+// coordinate follows the strand, so lint and occasional deeper slubs
+// remain attached as the knit bends and changes direction.
+export function woolTile(){
+  const size=256,rand=rnd(351821),q=noise(rand,256);
+  return field(size,(x,y,v)=>{
+    const migration=6*q(x/64,y/32,4,8)+3*q(x/32,y/16,8,16);
+    const u=x+migration;
+    const waves=q(u/16,y/32,16,8);
+    const soft=q(u/4,y/16,64,16);
+    const fine=q(u,y/8,256,32);
+    const ends=q(x,y/2,256,128);
+    const grit=rand()+rand()-1;
+    v[0]=.5+.219*waves+.494*soft+.744*fine+.455*ends+grit*.175;
+    v[1]=.28*waves+.42*soft+.58*fine+.274*ends+.23*grit;
+    v[2]=.5+.782*waves+.347*soft+.114*grit;
+  },1.461);
+}

@@ -1,4 +1,4 @@
-import {stitchSurfaces} from './shaders/yarn.js';
+import {stitchSurfaces,trimSurface} from './shaders/yarn.js';
 import {nap} from './shaders/nap.js';
 import {paperSurface} from './shaders/papers.js';
 import {bindSurface} from './shaders/bindery.js';
@@ -12,7 +12,7 @@ import {pores} from '../02/walnut.js';
 import {fixture} from './shaders/fixture.js';
 import {mirrorState} from './mirrors.js';
 import {saddleSurface} from './shaders/saddle.js';
-import {napTile,strainTile,grainTile,rayTile,glazeTile,corkTile,cremaTile,satinTile,patinaTile} from './matter.js';
+import {woolTile,napTile,strainTile,grainTile,rayTile,glazeTile,corkTile,cremaTile,satinTile,patinaTile} from './matter.js';
 import * as T from '../vendor/three.module.js';
 import {illuminate as incoming} from '../02/daylight.js';
 import {kilnShader} from './shaders/kiln.js';
@@ -25,7 +25,7 @@ export async function fields(){
     t.flipY=false;t.anisotropy=8;
     state[key+'Light']={value:t};
   }));
-  return {...state,napField:{value:napTile()},pile:{value:1},strainField:{value:strainTile()},grainField:{value:grainTile()},rayField:{value:rayTile()},patinaField:{value:patinaTile()},satinField:{value:satinTile()},glazeField:{value:glazeTile()},corkField:{value:corkTile()},cremaField:{value:cremaTile()},aperture:{value:.327},...mirrorState(),...gateState(),surface:{value:1}};
+  return {...state,woolField:{value:woolTile()},napField:{value:napTile()},pile:{value:1},strainField:{value:strainTile()},grainField:{value:grainTile()},rayField:{value:rayTile()},patinaField:{value:patinaTile()},satinField:{value:satinTile()},glazeField:{value:glazeTile()},corkField:{value:corkTile()},cremaField:{value:cremaTile()},aperture:{value:.327},...mirrorState(),...gateState(),surface:{value:1}};
 }
 
 export function illuminate(m,state){
@@ -38,6 +38,6 @@ export function illuminate(m,state){
     previous(s);
     s.fragmentShader='uniform float mirror, surface;\n'+s.fragmentShader;
     fixture(s,u);receive(s,u.receive);
-    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component);bindSurface(s,component);paperSurface(s,component,u);saddleSurface(s,component);nap(s,component);stitchSurfaces(s,u)}
+    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component);bindSurface(s,component);paperSurface(s,component,u);saddleSurface(s,component);nap(s,component);stitchSurfaces(s,u);trimSurface(s,component)}
   };
 }

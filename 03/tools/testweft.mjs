@@ -1,4 +1,5 @@
 import * as T from '../../vendor/three.module.js';
+import {check} from './solid.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {cushions} from '../objects/cushions.js';
@@ -38,3 +39,6 @@ for(const [i,o] of [new T.Mesh(surface,m),...fabric.children].entries()){
 }
 console.log({intersectionCount:count});
 assert.equal(count,0);
+for(const [i,chi] of [[2,8],[3,2632],[4,2064]]){
+  check(fabric.children[i].geometry,chi);
+}

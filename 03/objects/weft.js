@@ -1,3 +1,4 @@
+import {edge} from './edging.js';
 import * as T from '../../vendor/three.module.js';
 import {Skin,mesh,material,repeat} from '../forms.js';
 import {knit} from './stitch.js';
@@ -53,5 +54,5 @@ export function weft(g,mat,bytes){
     m.userData.knit={cols,rows,sign};
     mesh(g,m,layer).name='Throw';
   }
-  return cloth;
+  edge(g,mat,cloth);return cloth;
 }

@@ -10,6 +10,7 @@ export function relief(sign=1){
   const {position:P,normal:N,wind:F,along:D}=mesh.attributes;
   const heights=new Float32Array(size*size).fill(-2.864);
   const shape=new Float32Array(size*size*3);
+  const courses=new Float32Array(size*size);
   const tex=new Uint8ClampedArray(size*size*4);
   const pick=(p,i,k)=>p.getComponent(i,k);
   const X=i=>P.getX(i)*size/knit.w;
@@ -32,6 +33,9 @@ export function relief(sign=1){
       if(z<heights[index])continue;
       if(heights[index]<-2.7)covered++;
       heights[index]=z;
+      // Signed displacement to the supplying course, not the nearest
+      // row on the support. This keeps stripe boundaries knitted.
+      courses[index]=-(y+.5)/size;
       const phase=3*atan2(sample(F,2),sample(F,1))-tau*9*sample(F,0);
       const valley=pow(.5-.5*cos(phase),3);
       const grad=.273*sin(phase);
@@ -59,7 +63,7 @@ export function relief(sign=1){
     tex[4*id]=128+127*shape[id*3];
     tex[4*id+1]=128+127*shape[id*3+1];
     tex[4*id+2]=255*tone;
-    tex[4*id+3]=255*clamp(.5+h*.181);
+    tex[4*id+3]=128+122*courses[id];
   }
   return {texture:tile(tex,size),coverage:covered/(size*size)};
 }

@@ -106,7 +106,7 @@ async function open(){
     const stats=film.expose(w,h,still?sample:0,still,target);
     if(first)performance.mark('firstSubmit');
     if(still)sample++;
-    status={...stats,loops:world.weave.stats.stitches,loopTriangles:world.weave.stats.triangles,run,target,scale:quality.scale,done:still&&sample>=target,
+    status={...stats,fluff:world.weave.stats.hairs,loops:world.weave.stats.stitches,loopTriangles:world.weave.stats.triangles,run,target,scale:quality.scale,done:still&&sample>=target,
       interval:delta,readyMs,accumulationMs:still?performance.now()-stillStart:0};
     if(!meter.hidden)meter.textContent=
       w+' × '+h+'   '+(still?sample+' / '+target:'移動中')+
