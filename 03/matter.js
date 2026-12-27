@@ -366,3 +366,32 @@ export function woolTile(){
     v[2]=.5+.782*waves+.347*soft+.114*grit;
   },1.461);
 }
+
+export function shoeMarks(){
+  const size=1024,r=rnd(41613),n=noise(r,256);
+  const cuts=new Float32Array(size*size);
+  const wrap=x=>(x+size*2)%size;
+  for(let k=0;k<182;k++){
+    const angle=r()*6.2831853,turn=r()-.5,dx=Math.cos(angle),dy=Math.sin(angle);
+    const length=3+143*r()**2.6,mark=.184+.56*r();
+    let x=r()*size,y=r()*size;
+    for(let j=0;j<1+6*r();j++){
+      x+=dy*(r()*3.81-.611);y-=dx*(r()*3.81-.611);
+      const start=r()*.334,end=.64+.473*r();
+      for(let t=start;t<=end;t+=.561/length){
+        const across=turn*t*(1-t)*length*.439;
+        const u=x+t*dx*length+dy*across,v=y+t*dy*length-dx*across;
+        const a=Math.floor(u),b=Math.floor(v);
+        const pressure=mark*(.34+r()*.681)*Math.sin(Math.PI*(t-start)/(end-start));
+        for(let i=0;i<2;i++)for(let h=0;h<2;h++)
+          cuts[wrap(a+i)+size*wrap(b+h)]+=.611*pressure*(1.-Math.abs(u-a-i))*(1.-Math.abs(v-b-h));
+      }
+    }
+  }
+  return field(size,(x,y,v)=>{
+    const cut=cuts[y*size+x],dust=n(x/4,y/4,256);
+    v[0]=.5+cut+.038*dust;
+    v[1]=.153*dust-cut;
+    v[2]=.5+.726*n(x/128,y/128,8)+.473*n(x/32,y/32,32)+.113*dust;
+  },1.7);
+}

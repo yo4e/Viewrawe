@@ -26,7 +26,7 @@ V lo(V a,V b){return {min(a.x,b.x),min(a.y,b.y),min(a.z,b.z)};}
 V hi(V a,V b){return {max(a.x,b.x),max(a.y,b.y),max(a.z,b.z)};}
 struct Tri {int a,b,c;V p,e,f,center;};
 struct Node {V l,h;int first,end,left,right,axis;};
-enum Kind {Skip,Room,Leaf,Pen,Desk,Binding,Studio,Screen,Bulb,Deck};
+enum Kind {Skip,Room,Leaf,Pen,Desk,Binding,Studio,Screen,Bulb,Deck,Ground,Rug};
 vector<int> tag;
 vector<V> P,N,rho;
 vector<Tri> tris;
@@ -67,7 +67,8 @@ template<bool any,int mode=0> Hit ray(V p,V d,float limit){
             continue;
         }
         for(int i=node.first;i<node.end;i++){
-            auto &t=tris[i];if((mode==1&&tag[t.a]!=Leaf)||(mode==2&&tag[t.a]!=Deck))continue;V s=p-t.p,r=cross(d,t.f);
+            auto &t=tris[i];if((mode==1&&tag[t.a]!=Leaf)||(mode==2&&tag[t.a]!=Deck)
+               ||(mode==3&&tag[t.a]!=Ground)||(mode==4&&tag[t.a]!=Rug))continue;V s=p-t.p,r=cross(d,t.f);
             float det=dot(t.e,r);
             if(fabsf(det)<1e-13f)continue;
             float u=dot(s,r)/det;
@@ -277,6 +278,18 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
                 break;
             }
             if(depth[i]<0)return;
+        }else if(level==7||level==8){
+            // Keep the receivers independent at the transition to the rug.
+            // The floor sees the knotted fringe even if we look beneath it.
+            const bool floor=level==7;
+            const V origin=floor?V{3.864f*u,.013f,.11f+4.14f*v}:V{.04f+2.524f*u,.021f,.22f+2.184f*v};
+            if(floor&&fabsf(origin.x-.04f)<1.193f&&fabsf(origin.z-.22f)<1.022f)return;
+            Hit h=floor?ray<false,3>(origin,{0,-1,0},.022f):ray<false,4>(origin,{0,-1,0},.022f);
+            if(h.i<0)return;
+            const auto &t=tris[h.i];
+            V n=unit(N[t.a]*(1-h.u-h.v)+N[t.b]*h.u+N[t.c]*h.v);
+            if(n.y<.54f)return;
+            s={t.p+t.e*h.u+t.f*h.v+n*.000023f,n};
         }else if(level==0){
             s={{-.069f+.46f*u,.770018f,-1.15f+.37f*v},{0,1,0}};
         }else if(level==3){
@@ -303,7 +316,7 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
             V n=unit(N[t.a]*(1-h.u-h.v)+N[t.b]*h.u+N[t.c]*h.v);
             s={t.p+t.e*h.u+t.f*h.v+n*.000012f,n};
         }
-        if(level!=6)depth[i]=s.p.y;
+        if(level!=6)depth[i]=s.p.y+.021f;
         int k=(level==2&&fabsf(u)<.255f)?S*2:S;
         data[i]=windowLight(s.p,s.n,k,i+3371)+fixture(s.p,s.n,k,i+573,&gloss[i])+transport(s,field,k,i+236);
     });
@@ -329,7 +342,7 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
     };
     pass(1);pass(1);if(level!=0)pass(2);
     // Padding for bilinear and mip filtering across curved leaf silhouettes.
-    if(level==1||level==2||level==5)for(int k=0;k<12;k++){
+    if(level==1||level==2||level==5||level==7||level==8)for(int k=0;k<12;k++){
         tmp=data;
         for(int i=W+1;i<(H-1)*W-1;i++)if(data[i].y==0)
             for(int j:{i-1,i+1,i-W,i+W})if(data[j].y>0){tmp[i]=data[j];break;}
@@ -342,7 +355,7 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
 }
 
 int main(int argc,char**argv){
-    if(argc<4){fprintf(stderr,"light scene.dat vertex.bin samples [desk.rgb book.rgb point.rgb wide.rgb cover.rgba deck.rgba cabinet.rgb]\n");return 1;}
+    if(argc<4){fprintf(stderr,"light scene.dat vertex.bin samples [desk.rgb book.rgb point.rgb wide.rgb cover.rgba deck.rgba cabinet.rgb boards.rgb rug.rgb]\n");return 1;}
     auto start=chrono::steady_clock::now();
     auto report=[&](const char* s){fprintf(stderr,"%s %.2f s\n",s,chrono::duration<double>(chrono::steady_clock::now()-start).count());};
     readScene(argv[1]);report("BVH");
@@ -353,7 +366,7 @@ int main(int argc,char**argv){
     parallel(M,[&](int i){
         auto s=vertex(i);
         if(tag[i]==Skip||tag[i]==Bulb) {direct[i]={.22f,.21f,.20f};return;}
-        int count=(tag[i]==Room||tag[i]==Studio||tag[i]==Desk||tag[i]==Deck)?S:S*2;
+        int count=(tag[i]==Room||tag[i]==Studio||tag[i]==Desk||tag[i]>=Deck)?S:S*2;
         direct[i]=windowLight(s.p,s.n,count,i)+fixture(s.p,s.n,count,i+53,&glow[i]);
     });
     smooth(direct,2);report("windows");
@@ -379,6 +392,14 @@ int main(int argc,char**argv){
     for(int i=0;i<M;i++)glow[i]=visibility[i].x;
     save(argv[2],field,&glow);report("vertices");
     for(int i=0;i<M;i++)field[i]=field[i]+screen(i);
+    if(argc==6&&string(argv[5])=="boards"){
+        atlas(7,1728,1856,S,field,argv[4]);report("floor");return 0;
+    }
+    if(argc==6&&string(argv[5])=="rug"){
+        atlas(8,1360,1176,S,field,argv[4]);report("rug");return 0;
+    }
+    if(argc>=12){atlas(7,1728,1856,S,field,argv[11]);report("floor");}
+    if(argc>=13){atlas(8,1360,1176,S,field,argv[12]);report("rug");}
     if(argc==7&&string(argv[6])=="case"){
         atlas(6,patchW,patchH,S,field,argv[4]);report("drawers");
         atlas(3,1536,840,S,field,argv[5]);report("full top");return 0;

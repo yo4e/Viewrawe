@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three.module.js';
 import assert from 'node:assert/strict';
-export function check(g,chi){
+export function check(g,chi,quiet=false){
   const {position:p,normal:n}=g.attributes;
   for(const item of Object.values(g.attributes))assert.ok(item.array.every(Number.isFinite));
   const e=new Map(),dups=[],I=g.index.array;
@@ -25,7 +25,7 @@ export function check(g,chi){
   for(const [id,l] of e)if(l.length!==2||l[0]+l[1]!==0)dups.push(id);
   const actual=p.count-e.size+I.length/3;
   const result={vertices:p.count,faces:I.length/3,open:dups.length,reversed,sliver,chi:actual,cc:+(volume*1e6).toFixed(2),cm2:+(area*1e4).toFixed(2)};
-  console.log(result);
+  if(!quiet)console.log(result);
   assert.equal(dups.length,0);assert.equal(sliver,0);assert.equal(reversed,0);
   assert.equal(actual,chi);assert.ok(volume>0);return result;
 }

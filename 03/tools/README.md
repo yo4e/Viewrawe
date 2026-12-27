@@ -109,3 +109,11 @@ node 03/tools/stitch.mjs
 20距離で発見し、表の9点に10、14、15を加えた12距離で再検した。遠景の糸の陰影を残す長さ、谷への散乱、斜め方向の明るさを調整。この面での平均値は連続に近づくが、影の濃さの分布や個々の画素は変わる。20画素地点で標準偏差は対照19.1、立体24.7。
 
 赤い縞で別の問題を見つけた。色の変わり目が[直線](../../docs/plates-03/stages/11-printed.webp)のまま残るため、起伏の生成時に最も手前の糸の段までのずれも記録し、[遠景](../../docs/plates-03/stages/11-row.webp) と [立体](../../docs/plates-03/stages/11-volume.webp) の両方で段の色を引くようにした。この赤い接写の中央262 × 262画素では明度差が +2.26 から +3.23 へ増えた。直線の消失を優先した。結果はこのモデルの暫定照明での検証。WebP の掲載画像は記録用で JPEG の数値とは異なる。
+
+## 12 オークの床、前枠
+
+[荒い試作](../../docs/plates-03/stages/12-marks.webp) では斑点が不自然に目立った。既存の [Old Wooden Floor 01](https://polyhaven.com/a/old_wooden_floor_01) の26列の木目を継ぎ目ごとに分けて用いる。提供者と変換方法は [SOURCES.md](../../SOURCES.md)。[仮想の髄を通した板](../../docs/plates-03/stages/12-pith.webp)、[打ち込んだ釘](../../docs/plates-03/stages/12-clout.webp)、[斜光](../../docs/plates-03/stages/12-oak.webp) を比較。[Simulating the Structure and Texture of Solid Wood](https://www.cs.cornell.edu/projects/wood/simulating_the_structure_and_texture_of_solid_wood.pdf) を参考に、原木内の半径の変化を年輪と導管の出方に重ねた。樹種の実測パラメータを復元したわけではない。
+
+`node 03/tools/floor.mjs` が検査するのは77枚の板、622個の釘頭、埋めた窪み。板同士の境界箱の最小距離は0.558 mm。床板の光は、家具や房越しにも床自体を探す上向きの受光面で解き、常に上から見た物体で塗りつぶすのを避けた。中央の敷物で必ず隠れる範囲は省く。`boards.rgb` のサイズは 1728 × 1856。頂点の試作は14、17、20サンプル、床面の試作は17。
+
+低いカメラで[引き出し脇の角](../../docs/plates-03/stages/12-corner.webp) に黒い隙間が見つかり、[四つの開口を持つ前枠](../../docs/plates-03/stages/12-fit.webp)に変更した。`joins.mjs` でオイラー標数 −6 と全前板の交差なしを確認する。

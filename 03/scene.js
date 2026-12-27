@@ -1,3 +1,4 @@
+import {boards} from './objects/boards.js';
 import {weft} from './objects/weft.js';
 import {salon} from './objects/salon.js';
 import {writer} from './objects/writer.js';
@@ -16,6 +17,8 @@ import {kiln} from './objects/kiln.js';
 
 export function room(mat,pattern){
   const root=study(mat);
+  const original=root.children.find(o=>o.material?.userData.kind==='floor');
+  root.remove(original);boards(root,mat);
   function replace(label,make){
     const group=root.getObjectByName(label);
     if(!group)throw Error('Unknown fixture '+label);

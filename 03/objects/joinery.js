@@ -85,3 +85,25 @@ export function keyProfile(scale=1){
   }
   return outline.map(([x,y])=>[x*scale,y*scale]);
 }
+
+// Route the stops and the four openings out of one piece. Inside radii
+// follow those of the drawer fronts through the return at either end.
+export function faceFrame(fronts){
+  const s=new Skin(),D=13.6;
+  const exterior=path(430.6,624.91,2.13,5,22);
+  const rails=[[0,.874],[0,.39],[.126,.15],[.327,.023],[.471,0],
+    [D-1.325,0],[D-.71,.149],[D-.279,.492],[D-.044,.974],[D,1.361],[D,1.493]];
+  const outer=waist(s,exterior,rails);
+  join(s,outer);
+  const front=[],rear=[];
+  for(const [x,y,w,h] of fronts){
+    const rim=path(w+2.334,h+2.334,16.467,7,17);
+    const aperture=waist(s,rim,[[0,-.18],[.238,0],[D-.861,0],[D-.414,-.119],
+      [D-.126,-.388],[D-.023,-.601],[D,-.86]],x-178,396.5-y);
+    join(s,aperture,true);
+    front.push(aperture.at(-1));rear.push(aperture[0]);
+  }
+  cap(s,outer[0],rear,1,-1);
+  cap(s,outer.at(-1),front);
+  return soften(s.geometry()).rotateX(Math.PI/2);
+}

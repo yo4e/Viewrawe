@@ -106,3 +106,15 @@ assert.equal(swept.filter(o=>o.name==='Baluster').length,7);
 
 import {comb} from '../objects/comb.js';
 check(comb(),2);
+
+import {faceFrame} from '../objects/joinery.js';
+import {drawers} from '../objects/case.js';
+import {hits} from './overlap.mjs';
+const stop=new T.Mesh(faceFrame(drawers.slice(1)));
+stop.position.set(.178,.3965,-.98642);
+check(stop.geometry,-6);
+for(const [x,y,w,h,key,dy] of drawers.slice(1)){
+  const front=new T.Mesh(panel(w,h,key,dy));
+  front.position.set(x*.001,y*.001,-.9895);
+  assert.equal(hits(front,stop),false);
+}

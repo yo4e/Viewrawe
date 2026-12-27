@@ -1,7 +1,7 @@
 // A pedestal desk. The writing surface is at 770 mm. Maintain exactly
 // this datum for all the separate models of tools and papers above it.
 import {group,mesh} from '../forms.js';
-import {millwork,panel} from './joinery.js';
+import {millwork,panel,faceFrame} from './joinery.js';
 import {pulls,lock,revolving} from './brasses.js';
 
 export const drawers=[
@@ -9,7 +9,7 @@ export const drawers=[
   [178,181,399,181,false,0],
   [178,360,399,153,false,0],
   [178,517,399,135,false,0],
-  [178,652,399,111,true,27]
+  [178,649.3,399,111,true,27]
 ];
 
 function crown(g,stock){
@@ -106,8 +106,9 @@ function pedestal(g,stock){
     [61.81,5.93],[63.84,7.52],[65.82,8.03],[68.25,7.95],[69.99,6.33],[71.01,5.05],[73.83,4.1],[75.69,4.2],
     [77.12,4.84],[78.21,7.07],[78.61,8.34],[79.41,7.3],[80.02,5.27],[81.41,4.98],[82.67,5.09],[83.89,6.2],[84,8.4]
   ]);
-  for(const [x,y,w,h] of drawers.slice(1))
-    board(g,frame,x,y-h/2-6,-991,w+23,9,21,1.41);
+  const stop=mesh(g,frame,faceFrame(drawers.slice(1)),cx,396.5,-986.42);
+  stock.mark(stop,1);
+  stop.name='Cabinet face frame';
 }
 
 export function cabinet(g,mat){
