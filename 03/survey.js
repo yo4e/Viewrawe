@@ -3,7 +3,7 @@
 // A pick must also see what has just left the currently drawn frustum.
 import * as T from '../vendor/three.module.js';
 
-const leaf=48*3,fan=6;
+export const leaf=48*3,fan=6;
 function hierarchy(mesh){
   const g=mesh.geometry,p=g.attributes.position.array;
   const ids=g.userData.fullIndex||g.index.array;
@@ -110,5 +110,5 @@ export function survey(groups){
     for(const data of bvh)if(sphere(data,data.levels.length-1,0))return true;
     return false;
   }
-  return {hit,close,stats};
+  return {hit,close,stats,bvh};
 }

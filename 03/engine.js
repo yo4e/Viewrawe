@@ -1,6 +1,7 @@
 import {marbling} from './objects/resin.js';
 import {shells} from './boundary.js';
 import {flitches} from './flitches.js';
+import {screening} from './screening.js';
 import {survey} from './survey.js';
 import {varnishMirror,varnishState} from './local.js';
 import {sunlight} from './sky.js';
@@ -68,10 +69,10 @@ export async function build(renderer,makeScene,progress) {
     if(!r.ok)throw Error('Light data '+name+' HTTP '+r.status);
     return r.arrayBuffer();
   };
-  const [{mat,backdrop},probes,lighting,bytes,sky,pattern,solved,pages]=await Promise.all([
+  const [{mat,backdrop},probes,lighting,bytes,sky,pattern,solved,pages,shields]=await Promise.all([
     surfaces(),bake?null:readProbes(),fields(),
     cache('vertices'),cache('sun'),
-    rest('loom'),rest('warp'),loadSheets()
+    rest('loom'),rest('warp'),loadSheets(),rest('shields')
   ]);
   const sun=sunlight(sky,bytes.byteLength/4);
   Object.assign(state,lighting,sun.uniforms,varnishState());
@@ -111,7 +112,12 @@ export async function build(renderer,makeScene,progress) {
   }
   performance.mark('lightingReady');
   const frustum=new T.Frustum(),clip=new T.Matrix4();
-  const cut=cutList(groups),guide=survey(groups);
+  const query=new URLSearchParams(location.search);
+  const legacy=query.has('lab')&&query.has('bins');
+  let cut=legacy?cutList(groups):null;
+  const guide=survey(groups);
+  if(!cut)cut=screening(guide,shields.buffer);
+  const masks={limit:16,stats:cut.stats};
   const weave=weaver(scene,groups,camera,state);
   const rugPile=rug(scene,groups,camera,state);
   const tails=frayed(scene,groups,camera,state);
@@ -133,13 +139,13 @@ export async function build(renderer,makeScene,progress) {
     extras.passes+=mirrors.stats.passes;
     extras.calls+=mirrors.stats.calls;
     extras.triangles+=mirrors.stats.triangles;
-    cut(frustum,enabled);
+    cut(frustum,enabled,camera.position,masks.limit);
     weave.update(renderer.domElement.height,frustum);
     rugPile.update(renderer.domElement.height,frustum);
     tails.update(renderer.domElement.height,frustum);
     return strands.update(renderer.domElement.height,frustum);
   }
-  return {scene,camera,guide,state,extras,mirrors,varnish,weave,rugPile,tails,strands,total,vertices,batches:groups.length,visibility,type,small};
+  return {scene,camera,guide,masks,state,extras,mirrors,varnish,weave,rugPile,tails,strands,total,vertices,batches:groups.length,visibility,type,small};
 }
 
 export function webGL(canvas) {
