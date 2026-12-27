@@ -54,6 +54,7 @@ export function glazing(){
 
 function sashMaterials(mat){
   const wood=millwork(mat);
+  wood.face.userData.receive=["sill"];
   const enamel=material(mat,'enamel','wood',0xd6c49d,{roughness:.444,vertexColors:true});
   delete enamel.userData.project;enamel.color.setHex(0xd6c49d);
   const bedding=material(mat,'putty','plain',0xcab796,{roughness:.768});

@@ -1,8 +1,9 @@
 // Small orthogonal light maps. The geometry exporter and the browser
 // share these plane origins, physical dimensions (mm) and texel bounds.
 // A receiver remains valid underneath an opaque occluder at every angle.
-export const atlasSize=[1280,1120];
+export const atlasSize=[1280,1344];
 export const patches={
+  sill:{rect:[0,1120,1280,224],at:[-150,1155,-1819.195],face:"xz",size:[1504,216]},
   slide: {rect:[0,0,1280,176],at:[-481,656,-966.5],face:'xy',size:[848,116]},
   pedestal:{rect:[0,176,640,944],at:[178,398,-966.5],face:'xy',size:[420,633]},
   pigeonEast:{rect:[640,176,396,136],at:[127,782,-1634],face:'xz',size:[492,164]},
