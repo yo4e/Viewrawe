@@ -1,6 +1,7 @@
 // Bureau pigeonholes and the low bookcase across the room. Place each
 // sloping volume against an actual partition. The last few tenths are the
 // thickness of the hinge roll and are included in the measured bounds.
+import {padOn,pressed} from './load.js';
 import {group,rnd} from '../forms.js';
 import {millwork} from './joinery.js';
 import {shelve} from './volumes.js';
@@ -68,10 +69,22 @@ function bookcase(g,mat,lib){
   const {board,profile,frame,shaded,face,liner}=kit;
   const shelf=kit.timber(0x815133,.415);
   shelf.userData.receive=['bookcase1','bookcase2','bookcase3'];
+  const underlay=pressed(mat);
   board(g,liner,0,414,-141,1290,744,19,1,2,43);
   for(const x of [-634,634]){
     board(g,shaded,x,411,0,44,766,300,3.1,1);
-    for(const z of [138,-122])board(g,shaded,x,25,z,61,50,59,7.1,1);
+    for(const z of [121,-121]){
+      const X=x-Math.sign(x)*7;
+      padOn(g,underlay,22.346,X,z);
+      const foot=profile(g,shaded,X,0,z,61,59,7.13,[
+        [1.64,4.48],[1.73,4.051],[1.985,3.716],[2.564,3.162],
+        [3.923,2.177],[5.48,1.354],[7.92,.62],[9.624,.214],[11.83,.029],
+        [15.509,0],[16.873,.08],[18.184,.432],[19.664,1.227],[21.1,2.501],
+        [21.63,3.366],[21.983,3.818],[22.666,4.18],[23.327,4.204],
+        [23.7,4.009],[24.146,3.619],[25.76,3.476],[26.427,3.61],[26.994,4.095]
+      ],1);
+      foot.name='Pad foot';
+    }
   }
   board(g,shaded,0,414,0,37,761,298,2.31,1);
   for(const y of [93,446]){

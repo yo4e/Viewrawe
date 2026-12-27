@@ -2,8 +2,8 @@
 // The wool rug already has a displacement model. On oak, relax the
 // underside against the assembled planks once after the room is built.
 import * as T from '../../vendor/three.module.js';
-import {material,smooth,turn} from '../forms.js';
-import {seatOn} from './pressure.js';
+import {material,mesh,smooth,turn} from '../forms.js';
+import {patch,seatOn} from './pressure.js';
 import {soften} from '../mill.js';
 
 const {cos,sin,max}=Math;
@@ -15,6 +15,11 @@ export function pressed(mat){
   m.userData.fuzz={hue:m.color.toArray(),length:.000438,amp:.74,density:3.1,
     tilt:.71,thickness:.000027};
   return m;
+}
+
+export function padOn(o,m,r,x=0,z=0){
+  const pad=mesh(o,m,disc(0,1.634,r,.37*x+.12*z,true),x,0,z);
+  pad.name='Underlay';return pad;
 }
 
 export function disc(start,end,r,seed,ground=false){
@@ -35,17 +40,16 @@ function conform(o,planks){
   const g=o.geometry,{position:p,uv}=g.attributes,ids=g.index.array;
   const limits=new T.Box3().setFromObject(o,true).expandByScalar(.003);
   planks=planks.filter(b=>new T.Box3().setFromObject(b,true).intersectsBox(limits));
-  const cast=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.018);
+  const prepared=patch(o,planks),point=new T.Vector3();
   const floor=new Float64Array(p.count);
   const y=new Float64Array(p.count);
   const adj=Array.from({length:p.count},()=>new Set());
   const visits=[];
   for(let i=0;i<p.count;i++){
     if(uv.getX(i)>.92)continue;
-    const a=cast.ray.origin.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
-    a.y=.01;
-    const hit=cast.intersectObjects(planks,false)[0];
-    floor[i]=hit?hit.point.y*1000+.009:-.83;
+    const a=point.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).multiplyScalar(1000);
+    const h=prepared.height(a);
+    floor[i]=isFinite(h)?h+.009:-.83;
     y[i]=max(-.23,floor[i]);
     visits.push(i);
   }
@@ -68,14 +72,14 @@ function conform(o,planks){
     const t=uv.getX(i);
     p.setY(i,p.getY(i)+y[i]*.001*(1-smooth((t-.025)/.82)));
   }
-  g.userData.bearing=seatOn(o,planks);
+  g.userData.bearing=seatOn(o,prepared);
   soften(g);
   g.computeBoundingBox();g.computeBoundingSphere();
 }
-export function loadChair(root){
+export function fitPads(root){
   root.updateMatrixWorld(true);
   const planks=root.getObjectByName('Waxed oak').children.filter(o=>/^(Floorboard|Clouts)/.test(o.name));
-  root.getObjectByName('Fireside chair').traverse(o=>{
+  root.traverse(o=>{
     if(o.geometry?.userData.stockHeight)conform(o,planks);
   });
 }

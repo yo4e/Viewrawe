@@ -35,13 +35,29 @@ function clip(vertices,a,b){
   return kept;
 }
 
-// Only a compliant underside with +Y vertical in its local frame.
-// Project positive corrections, which cannot reopen earlier contacts.
-export function seatOn(o,supports,margin=.006){
-  const g=o.geometry,I=g.index.array,attr=g.attributes.position;
+// Restrict both the initial graph solve and final contact test to the
+// triangles under the disc. Heights here are in the assembled world.
+export function patch(o,supports){
   const box=new T.Box3().setFromObject(o,true);
   box.min.multiplyScalar(1000);box.max.multiplyScalar(1000);
   const seats=supports.flatMap(mesh=>footprint(mesh,box,false));
+  function height(p){
+    let y=-Infinity;
+    for(const s of seats){
+      if(p.x<s.x||p.z<s.z||p.x>s.X||p.z>s.Z)continue;
+      const {a,b,c,det}=s;
+      const u=orient(b,c,p)/det,v=orient(c,a,p)/det,w=1-u-v;
+      if(u>=-1e-9&&v>=-1e-9&&w>=-1e-9)y=max(y,u*a.y+v*b.y+w*c.y);
+    }
+    return y;
+  }
+  return {box,seats,height};
+}
+
+// Only a compliant underside with +Y vertical in its local frame.
+// Project positive corrections, which cannot reopen earlier contacts.
+export function seatOn(o,{box,seats},margin=.006){
+  const g=o.geometry,I=g.index.array,attr=g.attributes.position;
   const lift=new Float32Array(attr.count);
   let constraints=0,adjustments=0;
   for(const {a,b,c,x,z,X,Z,k,det} of footprint(o,box,true)){
