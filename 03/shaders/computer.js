@@ -1,3 +1,4 @@
+import {optics,camera} from './camera.js';
 import {bit,drill} from './boring.js';
 import {craft,brdf,finish} from './shared.js';
 
@@ -82,24 +83,14 @@ const screen=`
   diffuseColor.rgb=vec3(.0013,.0016,.0023)+detail*(.036*dust+.0021*scuff.y);
   roughnessFactor+=scuff.y*.034+tint.x*.027;
   normal=normalize(normal+mat3(viewMatrix)*scaleSlope*.006*detail);
-  // Flush camera behind the top black mask, coaxial glass and iris.
-  vec2 at=mm-vec2(0.,97.46);
-  float r=length(at);
-  float lens=1.-smoothstep(1.28,1.36,r);
-  float bevel=exp(-pow(abs(r-1.36)*12.,2.));
-  float glass=1.-smoothstep(.84,.94,r);
-  vec3 tintLens=mix(vec3(.018,.02,.023),vec3(.009,.024,.037),glass);
-  tintLens*=.6+.4*cos(26.*r);
-  tintLens*=smoothstep(.28,.38,r);
-  vec2 flare=at+.36*vec2(1.,-.89)-V*.16;
-  tintLens+=vec3(.196,.282,.41)*exp(-dot(flare,flare)*25.);
-  totalEmissiveRadiance+=tintLens*lens+vec3(.074)*bevel;
+  ${camera}
 `;
 
 export function machining(s,key){
   if(!['anodized','chassis','touchpad','keytop','well','hinge','screen','rubberFoot'].includes(key))return;
   craft(s);
   s.fragmentShader='uniform sampler2D satinField, panelImage;uniform float panelValid;\n'+s.fragmentShader;
+  if(key==='screen')s.fragmentShader=optics+s.fragmentShader;
   if(key==='chassis')s.fragmentShader=bit+s.fragmentShader;
   if(key==='keytop')s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','');
   const body=key==='keytop'?keyboard:key==='chassis'?metal+shell:key==='touchpad'?touch:key==='screen'?screen:metal;
