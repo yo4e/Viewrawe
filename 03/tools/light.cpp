@@ -26,7 +26,7 @@ V lo(V a,V b){return {min(a.x,b.x),min(a.y,b.y),min(a.z,b.z)};}
 V hi(V a,V b){return {max(a.x,b.x),max(a.y,b.y),max(a.z,b.z)};}
 struct Tri {int a,b,c;V p,e,f,center;};
 struct Node {V l,h;int first,end,left,right,axis;};
-enum Kind {Skip,Room,Leaf,Pen,Desk,Binding,Studio,Screen,Bulb,Deck,Ground,Rug,Sheet,Lamp};
+enum Kind {Skip,Room,Leaf,Pen,Desk,Binding,Studio,Screen,Bulb,Deck,Ground,Rug,Sheet,Lamp,Vinyl};
 vector<int> tag;
 vector<V> P,N,rho;
 #include "seams.h"
@@ -444,6 +444,7 @@ void save(const char *path,const vector<V>& data,const vector<float> *glow=nullp
         wide,peak,clipped,after,sqrt(old/wide),sqrt(hdr/wide),other);
     fclose(dst);
 }
+#include "polymer.h"
 #include "filter.h"
 // Independent fields in receiver space. Sample the leaf itself, not
 // whatever happens to be visible above it. Otherwise pencil parallax would
@@ -559,6 +560,7 @@ int main(int argc,char**argv){
         // before textured surfaces do. Spend extra rays only on those.
         if(tag[i]==Sheet)count=max(144,count);
         if(tag[i]==Lamp)count=max(88,count);
+        if(tag[i]==Vinyl)count=max(98,count);
         direct[i]=windowLight(s.p,s.n,count,i,Method::Production,&solar[i])+fixture(s.p,s.n,count,i+53,&glow[i]);
     });
     smooth(direct,2);report("windows");
@@ -584,6 +586,7 @@ int main(int argc,char**argv){
     for(int i=0;i<M;i++){
         glow[i]=visibility[i].x;solar[i]=visibility[i].y;
     }
+    softenPolymer(field);
     saveSky(argv[2],solar);
     save(argv[2],field,&glow,true);report("vertices");
     for(int i=0;i<M;i++)field[i]=field[i]+screen(i);

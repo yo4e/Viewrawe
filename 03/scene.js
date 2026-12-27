@@ -1,3 +1,4 @@
+import {scraps} from './objects/curls.js';
 import {harvest} from './objects/wheat.js';
 import {vessel} from './objects/vessel.js';
 import {pothos} from './objects/pothos.js';
@@ -25,7 +26,7 @@ import {computer} from './objects/computer.js';
 import {kiln} from './objects/kiln.js';
 import {book} from '../02/book.js';
 import {pencil} from '../02/pencil.js';
-import {eraser} from '../02/eraser.js';
+import {eraser} from './objects/eraser.js';
 import {group} from './forms.js';
 import * as T from '../vendor/three.module.js';
 
@@ -38,6 +39,7 @@ function station(root,mat,landscape){
   const height=book(journal,mat);
   pencil(journal,mat,height);
   eraser(group(top,'Rubber',142,0,-1172,-.36),mat);
+  scraps(top,mat);
   kiln(group(top,'Kiln • celadon',150,0,-1390,-.53),mat);
   flora(group(top,'Alpine flora',-831,0,-1136,.158),mat);
 }

@@ -4,7 +4,7 @@ import sys
 from PIL import Image
 
 sizes = {'desk':(576,464), 'book':(640,480), 'point':(320,1280), 'wide':(1536,840),
-         'cabinet':(1280,1344), 'boards':(1728,1856), 'rug':(1360,1176),
+         'cabinet':(1280,1856), 'boards':(1728,1856), 'rug':(1360,1176),
          'deck':(896,616), 'cover':(512,672)}
 src, dst = map(Path, sys.argv[1:3])
 for name in sys.argv[3:] or sizes:

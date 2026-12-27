@@ -15,7 +15,8 @@ export function millwork(mat){
   const face=timber(0x8b5130),light=timber(0x935938),frame=timber(0x734024,.415),
     shaded=timber(0x563022,.456),liner=timber(0x432a21,.54),
     inlay=timber(0x8d4d30,.371,'fielded'),top=timber(0x8c5331,.362,'crossband');
-  top.userData.desk=true;inlay.userData.receive=["slide","pedestal"];
+  top.userData.desk=true;top.userData.receive=['deskCorner','cordBend'];
+  inlay.userData.receive=["slide","pedestal"];
   function mark(o,axis=0,id=++serial){
     const g=o.geometry,n=g.attributes.position.count;
     const uv=new Float32Array(n*2);

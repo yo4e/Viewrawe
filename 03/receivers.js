@@ -1,8 +1,10 @@
 // Small orthogonal light maps. The geometry exporter and the browser
 // share these plane origins, physical dimensions (mm) and texel bounds.
 // A receiver remains valid underneath an opaque occluder at every angle.
-export const atlasSize=[1280,1344];
+export const atlasSize=[1280,1856];
 export const patches={
+  deskCorner:{rect:[0,1344,720,512],at:[135,770,-1172],face:'zx',size:[79.2,56.32]},
+  cordBend:{rect:[720,1344,560,512],at:[-960,770,-1456],face:'xz',size:[123.2,112.64]},
   sill:{rect:[0,1120,1280,224],at:[-150,1155,-1819.195],face:"xz",size:[1504,216]},
   slide: {rect:[0,0,1280,176],at:[-481,656,-966.5],face:'xy',size:[848,116]},
   pedestal:{rect:[0,176,640,944],at:[178,398,-966.5],face:'xy',size:[420,633]},
@@ -34,6 +36,7 @@ const vec=a=>(a.length===2?'vec2(':'vec3(')+a.map(v=>v.toFixed(7)).join(',')+')'
 
 export function receive(s,names){
   if(!names)return;
+  const top=names.includes('deskCorner');
   let fields='';
   for(const name of names){
     const p=patches[name];
@@ -54,9 +57,11 @@ export function receive(s,names){
       }
     `;
   }
-  s.fragmentShader='uniform sampler2D cabinetLight;\n'+s.fragmentShader
-    .replace('vec3 received=vBounce;',`
-      vec3 received=vBounce;
-      vec3 patchNormal=inverseTransformDirection(geometryNormal,viewMatrix);
-    `+fields);
+  const after=top?'received=mix(received,topLight,receiver*flatTop);':'vec3 received=vBounce;';
+  if(!s.fragmentShader.includes(after))throw Error('Missing receiver anchor '+after);
+  if(top)fields=fields.replaceAll('float onPanel=faceOn*inside','float onPanel=closeLight*faceOn*inside');
+  s.fragmentShader='uniform sampler2D cabinetLight;uniform float closeLight;\n'+s.fragmentShader
+    .replace(after,after+`
+      vec3 patchNormal=inverseTransformDirection(`+(top?'nonPerturbedNormal':'geometryNormal')+`,viewMatrix);
+`+fields);
 }
