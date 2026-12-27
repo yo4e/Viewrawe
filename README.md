@@ -1,61 +1,92 @@
 # Viewrawe　屋根裏の書斎
 
-**[書斎に入る](https://yo4e.github.io/Viewrawe/)　·　[画像を見比べる](https://yo4e.github.io/Viewrawe/compare.html)　·　[実測記録](docs/REPORT.md)　·　[先行研究](docs/RELATED.md)　·　[実装と再現手順](docs/ENGINE.md)　·　[素材とライセンス](SOURCES.md)**
+**[実験02　紙と鉛筆を手元で見る](https://yo4e.github.io/Viewrawe/02/)　·　[実験01　書斎に入る](https://yo4e.github.io/Viewrawe/)　·　[新旧を見比べる](https://yo4e.github.io/Viewrawe/02/compare.html)**
+
+三角屋根の下にある小さな書斎。部屋の入口から机に近づき、紙の上の鉛筆を横からのぞき込めます。Viewrawe（ビューロー）は、遠くの景色から手元の紙の繊維まで、見ている範囲に合わせて描き分けるための独立した3D描画実験です。
+
+[![実験02の実際の3D描画。糸綴じノートに置いた六角軸の鉛筆](docs/plates-02/pages.webp)](https://yo4e.github.io/Viewrawe/02/)
+
+このページの画像はすべてChromeで実際の3D空間を描いたスナップショットです。制作時の参考用に生成した画像は含みません。**[スナップショット集を開く](docs/SNAPSHOTS.md)**
+
+## 4der と Viewrawe
+
+[4der](https://github.com/yo4e/4der) は、自分の周りに必要な情景を呼び出せる、小さなバーチャル創作空間の構想です。書き始めるときに机と窓のある部屋が現れ、休むときには手元のノートを残して窓の外が変わる。そんな空間で、手を伸ばした先のものをどこまで本物らしく描けるでしょうか。
+
+Viewrawe はこの問いを、4der 本体から独立したリポジトリで研究しています。現在は一つの書斎で、視点・画角・ピントを変えながら観察できます。情景の入れ替え、PCへの入力、ノートへの筆記・保存は今後の課題です。
+
+[4der の考え方とこの実験の位置づけ](docs/4DER.md)　·　[4der の研究課題](https://github.com/yo4e/4der/blob/main/docs/RESEARCH-AGENDA.md)　·　[関連研究の索引](https://github.com/yo4e/4der/blob/main/docs/RESEARCH.md)
 
 ## 実験02　紙と鉛筆
 
-**[ノートを開く](https://yo4e.github.io/Viewrawe/02/)　·　[鉛筆の先を見る](https://yo4e.github.io/Viewrawe/02/?view=tip)　·　[同じ角度で01と比較する](https://yo4e.github.io/Viewrawe/02/compare.html)　·　[結果](docs/REPORT-02.md)　·　[設計と追試](docs/ENGINE-02.md)**
+**[鉛筆の先](https://yo4e.github.io/Viewrawe/02/?view=tip)　·　[軸と箔](https://yo4e.github.io/Viewrawe/02/?view=cedar)　·　[糸綴じ](https://yo4e.github.io/Viewrawe/02/?view=seam)　·　[小口](https://yo4e.github.io/Viewrawe/02/?view=edge)　·　[接点を横から](https://yo4e.github.io/Viewrawe/02/?view=side)**
 
-紙の厚み、糸綴じ、削り跡と黒鉛、光の反射と接触部の陰を作り直しました。画面を一度押してピントを合わせ、接写中は右上の回転ボタンを選んでドラッグすると、紙の上へ回り込めます。2本指での見回しは01から両軸を反転しました。右上の「？」から左右・上下を個別に01の向きに戻せます。
+| 刃の通った木と、摩耗した黒鉛 | 持ち上がった紙の端と布張りの表紙 |
+| --- | --- |
+| [![鉛筆の接写](docs/plates-02/tip.webp)](https://yo4e.github.io/Viewrawe/02/?view=tip) | [![ノートの角](docs/plates-02/edge.webp)](https://yo4e.github.io/Viewrawe/02/?view=edge) |
 
-![実験02の紙面と六角軸の鉛筆](docs/plates-02/tip.webp)
+軸が紙に触れる位置を合わせても、影の計算が粗いと鉛筆が浮いて見えました。そこで、紙面のうち鉛筆の下を特に細かく調べました。[比較ページ](https://yo4e.github.io/Viewrawe/02/compare.html)の「接地」では、同じ立体のまま光の計算密度を切り替えて見比べられます。
+
+画面を一度押すと、押した場所にピントが合います。接写中に右上の回転ボタンを押してドラッグすると、紙の上へ回り込めます。
+
+[実験結果と実測](docs/REPORT-02.md)　·　[設計と追試](docs/ENGINE-02.md)　·　[コード](02/)
 
 ## 実験01　屋根裏の書斎
 
-[公開版](https://yo4e.github.io/Viewrawe/)と[確定コミット](https://github.com/yo4e/Viewrawe/tree/e2fb81bce242ec7784fe7cb68530d365c21170ed)を残しています。以下の部屋・操作・測定値は実験01のものです。
+[![窓際のライティングビューロー、曲げ木の椅子、毛布を掛けた一人掛けソファ](docs/plates/attic.webp)](https://yo4e.github.io/Viewrawe/)
 
-![窓際のライティングビューロー、曲げ木の椅子、毛布を掛けた一人掛けソファ](docs/plates/attic.webp)
+最初の舞台は約3.84 × 4.10 mの書斎です。[机上](https://yo4e.github.io/Viewrawe/?view=bureau)では木目と日差し、[珈琲](https://yo4e.github.io/Viewrawe/?view=cup)では釉薬に映る窓、[編み地](https://yo4e.github.io/Viewrawe/?view=wool)では輪郭から突き出る毛羽を観察できます。家具や小道具は立体で、窓の外の山には遠景用のパノラマを使いました。PCの画面と時計は静止した意匠です。
 
-Viewrawe（ビューロー）は、[4der の研究課題](https://github.com/yo4e/4der/blob/main/docs/RESEARCH-AGENDA.md)から生まれた独立した描画実験です。小さな空間の中で、立ち位置や画角に応じて、肉眼で見分けられる細部をどこまで描けるかを試しています。
+| 木材の導管 | 毛布の毛羽と編み目 |
+| --- | --- |
+| ![机の木目](docs/plates/wood.webp) | ![ブランケットの毛羽](docs/plates/fibre.webp) |
 
-最初の舞台は三角屋根の下の約 3.84 × 4.10 m の書斎です。木製のライティングビューロー、椅子、ノート PC、開いたノート、鉛筆、消しゴム、コーヒーカップ、一人掛けソファ、編み毛布を立体で組みました。窓の外の山だけは遠景用のパノラマです。PC の画面と時計は静止した意匠です。入力、筆記、音声、VR モードはありません。
+[01の画像比較](https://yo4e.github.io/Viewrawe/compare.html)　·　[実験結果と実測](docs/REPORT.md)　·　[設計と追試](docs/ENGINE.md)　·　[01の確定コミット](https://github.com/yo4e/Viewrawe/tree/e2fb81bce242ec7784fe7cb68530d365c21170ed)
 
-## 入ったら
-
-**[机上](https://yo4e.github.io/Viewrawe/?view=bureau)** に切り替え、日差しと木目の境目をダブルクリックしてみてください。**[ノート](https://yo4e.github.io/Viewrawe/?view=pages)** では鉛筆の先、**[珈琲](https://yo4e.github.io/Viewrawe/?view=cup)** では縁の釉薬、**[編み地](https://yo4e.github.io/Viewrawe/?view=wool)** では布の輪郭から突き出る毛羽を観察できます。静止すると標本を重ね、収束後は描画を休止します。
+## 操作方法
 
 | 操作 | Mac・PC | タッチ |
 | --- | --- | --- |
 | 見回す | 2本指で上下左右にスクロール、ドラッグ、矢印キー | 1本指でドラッグ |
 | 歩く | W A S D。左 Shift でゆっくり移動 | 左下の丸をドラッグ |
-| 高さを変える | Q で下へ、E で上へ | 各観察位置に切り替え |
+| 高さを変える | Q で下へ、E で上へ | 観察位置を切り替え |
 | 近づく | 見たいところをダブルクリック | ダブルタップ |
 | ズーム | ピンチ、右の＋と−、Option または Alt とホイール | ピンチ、右の＋と− |
-| 視点を戻す | Esc または全景。1〜6 で各視点 | 下の全景ボタン |
-| 表示・画質 | H または右上の表示ボタン。? で設定 | 右上の2ボタン |
+| 視点を戻す | Esc で全景。01は1〜6、02は1〜8で各視点 | 下の全景ボタン |
+| 表示・画質 | H で表示切替、? で設定 | 右上の各ボタン |
 
-接写から歩くと通路に戻ります。視点切り替え時に倍率もリセットします。WebGL 2 が必要です。初回は約 11.8 MB のデータを読み込み、材質や形状を組み立てます。負荷の高い端末では「?」から軽量を選べます。
+接写から歩くと通路に戻ります。02の2本指スクロールは01と両軸とも逆向きです。右上の「？」で左右・上下を個別に01と同じ向きに戻せます。静止すると複数の標本を重ね、描画が終わると次の操作まで休止します。
 
-![卓上のノート PC、鉛筆、ノート、陶器、ランプ](docs/plates/bureau.webp)
+WebGL 2 が必要です。01の初期データは約11.8 MB。負荷が高い場合は「？」から軽量を選べます。実機iPhone、両眼VR、実写と見分けられないかどうかは未検証です。
 
-## この実験で分かったこと
+## 何が分かったか
 
-主カメラに渡す三角形の削減は、視野を絞るほど効きました。Apple M4 上の Chrome で、全景の削減は約 13%、鉛筆の先では約 95% でした。比較した4構図では除外前後で RGB が全画素一致しました。一方、画面に占める面積が大きくなる毛布では、細部のために新たな形状も必要になります。
+画角を絞るほど、主カメラに送る三角形を減らせました。画面の外の物体も、影や映り込みには寄与します。比較時には影と反射の条件を揃え、視野判定の有無だけを変えました。
 
-[計測条件と限界](docs/REPORT.md)も公開しています。写真と見分けられないこと、実機 iPhone での動作、両眼 VR に必要な速度はまだ実証していません。
+| Apple M4・Chromeでの試験 | 全景で省いた割合 | 鉛筆の接写で省いた割合 | 除外前後のRGB差 |
+| --- | ---: | ---: | --- |
+| [01](docs/REPORT.md) | 12.7% | 95.5% | 4構図とも全画素一致 |
+| [02](docs/REPORT-02.md) | 8.6% | 86.9% | 3構図とも全画素一致 |
 
-| テーブルの木目 | 紙面と削り跡 | 毛羽と編み目 |
-| --- | --- | --- |
-| ![木目](docs/plates/wood.webp) | ![紙面](docs/plates/paper.webp) | ![毛布](docs/plates/fibre.webp) |
+各版でモデルや画角、解像度が違います。割合は各版内の全送信時からの削減率です。毛布のように、近づくほど新しい形状が必要になるものもあります。描画時間や消費メモリは別に測る必要があります。
+
+## 関連研究と参考文献
+
+- [先行研究と描画手法の選択](docs/RELATED.md) に、視錐台判定、画面外からの光、微小面の反射、サンプリング、将来の視線追跡をまとめています。
+- [Physically Based Rendering, 4th ed.](https://pbr-book.org/4ed/Light_Sources/Area_Lights) の面光源と[レンズのモデル](https://pbr-book.org/4ed/Cameras_and_Film/Projective_Camera_Models)を、02の窓光と合焦の参考にしました。
+- [Hoppe の視点依存LOD](https://hhoppe.com/proj/vdrpm/) と [Guenter らの視線追跡を使う描画](https://www.microsoft.com/en-us/research/publication/foveated-3d-graphics/) は、次にどの細部へ計算量を配分するかを考えるための比較対象です。
 
 ## ローカルで動かす
 
-クローンしたディレクトリで次を実行し、[ローカルの書斎](http://127.0.0.1:8017/)を開きます。実行用ライブラリは同梱しています。ビルドや外部サービスへの接続は不要です。
+クローンしたディレクトリで次を実行し、[実験02](http://127.0.0.1:8017/02/) または [実験01](http://127.0.0.1:8017/) を開きます。実行用ライブラリは同梱しており、ビルドは不要です。
 
 ```sh
 python3 -m http.server 8017 --bind 127.0.0.1
 ```
 
-形状と可視性のテストは Node.js 22 で `npm test`。光の再計算、観察位置の追加、比較の追試は [ENGINE.md](docs/ENGINE.md) を参照してください。
+形状と可視性のテストは Node.js 22 で `npm test`。02の継ぎ目と接触の検査は `node 02/tools/shapes.mjs` と `node 02/tools/contact.mjs`。光の再計算手順は [01](docs/ENGINE.md) と [02](docs/ENGINE-02.md) にあります。
 
-名前は View と raw、そして書き机を意味する bureau の響きから。4der や既存の描画実験とは別のリポジトリで検証しています。
+## 権利と素材
+
+Viewrawe の独自コード、モデル、画像、文書は閲覧・評価用に公開しています。[権利表記](LICENSE) と [第三者の素材・出典](SOURCES.md) をご確認ください。
+
+名前は View と raw、そして書き机を意味する bureau の響きから。
