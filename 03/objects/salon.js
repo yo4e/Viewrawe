@@ -2,6 +2,7 @@ import * as T from '../../vendor/three.module.js';
 import {material,mesh,turn} from '../forms.js';
 import {soften} from '../mill.js';
 import {circle,stock,workshop} from './bent.js';
+import {fair} from './turning.js';
 import {pressed,disc,spun} from './load.js';
 import {cushions} from './cushions.js';
 const {cos,sin}=Math;
@@ -60,7 +61,7 @@ function support(g,mat){
       [113.92,38.381],[115.26,39.792],[116.723,40.31],[118.832,40.56],[119.765,40.515],
       [120.44,40.392],[120.636,39.91],[121.144,39.43],[121.651,39.757],[122.197,40.361],
       [123.71,40.91],[125.13,41.15],[131.87,41.44],[131.87,0]];
-    billet(rows.map(([y,r])=>[y,r?circle(r,80):null]),foot,wood,'Tulip foot');
+    billet(fair(rows,.029).map(([y,r])=>[y,r?circle(r,90):null]),foot,wood,'Tulip foot');
   }
   // Timber rails and a slightly recessed dust board. The feet meet the
   // rails inside their broad upper shoulders.
@@ -68,7 +69,8 @@ function support(g,mat){
     billet(stock(785,35,53,6.12,26,4.613),(x,y,z)=>[y,143-x,side*360-12+z]);
     billet(stock(674,53,35,6.12,29,4.613),(x,y,z)=>[side*366+x,143-z,y-12]);
   }
-  const lining=mesh(g,shade,new T.BoxGeometry(.757,.024,.713),0,149,-12);
+  const scrim=material(mat,'plain','plain',0x241810,{roughness:.86});
+  const lining=mesh(g,scrim,new T.BoxGeometry(.757,.024,.713),0,149,-12);
   lining.name='Dust cover';
 }
 

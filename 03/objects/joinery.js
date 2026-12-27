@@ -1,6 +1,7 @@
 // Cabinet stock, in mm. UV.x is a board identifier (not the grain itself).
 // UV.y encodes the grain axis. This keeps the cut continuous through round-
 // overs and gives each piece a different section through the same species.
+import {fair} from './turning.js';
 import * as T from '../../vendor/three.module.js';
 import {Skin,mesh,material,turn} from '../forms.js';
 import {path,join,waist,cap,soften,block} from '../mill.js';
@@ -41,7 +42,11 @@ export function millwork(mat){
     return mark(mesh(g,m,soften(skin.geometry()),x,y,z),axis);
   }
   function spindle(g,m,x,z,rows,n=40){
-    return mark(mesh(g,m,soften(turn(rows,n)),x,0,z),1);
+    const swap=([r,y])=>[y,r],log={before:0,after:0,oldRows:0,rows:0};
+    const curve=fair(rows.map(swap),.023,log).map(swap);
+    const shaped=mark(mesh(g,m,soften(turn(curve,n)),x,0,z),1);
+    shaped.userData.turning=log;
+    return shaped;
   }
   return {face,light,frame,shaded,liner,inlay,top,mark,board,profile,spindle,timber};
 }

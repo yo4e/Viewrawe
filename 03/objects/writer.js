@@ -7,6 +7,7 @@ import {cradle,pad,datum,taper} from './saddle.js';
 import {stock,workshop,circle} from './bent.js';
 import {alloys,slottedScrew,revolving} from './brasses.js';
 import {comb,socketAt} from './comb.js';
+import {fair} from './turning.js';
 import {pressed,disc,spun} from './load.js';
 import {path,soften} from '../mill.js';
 const {cos,sin,PI,hypot}=Math;
@@ -30,7 +31,7 @@ const back=(x,y,z,sign)=>{
     +(R*cos(aPost)-57-215)*hi;
   return [xx*sign+cos(a)*x+sin(a)*z,y,zz+cos(a)*z-sin(a)*x];
 };
-const rounded=(profile,n=26)=>profile.map(([y,r])=>[y,r?circle(r,n):null]);
+const rounded=(profile,n=26)=>fair(profile,.024).map(([y,r])=>[y,r?circle(r,n):null]);
 function rearShape(){
   const section=path(40,39,10,5);
   return [[20,null],[20,section(7.41)],[26.23,section(6.91)],[27.12,section(6.76)],[28.51,section(6.36)],[31,section(5.81)],...repeat(37,i=>{
@@ -50,7 +51,7 @@ function frontShape(){
     [293.62,14.39],[297.63,14.68],[300.5,15.78],[302.13,17.46],[303.763,19.17],
     [305.74,19.77],[307.63,19.55],[309.5,18.41],[311.41,16.46],[312.75,16.28],
     [314.11,17.66],[315.49,19.326],[316.93,20.51],[319.81,20.86],[347,20.95],
-    [371,20.92],[384.63,20.79],[384.63,0]],36);
+    [371,20.92],[384.63,20.79],[384.63,0]],72);
 }
 function shoes(g,a,axis,rear){
   const [x,y,z]=axis(0,3.14,0);
@@ -105,7 +106,7 @@ export function writer(g,mat){
     const len=hypot(B[0]-A[0],B[2]-A[2]);
     plank(rounded([[0,0],[0,9],[19,9],[21,9.094],[26,8.73],[40,8.527],[70,8.94],
       [110,9.76],[150,10.34],[190,10.82],[223,10.694],[270,10.114],[320,9.476],
-      [len-44,8.69],[len-22,9.08],[len,9.16],[len,0]],20),
+      [len-44,8.69],[len-22,9.08],[len,9.16],[len,0]],44),
     (x,t,z)=>[mix(A[0],B[0],t/len)+x,166-z,mix(A[2],B[2],t/len)],walnut,'Stretcher');
     // Aprons are cut to the same underside as the seat pan.
     plank(stock(378,21.9,51,3.86,25,1.66),(x,t,z)=>{
@@ -118,7 +119,7 @@ export function writer(g,mat){
     });
   }
   plank(rounded([[-201,0],[-201,9.43],[-170,9.56],[-152,9.22],[-114,10.193],[-68,11.71],[0,12.396],
-    [64,11.67],[117,10.184],[151,9.226],[172,9.56],[202,9.43],[202,0]],24),
+    [64,11.67],[117,10.184],[151,9.226],[172,9.56],[202,9.43],[202,0]],48),
   (x,t,z)=>[t,166-x,14+z],bow,'Cross stay');
 
   for(let i=-3;i<=3;i++){
@@ -127,7 +128,7 @@ export function writer(g,mat){
     const spindle=rounded([[0,0],[0,8.044],[22.67,8.044],[23.69,8.082],[24.141,8.32],[24.97,8.41],[26,8.21],[30.2,8.051],[34.62,7.242],[36.64,7.13],
       [38.2,7.57],[39.25,8.047],[40.49,7.97],[41.13,7.56],[42.85,6.995],
       [56.66,6.394],[89,5.69],[119,5.338],[151,5.12],[197,5.278],[223,5.554],[243,5.927],
-      [h-53,6.17],[h-38,6.72],[h-33.61,7.16],[h-31.19,7.41],[h-29.78,7.596],[h-22,7.616],[h,7.612],[h,0]],20);
+      [h-53,6.17],[h-38,6.72],[h-33.61,7.16],[h-31.19,7.41],[h-29.78,7.596],[h-22,7.616],[h,7.612],[h,0]],40);
     plank(spindle,(x,t,z)=>{
       const f=Math.max(0,(t-24)/(h-24)),bow=sin(f*PI);
       return [mix(p[0],q[0],f)+x+3.81*u*bow,p[1]+t,mix(p[2],q[2],f)-24.73*bow+z];
