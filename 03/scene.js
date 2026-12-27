@@ -12,5 +12,12 @@ export function room(mat){
     make(group,mat);
   }
   replace('Kiln • celadon',kiln);
+  root.getObjectByName('Alpine flora').children[2].material.userData.cover=true;
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    const m=o.material;
+    if(m.emissiveIntensity>5)m.userData.bulb=true;
+    if(m.emissiveIntensity===1.04)m.userData.screen=true;
+  });
   return root;
 }

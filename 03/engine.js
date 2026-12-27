@@ -3,9 +3,25 @@ import {readProbe,bakeProbe} from './probe.js';
 import {cutList} from '../src/visibility.js';
 import {fibres} from '../src/fibre.js';
 import * as T from '../vendor/three.module.js';
-import {compile,transport} from '../src/cluster.js';
+import {compile} from '../src/cluster.js';
 import {fields,illuminate} from './materials.js';
 import {surfaces} from '../src/surface.js';
+
+// RGB stores square roots of linear irradiance, A the fraction of the
+// tubular lamp seen from each surface. Both share the same GPU buffer.
+function transport(groups,bytes){
+  let n=0;
+  for(const {geometry:g} of groups){
+    const size=4*g.attributes.position.count;
+    if(n+size>bytes.length)throw Error('Lighting and geometry differ');
+    const data=new T.InterleavedBuffer(bytes.subarray(n,n+size),4);
+    g.setAttribute('bounce',new T.InterleavedBufferAttribute(data,3,0,true));
+    g.setAttribute('glow',new T.InterleavedBufferAttribute(data,1,3,true));
+    n+=size;
+  }
+  if(n!==bytes.length)throw Error('Unexpected light field length');
+  return n/4;
+}
 
 export async function build(renderer,makeScene,progress) {
   const scene=new T.Scene();
@@ -42,26 +58,10 @@ export async function build(renderer,makeScene,progress) {
   scene.backgroundIntensity=4.85;
   scene.backgroundRotation.set(.051,3.21,0);
   const small=matchMedia('(pointer:coarse)').matches;
-  const lamp=new T.SpotLight(0xffbb6b,.83,1.7,1.23,.8,2);
-  lamp.position.set(-.83,1.042,-1.40);
-  lamp.target.position.set(-.785,.64,-1.35);
-  lamp.castShadow=true;lamp.shadow.mapSize.set(512,512);
-  lamp.shadow.camera.near=.026;lamp.shadow.bias=-.0003;
-  lamp.shadow.normalBias=.0012;lamp.shadow.radius=2.5;
-  scene.add(lamp,lamp.target);
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
-  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   progress('窓の光を計算しています');
   await new Promise(requestAnimationFrame);
   const hdr=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
   const type=hdr?T.HalfFloatType:T.UnsignedByteType;
-  // Render the lamp shadow map once before visibility compacts any indices.
-  // The depth-only camera pass is a single pixel and uses no background.
-  const tmp=new T.WebGLRenderTarget(1,1),depth=new T.MeshDepthMaterial();
-  scene.overrideMaterial=depth;scene.background=null;
-  renderer.setRenderTarget(tmp);renderer.render(scene,camera);renderer.setRenderTarget(null);
-  scene.overrideMaterial=null;scene.background=backdrop;
-  depth.dispose();tmp.dispose();
   if(bake){
     const result=bakeProbe(renderer,scene,false);
     const local=bakeProbe(renderer,scene,true);
