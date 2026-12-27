@@ -132,30 +132,169 @@ float scramble(int i){
     uint32_t x=i; x^=x>>16;x*=0x7feb352du;x^=x>>15;x*=0x846ca68bu;x^=x>>16;
     return float(x>>8)/16777216.f;
 }
-V windowLight(V p,V n,int S,int id){
+enum class Method {Old,Area,Angle,Split,Frame,Guided,Adaptive};
+// Rectangular aperture centred in the plane z=constant. Let the relative
+// horizontal angle theta satisfy x=D tan(theta), and h=y/length(d).
+// The solid angle differential is d theta d h. h limits depend on
+// theta, so the small conditional span remains in the final weight.
+struct Arc {
+    float low,range;
+    Arc(float a=0,float b=0,float d=1){
+        low=atan2f(a,d);range=atan2f(b,d)-low;
+    }
+    float at(float u)const{return tanf(low+u*range);}
+};
+struct Peak {
+    float mid,s;
+    Arc arc;
+    Peak(float m,float width):mid(m),s(width),arc(-m,1.f-m,width){}
+    float at(float u)const{return mid+s*arc.at(u);}
+    float density(float u)const{
+        float t=(u-mid)/s;
+        return 1.f/(s*arc.range*(1.f+t*t));
+    }
+};
+// Two open intervals per axis, projected from the window glass to
+// the plane of the sky sample. Keep support elsewhere (sash joints,
+// steep angles at the reveal). The actual scene still tests each ray.
+struct Bands {
+    float a,b,c,d;
+    static constexpr float w=.071f;
+    static Bands full(){return {0,.5f,.5f,1};}
+    float integral()const{return w+(1.f-w)*(b-a+d-c);}
+    float weight(float t)const{return (t>=a&&t<b)||(t>=c&&t<d)?1.f:w;}
+    float sample(float u)const{
+        float k=u*integral();
+        if(k<w*a)return k/w;
+        k-=w*a;
+        if(k<b-a)return a+k;
+        k-=b-a;
+        if(k<w*(c-b))return b+k/w;
+        k-=w*(c-b);
+        if(k<d-c)return c+k;
+        return d+(k-(d-c))/w;
+    }
+    template<class F>Bands map(F cdf)const{return {cdf(a),cdf(b),cdf(c),cdf(d)};}
+};
+Bands project(float p,float s,float width,float f,float a,float b,float c,float d){
+    if(f<.24f)return Bands::full();
+    float base=p+f*s;
+    auto project=[&](float q){return clamp((q-base)/(width*f),0.f,1.f);};
+    return {project(a),project(b),project(c),project(d)};
+}
+V windowLight(V p,V n,int S,int id,Method method=Method::Adaptive){
     V sum{};
     for(int k=0;k<2;k++){
         bool back=k==1;
         V span=back?V{.668f,.797f,0}:V{1.32f,.99f,0};
         V start=back?V{.512f,.827f,2.31f}:V{-.81f,1.15f,-2.082f};
         if(back?p.z>=start.z:p.z<=start.z)continue;
-        // Cranley–Patterson shift per receiver; deliberately decorrelate
-        // neighbours. Much fewer rear-window trials near the front desk.
-        int count=back && p.z<-.6f?max(4,S/6):S;
-        float u0=scramble(2*id+k),v0=scramble(5*id+7*k+1);
-        float scale=span.x*span.y/(count*pi);
+        int count=back&&p.z<-.6f?max(4,S/6):S;
+        const float u0=scramble(2*id+k),v0=scramble(5*id+7*k+1);
+        const V s=start-p;
+        const float D=fabsf(s.z),area=span.x*span.y;
+        const bool angles=method==Method::Angle||method==Method::Split;
+        const Arc arc(s.x,s.x+span.x,D);
+        // The cloud is concentrated near the top left of the main
+        // window. Mix conditional angular samples with a second proposal
+        // proportional to a pair of truncated Cauchy densities in UV.
+        const Peak horizontal(.113f,.119f),vertical(.66f,.153f);
+        bool guide=method>=Method::Frame;
+        if(guide){
+            const float f=((back?2.198f:-1.978f)-p.z)/s.z;
+            const Bands U=back?project(p.x,s.x,span.x,f,.585f,.833f,.859f,1.107f)
+                              :project(p.x,s.x,span.x,f,-.736f,-.193f,-.107f,.436f);
+            const Bands Vt=back?project(p.y,s.y,span.y,f,.906f,1.213f,1.238f,1.545f)
+                               :project(p.y,s.y,span.y,f,1.229f,1.632f,1.658f,2.061f);
+            const auto dist=[](const Peak &peak,float t){
+                return (atan2f(t-peak.mid,peak.s)-peak.arc.low)/peak.arc.range;
+            };
+            const auto hotX=U.map([&](float t){return dist(horizontal,t);});
+            const auto hotY=Vt.map([&](float t){return dist(vertical,t);});
+            float power=.42f;
+            if(method==Method::Adaptive&&!back){
+                // Estimate how strongly the surface faces the bright
+                // cloud relative to the rest of the aperture. No BVH
+                // calls are needed to determine the mixture.
+                auto projected=[&](float u,float v){
+                    V d=s+V{u*span.x,v*span.y,0};
+                    float r2=dot(d,d);
+                    return max(0.f,dot(n,d))/max(.00001f,r2*r2);
+                };
+                float base=0;
+                for(float u:{.137f,.5f,.863f})for(float v:{.231f,.769f})base+=projected(u,v)/6.f;
+                float ratio=projected(.113f,.66f)/max(.000001f,base);
+                power=.42f*clamp((ratio-.18f)*1.446f,0.f,1.f);
+            }
+            const int C=(method!=Method::Frame&&!back)?int(count*power+.5f):0;
+            const int M=count-C;
+            const float skyWeight=M/(U.integral()*Vt.integral());
+            const float cloudWeight=C/(hotX.integral()*hotY.integral());
+            for(int j=0;j<count;j++){
+                const bool hot=j>=M;
+                float u=hot?horizontal.at(hotX.sample((j-M+u0)/C)):U.sample((j+u0)/M);
+                float h=frac(j*.618033989f+v0);
+                float v=hot?vertical.at(hotY.sample(h)):Vt.sample(h);
+                V d=start+span*V{u,v,0}-p;
+                float c=dot(n,d);
+                if(c<=0||ray<true>(p,d,1.f).i>=0)continue;
+                float inv=1.f/max(.000000001f,dot(d,d));
+                float intensity=horizontal.density(u)*vertical.density(v);
+                float pdf=(skyWeight+cloudWeight*intensity)*U.weight(u)*Vt.weight(v);
+                float w=c*D*inv*inv*area/(pi*pdf);
+                float dx=(u-.113f)*5.6f,dy=(v-.66f)*4.21f;
+                float cloud=expf(-dx*dx-dy*dy);
+                V L=back?V{4.62f,5.03f,6.17f}:V{2.66f,3.1f,3.92f}*(.72f+.55f*v)+V{29.4f,28.3f,26.9f}*cloud;
+                sum=sum+L*w;
+            }
+            continue;
+        }
+        const int B=(method==Method::Split&&!back)?int(.34375f*count+.5f):0;
+        const int A=count-B;
         for(int j=0;j<count;j++){
-            float u=frac((j+u0)/count),v=frac(j*.618033989f+v0);
-            V q=start+span*V{u,v,0},d=q-p;
-            float c=dot(n,d);
-            if(c<=0)continue;
-            float r2=dot(d,d),inv=1.f/max(.0001f,r2);
-            float w=scale*min(24.f,c*fabsf(d.z)*inv*inv);
+            bool bright=j>=A;
+            float u=bright?(j-A+u0)/B:(j+u0)/A;
+            float v=frac(j*.618033989f+v0);
+            V d;
+            float weight;
+            if(angles){
+                float x;
+                if(bright){
+                    u=horizontal.at(u);v=vertical.at(v);x=s.x+u*span.x;
+                }else{
+                    x=D*arc.at(u);u=(x-s.x)/span.x;
+                }
+                float rr=x*x+D*D;
+                const float y0=s.y,y1=s.y+span.y;
+                float h0=y0/sqrtf(rr+y0*y0),h1=y1/sqrtf(rr+y1*y1);
+                float y;
+                if(bright)y=s.y+v*span.y;
+                else{
+                    float h=h0+(h1-h0)*v;
+                    y=h*sqrtf(rr/max(1.e-12f,1.f-h*h));
+                    v=(y-s.y)/span.y;
+                }
+                d={x,y,s.z};
+                float c=dot(n,d);
+                if(c<=0)continue;
+                float d2=dot(d,d),inv=1.f/sqrtf(d2);
+                float dOmega=arc.range*(h1-h0);
+                float jac=area*D*inv*inv*inv;
+                float density=B>0?horizontal.density(u)*vertical.density(v):0.f;
+                weight=c*inv*dOmega/(pi*(A+B*density*dOmega/max(jac,1.e-11f)));
+            }else{
+                d=start+span*V{u,v,0}-p;
+                float c=dot(n,d);
+                if(c<=0)continue;
+                float inv=1.f/max(.000000001f,dot(d,d));
+                float q=c*D*inv*inv;
+                weight=area/(count*pi)*(method==Method::Old?min(24.f,q):q);
+            }
             if(ray<true>(p,d,1.f).i>=0)continue;
             float dx=(u-.113f)*5.6f,dy=(v-.66f)*4.21f;
             float cloud=expf(-dx*dx-dy*dy);
             V L=back?V{4.62f,5.03f,6.17f}:V{2.66f,3.1f,3.92f}*(.72f+.55f*v)+V{29.4f,28.3f,26.9f}*cloud;
-            sum=sum+L*w;
+            sum=sum+L*weight;
         }
     }
     // Bright cloud bank well beyond the window. Unlike the local sky
@@ -354,6 +493,7 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
     save(path,data,level==4||level==5?&gloss:nullptr);
 }
 
+#ifndef VIEWRAWE_MEASURE
 int main(int argc,char**argv){
     if(argc<4){fprintf(stderr,"light scene.dat vertex.bin samples [desk.rgb book.rgb point.rgb wide.rgb cover.rgba deck.rgba cabinet.rgb boards.rgb rug.rgb]\n");return 1;}
     auto start=chrono::steady_clock::now();
@@ -421,3 +561,4 @@ int main(int argc,char**argv){
     if(argc>=11){atlas(6,patchW,patchH,S,field,argv[10]);report("cabinet");}
     if(argc>=10){atlas(5,896,616,S,field,argv[9]);report("keyboard");}
 }
+#endif
