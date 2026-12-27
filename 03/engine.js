@@ -46,6 +46,8 @@ export async function build(renderer,makeScene,progress) {
     rest('loom'),rest('warp')
   ]);
   Object.assign(state,lighting);
+  state.alpine={value:backdrop};
+  state.outerView={value:new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(-.051,-3.21,0)))};
   progress('書斎の道具を組み立てています');
   await new Promise(requestAnimationFrame);
   performance.mark('materialsReady');

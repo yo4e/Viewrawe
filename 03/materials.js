@@ -1,3 +1,4 @@
+import {glass,windowFinish} from './shaders/window.js';
 import {plasterSurface} from './shaders/lime.js';
 import {beams} from './shaders/beam.js';
 import {foundationSurface} from './shaders/pile.js';
@@ -40,8 +41,9 @@ export function illuminate(m,state){
   m.customProgramCacheKey=()=>cache+'v3'+(component||'')+!!u.cover+(u.receive||'');
   m.onBeforeCompile=s=>{
     previous(s);
+    if(u.pane){glass(s,u.pane);return}
     s.fragmentShader='uniform float mirror, surface;\n'+s.fragmentShader;
     fixture(s,u);receive(s,u.receive);
-    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component);bindSurface(s,component);paperSurface(s,component,u);saddleSurface(s,component);nap(s,component);stitchSurfaces(s,u);trimSurface(s,component);oak(s,component);foundationSurface(s,component);beams(s,component);plasterSurface(s,component)}
+    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component);bindSurface(s,component);paperSurface(s,component,u);saddleSurface(s,component);nap(s,component);stitchSurfaces(s,u);trimSurface(s,component);oak(s,component);foundationSurface(s,component);beams(s,component);plasterSurface(s,component);windowFinish(s,component)}
   };
 }

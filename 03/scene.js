@@ -1,3 +1,4 @@
+import {casements} from './objects/sash.js';
 import {plaster,skirting} from './objects/shell.js';
 import {timbers} from './objects/timber.js';
 import {carpet} from './objects/medallion.js';
@@ -23,6 +24,9 @@ export function room(mat,pattern,solved){
   root.remove(...root.children.filter(o=>o.isMesh&&(o.material.userData.kind==='timber'||
     o.geometry.type==='CylinderGeometry'&&o.position.y<1||
     o.material.userData.kind==='plaster'||o.material.userData.kind==='wood'&&o.position.y<.18)));
+  const windows=root.children.filter(o=>o.isMesh&&(o.position.z< -1.8||o.position.z>2.12&&o.position.x>.41));
+  if(windows.length!==35)throw Error('Casement transform changed '+windows.length);
+  root.remove(...windows);casements(root,mat);
   plaster(root,mat);skirting(root,mat);
   timbers(root,mat);
   const original=root.children.find(o=>o.material?.userData.kind==='floor');

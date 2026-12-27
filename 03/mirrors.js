@@ -1,3 +1,4 @@
+import {glazing} from './objects/sash.js';
 import {glassPlane} from './objects/computer.js';
 // Finite planar receivers. From the reflected eye each surface is its own
 // off-axis image plane. Its near clip plane rejects objects on the dry side
@@ -5,7 +6,7 @@ import {glassPlane} from './objects/computer.js';
 import * as T from '../vendor/three.module.js';
 const vec=(x,y,z)=>new T.Vector3(x,y,z);
 export const receivers=[
-  glassPlane(),
+  ...glazing(),glassPlane(),
   {key:'coffee',origin:vec(.15,.84953,-1.39),normal:vec(0,1,0),axis:vec(1,0,0),w:.083,h:.083}
 ];
 export function mirrorState(){
