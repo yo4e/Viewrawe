@@ -7,7 +7,8 @@ import {cradle,pad,datum,taper} from './saddle.js';
 import {stock,workshop,circle} from './bent.js';
 import {alloys,slottedScrew,revolving} from './brasses.js';
 import {comb,socketAt} from './comb.js';
-import {path} from '../mill.js';
+import {pressed,disc,spun} from './load.js';
+import {path,soften} from '../mill.js';
 const {cos,sin,PI,hypot}=Math;
 const R=317,aPost=.674;
 const crestY=t=>856+18*cos(t/122);
@@ -32,7 +33,7 @@ const back=(x,y,z,sign)=>{
 const rounded=(profile,n=26)=>profile.map(([y,r])=>[y,r?circle(r,n):null]);
 function rearShape(){
   const section=path(40,39,10,5);
-  return [[20,null],[20,section(6)],[31,section(5.81)],...repeat(37,i=>{
+  return [[20,null],[20,section(7.41)],[26.23,section(6.91)],[27.12,section(6.76)],[28.51,section(6.36)],[31,section(5.81)],...repeat(37,i=>{
     const y=44+i*21;
     const swell=6.06*(1.-smooth(y/388))-.26;
     return [y,section(swell+4.95*smooth((y-528)/297))];
@@ -53,19 +54,22 @@ function frontShape(){
 }
 function shoes(g,a,axis,rear){
   const [x,y,z]=axis(0,3.14,0);
-  const pad=revolving(g,a.depth,x,y,z,[[0,0],[12.02,0],[13.81,.42],[14.33,2.38],[14.16,3.18],[0,3.18]],1);
+  const pad=mesh(g,a.pad,disc(0,1.974,14.39,x*.061+z*.022),x,y,z);
   pad.name='Felt';
   const r=rear?18.56:15.62;
-  const cup=revolving(g,a.cast,0,0,0,[[0,5.12],[r-1.78,5.12],[r-1,5.26],[r-.2,5.77],[r,6.74],
+  const seat=rear?19.994:18.994,well=rear?16.966:14.2;
+  const cup=revolving(g,a.shoe,0,0,0,[[0,5.12],[r-1.78,5.12],[r-1,5.26],[r-.2,5.77],[r,6.74],
     [r,9.36],[r-.14,10.04],[r-.71,10.87,.54],[r-.737,11.51,.57],[r-.21,12.17],
     [r-.061,13.58],[r,21.2],[r-.106,22.19],[r-.718,23.01,.74],[r-.66,23.38,.41],
-    [r+.053,24.1],[r+.14,25.213],[r-.074,25.88],[r-.49,26.29],[0,26.29]],1,36);
+    [r+.053,24.1],[r+.14,25.213],[r-.074,25.88],[r-.49,26.29],[r-.74,26.35,.38],
+    [well+.26,26.34,.53],[well+.12,26.21,.68],[well+.08,25.91,.91],
+    [well-.112,seat+.18,.96],[well-.239,seat,.97],[0,seat,.98]],1,80);
   const pos=cup.geometry.attributes.position;
   for(let i=0;i<pos.count;i++){
     const [u,v,w]=axis(pos.getX(i)*1000,pos.getY(i)*1000,pos.getZ(i)*1000);
     pos.setXYZ(i,u*.001,v*.001,w*.001);
   }
-  cup.geometry.computeVertexNormals();cup.name='Ferrule';
+  soften(cup.geometry);cup.name='Ferrule';
 }
 
 function pins(g,hardware,s){
@@ -80,6 +84,7 @@ function pins(g,hardware,s){
 
 export function writer(g,mat){
   const hardware=alloys(mat);
+  hardware.pad=pressed(mat);hardware.shoe=spun(mat);
   const walnut=material(mat,'bent','wood',0x814324,{roughness:.343,vertexColors:true});
   delete walnut.userData.project;
   const bow=material(mat,'bent','wood',0x894827,{roughness:.332,vertexColors:true});

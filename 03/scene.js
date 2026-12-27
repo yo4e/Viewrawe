@@ -1,3 +1,4 @@
+import {loadChair} from './objects/load.js';
 import {scraps} from './objects/curls.js';
 import {harvest} from './objects/wheat.js';
 import {vessel} from './objects/vessel.js';
@@ -67,6 +68,7 @@ export function room(mat,pattern,solved,pages={}){
   pilea(coinPlant,mat);pothos(vine,mat);
   harvest(vessel(root,mat).g,mat);
   boards(root,mat);
+  loadChair(root);
   carpet(root,mat,pages.dyestuff??new T.Texture(),solved);
   root.updateMatrixWorld(true);
   const seal=root.getObjectByName('seal');

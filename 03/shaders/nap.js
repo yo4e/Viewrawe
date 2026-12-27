@@ -69,7 +69,31 @@ const soft=`
     outgoingLight+=pile*(sheen-loss*totalDiffuse);
 `;
 
+// Two differently combed layers of matted wool. At the rim, frayed
+// ends switch to visible strands in the same way as the upholstered seat.
+function felt(s){
+  craft(s);
+  s.fragmentShader='uniform sampler2D napField,patinaField;\n'+s.fragmentShader;
+  brdf(s,`
+    vec3 fly,baseNap,crimp;
+    vec3 feltP=vRoom+craftUV.y*.0037;
+    vec2 curl=mineral(patinaField,feltP*33.01,geoWorld,crimp);
+    vec2 roll=mineral(napField,feltP*vec3(31.,67.,34.),geoWorld,baseNap);
+    vec2 knot=mineral(napField,(feltP+.000092*crimp)*vec3(71.,48.,73.),geoWorld,fly);
+    float load=smoothstep(.0,.385,craftUV.x)*(1.-smoothstep(.74,1.,craftUV.x));
+    float mixFelt=(knot.r-.49)*1.28+(roll.g-.49)*.88+(curl.r-.51)*.37;
+    vec3 tintFelt=mix(vec3(.81,.8,.926),vec3(1.249,1.19,.982),roll.r);
+    diffuseColor.rgb*=tintFelt*clamp(1.+mixFelt*detail,.19,2.4)*(.69+.34*load);
+    normal=normalize(normal+mat3(viewMatrix)*(.38*fly+.23*baseNap)*detail);
+  `);
+  finish(s,`
+    outgoingLight-=totalSpecular*(.978-.29*load*smoothstep(.003,.089,received.g));
+    outgoingLight+=totalDiffuse*pow(1.-facing,2.)*.38*load;
+  `);
+}
+
 export function nap(s,key){
+  if(key==='feltPad')return felt(s);
   if(!['velour','upholstered','piping'].includes(key))return;
   craft(s);
   s.fragmentShader=velvet+s.fragmentShader

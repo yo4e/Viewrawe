@@ -20,7 +20,9 @@ for(let i=0;i<2;i++){
   }
   ok.push(joint(f,11),joint(b,21),joint(b,0),joint(b,1),joint(9+side,22));
   for(const k of [4,6]){
-    ok.push(joint(k+side,k+1+side),joint(k+1+side,k===4?f:b));
+    // The brass/wood and felt/metal interfaces used to intersect.
+    // These faces now meet in a recessed seat. See footings.mjs for gaps.
+    ok.push(joint(k+side,k+1+side,false),joint(k+1+side,k===4?f:b,false));
   }
   const ends=soup(ch[1]).vertices.filter(p=>p.x*(i?1:-1)>.18948);
   const exposed=ends.filter(p=>!inside(p,ch[b]));

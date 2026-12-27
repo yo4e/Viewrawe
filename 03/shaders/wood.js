@@ -199,11 +199,12 @@ const blocked=`
 `;
 
 export function wood(s,key){
-  if(!['bored','bent','entry','walnut','fielded','crossband','brushed','chased','knob','escutcheon'].includes(key))return;
+  if(!['bored','bent','entry','walnut','fielded','crossband','brushed','chased','ferrule','knob','escutcheon'].includes(key))return;
   craft(s);
   s.fragmentShader=fibres+s.fragmentShader;
   const lock=key==='knob'||key==='escutcheon';
-  if(key==='brushed'||key==='chased'||lock){
+  const shoe=key==='ferrule';
+  if(key==='brushed'||key==='chased'||lock||shoe){
     brdf(s,`
       vec3 slope,grain;
       vec2 scratch=mineral(patinaField,vRoom*18.91,geoWorld,slope);
@@ -217,12 +218,25 @@ export function wood(s,key){
       roughnessFactor=clamp(roughnessFactor-.062+.214*darkening-.08*polish+.163*(scratch.g-.5),.168,.781);
       metalnessFactor=clamp(metalnessFactor-.34*darkening,.05,.98);
       normal=normalize(normal+mat3(viewMatrix)*(slope*.143+grain*.085)*detail);
-    `+(lock?wornMetal:''));
+    `+(lock?wornMetal:'')+(shoe?`
+      float hToe=craftUV.y;
+      float latheAngle=hToe*27.5+sin(hToe*8.1)*.29;
+      float lathe=sin(latheAngle+.177*scratch.r)*(.86-.517*spots+.343*polish)*(1.-smoothstep(.034,.142,fwidth(hToe)));
+      float buff=smoothstep(23.1,24.44,hToe)*(1.-smoothstep(25.6,26.465,hToe));
+      float spotted=clamp(.6*spots+.69*scratch.g,0.,1.);
+      float sleeve=1.-smoothstep(5.61,9.19,hToe);
+      roughnessFactor=clamp(roughnessFactor+lathe*.013+.106*sleeve-.065*buff*spotted,.171,.72);
+      vec3 turnAxis=vec3(0.,1.,0.)-geoWorld.y*geoWorld;
+      normal=normalize(normal+mat3(viewMatrix)*turnAxis*lathe*.011);
+      diffuseColor.rgb*=1.+.017*lathe+.086*buff-.23*sleeve;
+    `:''));
     finish(s,`
       float access=smoothstep(.0008,.093,received.g);
       outgoingLight+=(finish*(.11+.84*access)-1.)*totalSpecular;
       outgoingLight+=finish*fresnel*gables(vRoom,R,material.roughness)*access*.474;
-    `);
+    `+(shoe?`
+      outgoingLight*=1.-.47*sleeve*(1.-.67*access);
+    `:''));
     return;
   }
   const top=key==='crossband',bent=key==='bent'||key==='bored';
