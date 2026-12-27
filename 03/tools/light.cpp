@@ -448,6 +448,7 @@ void save(const char *path,const vector<V>& data,const vector<float> *glow=nullp
     }
     fclose(dst);
 }
+#include "filter.h"
 // Independent fields in receiver space. Sample the leaf itself, not
 // whatever happens to be visible above it. Otherwise pencil parallax would
 // reveal a hole when looking underneath the tip. x,z in metres; +z is down.
@@ -456,7 +457,7 @@ V rotateXZ(float x,float z,float yaw){
 }
 void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
     vector<V> data(W*H);
-    vector<float> depth(W*H,-1.f),gloss(W*H,0.f);
+    vector<float> depth(W*H,-1.f),gloss(W*H,0.f),variance(W*H);
     parallel(W*H,[&](int i){
         float u=((i%W+.5f)/W-.5f),v=((i/W+.5f)/H-.5f);
         Surface s;
@@ -511,29 +512,19 @@ void atlas(int level,int W,int H,int S,const vector<V>& field,const char *path){
         }
         if(level!=6)depth[i]=s.p.y+.021f;
         int k=(level==2&&fabsf(u)<.255f)?S*2:S;
-        data[i]=windowLight(s.p,s.n,k,i+3371)+fixture(s.p,s.n,k,i+573,&gloss[i])+transport(s,field,k,i+236);
+        int half=max(4,(k+1)/2);
+        auto estimate=[&](int id,float &light){
+            return windowLight(s.p,s.n,half,id+3371)+fixture(s.p,s.n,half,id+573,&light)+
+                   transport(s,field,half,id+236);
+        };
+        float u2=0,v2=0;
+        V a=estimate(i,u2),b=estimate(i+87251,v2);
+        data[i]=(a+b)*.5f;
+        gloss[i]=(u2+v2)*.5f;
+        variance[i]=.25f*signalPower(a-b);
     });
-    // Spatial denoising in the plane of the receiver, with range and
-    // height tests so a deep contact or turned corner stays distinct.
-    vector<V> tmp(W*H);vector<float> blurred(W*H);
-    auto pass=[&](int step){
-        parallel(W*H,[&](int i){
-            if(depth[i]<0)return;
-            V sum{};float tot=0,vis=0;
-            for(int y=max(0,i/W-2*step);y<=min(H-1,i/W+2*step);y+=step)
-            for(int x=max(0,i%W-2*step);x<=min(W-1,i%W+2*step);x+=step){
-                int j=y*W+x;
-                if(depth[j]<0)continue;
-                float a=float(x-i%W)/step,b=float(y-i/W)/step;
-                V d=data[j]-data[i];
-                float z=(depth[j]-depth[i])/(.0007f*step);
-                float w=expf(-.31f*(a*a+b*b)-z*z-(level==6?16.f:7.f)*dot(d,d)/(data[i].y+(level==6?.016f:.08f)));
-                sum=sum+data[j]*w;tot+=w;vis+=w*gloss[j];
-            }
-            tmp[i]=sum*(1.f/max(tot,.00001f));blurred[i]=vis/max(tot,.00001f);
-        });data.swap(tmp);gloss.swap(blurred);
-    };
-    pass(1);pass(1);if(level!=0)pass(2);
+    filterReceiver(W,H,level,S,depth,variance,data,gloss);
+    vector<V> tmp(W*H);
     // Padding for bilinear and mip filtering across curved leaf silhouettes.
     if(level==1||level==2||level==5||level==7||level==8)for(int k=0;k<12;k++){
         tmp=data;
