@@ -581,3 +581,49 @@ GPUでは8 × 8点ずつ集め、24 × 16ブロックを合算する。検算用
 38の`closeLight`で切り替える2領域に加え、コースターの下は0.196 mm、ランプの台座の下は0.272 mm間隔で影を計算。キャビネット共通のデータは1,280 × 2,496。26サンプルの試作で `python3 03/tools/footprints.py` を使い、各中心の周りに1°ずつ360点を取り、天板の緑の照明値を比較。コルクの中心から54.5 mmでは0.00394から0.00062へ変化。57 mmで0.04185と0.04186。ランプ中心から78 mmでは0.03912から0.03140、81 mmでは0.57521と0.57436。両照明面は乱数系列も異なる。
 
 896 × 560、露出1.48、開口0.092、24サンプル、記録用WebPにする前のPNGで、8ビット輝度の平均絶対差を取った。上は1.12、5階調を超す差が生じた画素は3.33%。下は0.23、同0.09%。足元の遮蔽の形を改善しても、天板上で同時に見える光沢に影響される。次に鏡面反射への近接物の寄与を調べた。
+
+### 43　塗膜が映す机上の物
+
+|近くの反射を無効化|光沢を近くの物が遮る|
+|---|---|
+|![ノートPC・前](../../docs/plates-03/stages/43-lowtop-off.webp)|![ノートPC・後](../../docs/plates-03/stages/43-lowtop.webp)|
+|![布張り・前](../../docs/plates-03/stages/43-pagegold-off.webp)|![布張り・後](../../docs/plates-03/stages/43-pagegold.webp)|
+|![消しゴム・前](../../docs/plates-03/stages/43-rubtrail-off.webp)|![消しゴム・後](../../docs/plates-03/stages/43-rubtrail.webp)|
+|![全体・前](../../docs/plates-03/stages/43-bureau-off.webp)|![全体・後](../../docs/plates-03/stages/43-bureau.webp)|
+
+896 × 560、露出1.48、開口0.092、24回。左は `varnish:0`。同じカメラで15組を撮り、8ビット輝度の平均絶対差は0.64未満のものから11.95まで。上の4組は上から10.27、10.15、9.75、2.64。局所光沢が窓を映す位置で変化が大きい。
+
+1. `local.js` で天板と視錐台をクリップし、画面上の面積が24画素を超えたら、天板から上の43.8 cmを鏡像視点で描く。斜めから見ると、映す物が背の高いほど、それを読み出す位置が視点の真下に寄る。そこでパディングを視点側だけ広げる。`node 03/tools/localbounds.mjs` は253,068点の包含、506,136成分の再投影を検査（最大差1.0×10⁻¹⁵ m）。
+2. `shaders/varnish.js` では実際の木の微小法線から [Heitz, Sampling the GGX Distribution of Visible Normals](https://jcgt.org/published/0007/04/01/) の可視法線を採り、FresnelとSmithで重みをつける。静止時は1画素につき9方向、移動時は4方向。近くの交点がある割合だけ遠方のフィルター済み反射を外し、対応する鏡像の放射輝度を加える。
+3. 最初の約20 mmは実形状を0.5 mm間隔で縦に切った断面で判定する。`envelope.cpp` で約2,743万交点を対にし、各列に大きな空隙を1個残して2区間に詰める。1 mm間隔も試したが、消しゴムを見下ろす試験で最大誤差が0.077から0.248に増えた。光線の先だけが薄い物体の真上に出る場合は、物体の上端でもう一度交差を検査。
+4. その先は [Felzenszwalb & Huttenlocher, Distance Transforms of Sampled Functions](https://cs.brown.edu/people/pfelzens/papers/dt-final.pdf) の放物線の下包絡線を使い、縦の区間までの距離をX、Zの順に最小化し、4 mm間隔の384 × 224 × 97点に保存。[Hart, Sphere Tracing](https://3dvar.com/Hart1996Sphere.pdf) を参考に距離に応じて前進し、接近時には再び断面に当てる。離散化、区間の圧縮、上限28回、歩幅を広げる近似により、厳密な距離下限の保証はない。段差や細い隙間は見落としうる。全データは1枚の3,072 × 2,688、868,812バイトの可逆WebP。GPUのRGBA8格納は31.5 MiB。静的な物体向け。
+
+#### 鏡面方向の遮蔽率
+
+GPUの実シェーダーの出力を遮蔽率に差し替え、独立にGGXの通常の法線分布から積分した三角形の交差と比較した。カップ・台座・PC・ノート・消しゴム各2視点で、接触付近の20点、粗さ3種の計600点（基準16,384方向ずつ）。追加した別の24視点は、視界にランダムに置いた2,880点のうち視点から物越しにならない1,569点、机の記録範囲に限定（基準8,192方向）。いずれも水平な面のF₀は0.04。表の値は0〜1の遮蔽率のRMSE。色の正確さや実物との一致度を表さない。
+
+|方式|接触付近|机全体|
+|---|---:|---:|
+|鏡像カメラの最初の奥行き|0.08991|0.24244|
+|断面、上端で再確認|0.05940|未測定|
+|断面と鏡像の奥行き|0.03095|0.16061|
+|断面と距離、鏡像範囲を拡張（採用）|**0.02089**|**0.01757**|
+
+採用版にも最大0.208と0.217の外れ値がある。上の追加視点も開発に使った。色は鏡像カメラ側から見える最初の面を用いるので、真の反射方向から見える面とのずれが残る。透明物の多重反射は省き、遠くの物・放射輝度の記録範囲外・高い位置は環境マップへ戻す。途中の方式の値は試作時の記録で、次の手順は採用版の再測定用。
+
+```sh
+# 03/tools/export.mjs で作った work/scene.dat を使用
+for tool in envelope distance testvarnish
+do
+  c++ -O3 -std=c++17 -pthread 03/tools/$tool.cpp -o work/$tool
+done
+work/envelope work/scene.dat work/envelope.rgba 2
+work/distance work/envelope.rgba work/volume.rgba
+python3 03/tools/section.py work/volume.rgba 03/light/envelope.webp
+node 03/tools/testvarnish.mjs > work/near.txt
+node 03/tools/testvarnish.mjs --check > work/field.txt
+work/testvarnish work/scene.dat 16384 < work/near.txt > work/near-ref.txt
+work/testvarnish work/scene.dat 8192 < work/field.txt > work/field-ref.txt
+python3 03/tools/varnish.py work/near-ref.txt
+python3 03/tools/varnish.py work/field-ref.txt
+```

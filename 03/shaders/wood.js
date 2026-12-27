@@ -1,3 +1,4 @@
+import {reflectedDesk} from './varnish.js';
 import {brdf,finish,craft} from './shared.js';
 
 const fibres=`
@@ -234,7 +235,12 @@ export function wood(s,key){
     float grainSeed=craftUV.x;
     float edgeWear=0.;
   `+(top?crossband:key==='fielded'?fielded:key==='entry'?footAndHand:'')+(bent?steam:cut)+(top||key==='fielded'?edge:key==='entry'?rubbed:''));
-  finish(s,lustre+(top?'':`
+  if(top)s.fragmentShader=s.fragmentShader.replace('void main() {',reflectedDesk+'\nvoid main() {');
+  finish(s,lustre+(top?`
+      vec3 farWood=totalSpecular*ambientVisibility+fresnel*gables(vRoom,R,material.roughness)*access*.489;
+      outgoingLight+=finish*cap*nearby(vRoom,inverseTransformDirection(normal,viewMatrix),
+        vWood,material.specularColor,material.roughness,farWood);
+  `:`
       outgoingLight+=(finish*mix(.076,1.,access)-1.)*totalSpecular;
   `)+(key==='bored'?blocked:''));
 }

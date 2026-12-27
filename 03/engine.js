@@ -1,3 +1,4 @@
+import {varnishMirror,varnishState} from './local.js';
 import {sunlight} from './sky.js';
 import {diffuseSeeds} from './diffusion.js';
 import {frayed} from './fray.js';
@@ -69,7 +70,7 @@ export async function build(renderer,makeScene,progress) {
     rest('loom'),rest('warp'),loadSheets()
   ]);
   const sun=sunlight(sky,bytes.byteLength/4);
-  Object.assign(state,lighting,sun.uniforms);
+  Object.assign(state,lighting,sun.uniforms,varnishState());
   state.alpine={value:backdrop};
   progress('書斎の道具を組み立てています');
   await new Promise(requestAnimationFrame);
@@ -110,13 +111,16 @@ export async function build(renderer,makeScene,progress) {
   const tails=frayed(scene,groups,camera,state);
   const strands=fuzz(scene,groups,camera,small,state);
   const mirrors=planar(renderer,scene,groups,cut,state,type,small);
+  const varnish=varnishMirror(renderer,scene,groups,cut,state,type,small);
   const transmit=through(renderer,scene,groups,cut,state,type,small);
   performance.mark('transportReady');
   function visibility(enabled=true){
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     state.focalThread.value=state.focalRug.value=0;
+    state.varnishValid.value=0;
     mirrors.reflect(camera,frustum);
+    varnish.capture(camera,frustum,mirrors.stats);
     transmit(camera,frustum,mirrors.stats);
     cut(frustum,enabled);
     weave.update(renderer.domElement.height,frustum);
@@ -124,7 +128,7 @@ export async function build(renderer,makeScene,progress) {
     tails.update(renderer.domElement.height,frustum);
     return strands.update(renderer.domElement.height,frustum);
   }
-  return {scene,camera,state,mirrors,weave,rugPile,tails,strands,total,vertices,batches:groups.length,visibility,type,small};
+  return {scene,camera,state,mirrors,varnish,weave,rugPile,tails,strands,total,vertices,batches:groups.length,visibility,type,small};
 }
 
 export function webGL(canvas) {
