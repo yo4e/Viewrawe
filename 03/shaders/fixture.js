@@ -1,4 +1,4 @@
-import {coordinates} from '../keylight.js';
+import {coordinates,frameXZ,charts} from '../keylight.js';
 import {radiator} from './radiator.js';
 // Broad, finite highlights from the banker's lamp. Its diffuse irradiance
 // is baked, including occlusion and indirect paths. Evaluate only the view-
@@ -10,14 +10,14 @@ export function fixture(s,u){
     s.vertexShader=s.vertexShader.replace('vBounce=bounce*bounce*4.;',
       'vBounce=(exp2(7.*bounce*bounce)-1.)*.5;');
   }
-  const keyboard=['chassis','well','keytop','touchpad'].includes(u.finish);
+  const keyboard=Object.hasOwn(charts,u.finish);
   const needSource=u.seesTube!==false||keyboard||u.cover;
   s.vertexShader='attribute float glow; varying float vGlow;\n'+s.vertexShader
     .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow=glow;');
   s.fragmentShader=`
     varying float vGlow;
     uniform sampler2D wideLight,coverLight,deckLight;
-    uniform float sourceScale;
+    uniform float sourceScale,letter;
     ${needSource?radiator:'vec3 lampGGX(vec3 p,vec3 n,vec3 v,float r,vec3 f,float a){return vec3(0.);}'}
   `+s.fragmentShader;
   if(u.desk){
@@ -30,9 +30,9 @@ export function fixture(s,u){
   if(keyboard){
     s.fragmentShader=s.fragmentShader.replace('vec3 received=vBounce;',`
       vec3 received=vBounce;
-      vec2 computerLocal=localXZ(vRoom.xz-vec2(-.436,-1.317),.073);
+      vec2 computerLocal=${frameXZ(u.finish)};
       vec4 deckSample=texture2D(deckLight,${coordinates(u.finish)});
-      float deckAmount=receiver*smoothstep(.93,.997,geoWorld.y)*smoothstep(${u.finish==='well'?'.78141,.78171':u.finish==='chassis'?'.78177,.782':'.78146,.78206'},vRoom.y);
+      float deckAmount=receiver*${u.seal?'letter*':''}smoothstep(.93,.997,geoWorld.y)*smoothstep(${u.seal?'.9761,.9768':u.finish==='well'?'.78141,.78171':u.finish==='chassis'?'.78177,.782':'.78146,.78206'},vRoom.y);
       received=mix(received,deckSample.rgb*deckSample.rgb*4.,deckAmount);
     `);
   }

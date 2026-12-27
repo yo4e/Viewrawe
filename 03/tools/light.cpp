@@ -26,7 +26,8 @@ V lo(V a,V b){return {min(a.x,b.x),min(a.y,b.y),min(a.z,b.z)};}
 V hi(V a,V b){return {max(a.x,b.x),max(a.y,b.y),max(a.z,b.z)};}
 struct Tri {int a,b,c;V p,e,f,center;};
 struct Node {V l,h;int first,end,left,right,axis;};
-enum Kind {Skip,Room,Leaf,Pen,Desk,Binding,Studio,Screen,Bulb,Deck,Ground,Rug,Sheet,Lamp,Vinyl,Brew,Wax=19};
+enum Kind {Skip,Room,Leaf,Pen,Desk,Binding,Studio,Screen,Bulb,Deck,Ground,Rug,Sheet,Lamp,Vinyl,Brew,Wax=19,Envelope,Flap};
+bool isPaper(int k){return k==Sheet||k==Envelope||k==Flap;}
 vector<int> tag;
 vector<V> P,N,rho;
 #include "seams.h"
@@ -100,7 +101,7 @@ constexpr float pi=3.14159265f;
 struct Patch {int x,y,w,h;V at,u,v,n;};
 int patchW=0,patchH=0;
 vector<Patch> patches;
-struct Chart {int kind,x,y,w,h,transpose;float width,depth,z,minY;};
+struct Chart {int kind,x,y,w,h,transpose;float width,depth,z,minY;V at;float yaw;};
 int deckW=0,deckH=0;
 vector<Chart> charts;
 void readScene(const char* path){
@@ -134,6 +135,7 @@ void readScene(const char* path){
         read(&c.kind,4);read(&c.x,4);read(&c.y,4);
         read(&c.w,4);read(&c.h,4);read(&c.transpose,4);
         read(&c.width,4);read(&c.depth,4);read(&c.z,4);read(&c.minY,4);
+        read(&c.at,12);read(&c.yaw,4);
     }
     fclose(f);build(0,tris.size());
 }
@@ -437,7 +439,7 @@ void smooth(vector<V>& f,int times){
         fill(sums.begin(),sums.end(),V{});fill(weights.begin(),weights.end(),0);
         auto link=[&](int a,int b){
             V d=P[a]-P[b];
-            float a2=tag[a]==Room?.0025f:tag[a]==Sheet?.000186f:tag[a]==Pen?1.6e-6f:(tag[a]==Studio||tag[a]==Lamp)?.000017f:8.e-6f;
+            float a2=tag[a]==Room?.0025f:isPaper(tag[a])?.000186f:tag[a]==Pen?1.6e-6f:(tag[a]==Studio||tag[a]==Lamp)?.000017f:8.e-6f;
             float w=max(0.f,dot(N[a],N[b])-.66f)*(a2/(a2+dot(d,d)));
             sums[a]=sums[a]+f[b]*w;weights[a]+=w;
         };
@@ -520,8 +522,8 @@ bool receiver(int level,int W,int H,int i,Surface &s,float &depth,bool &keyRim){
         keyRim=chart->kind==17;
         float a=(x-chart->x+.5f)/chart->w-.5f,b=(y-chart->y+.5f)/chart->h-.5f;
         if(chart->transpose)swap(a,b);
-        V q=rotateXZ(a*chart->width,b*chart->depth+chart->z,.073f);
-        V origin=V{-.436f,.797f,-1.317f}+q;
+        V q=rotateXZ(a*chart->width,b*chart->depth+chart->z,chart->yaw);
+        V origin=chart->at+q;
         auto hit=ray<false,2>(origin,{0,-1,0},.025f,chart->kind);
         if(hit.i<0)return false;
         const auto &t=tris[hit.i];
@@ -616,7 +618,7 @@ int main(int argc,char**argv){
         int count=(tag[i]==Room||tag[i]==Studio||tag[i]==Desk||tag[i]>=Deck)?S:S*2;
         // Smooth sheets viewed against the light reveal sampling error
         // before textured surfaces do. Spend extra rays only on those.
-        if(tag[i]==Sheet)count=max(144,count);
+        if(isPaper(tag[i]))count=max(144,count);
         if(tag[i]==Lamp)count=max(88,count);
         if(tag[i]==Vinyl)count=max(98,count);
         if(tag[i]==Wax)count=max(72,count);
@@ -631,9 +633,9 @@ int main(int argc,char**argv){
         return h<.41f?V{.08f,.094f,.126f}:h<.78f?V{.76f,.57f,.39f}:V{.22f,.33f,.49f};
     };
     for(int i=0;i<M;i++)field[i]=direct[i]+screen(i);
-    parallel(M,[&](int i){first[i]=transport(vertex(i),field,tag[i]==Sheet?max(144,S):S,i,(tag[i]==Ground||tag[i]==Rug)?0:10);});
+    parallel(M,[&](int i){first[i]=transport(vertex(i),field,isPaper(tag[i])?max(144,S):S,i,(tag[i]==Ground||tag[i]==Rug)?0:10);});
     smooth(first,2);report("one bounce");
-    parallel(M,[&](int i){second[i]=transport(vertex(i),first,max(tag[i]==Sheet?72:4,S/2),i+981);});
+    parallel(M,[&](int i){second[i]=transport(vertex(i),first,max(isPaper(tag[i])?72:4,S/2),i+981);});
     smooth(second,2);report("two bounces");
     for(int i=0;i<M;i++){
         // A small tail estimates higher orders of the diffuse transport.

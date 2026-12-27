@@ -65,7 +65,7 @@ export function paperSurface(s,key,u){
     float d=craftUV.y-.038-.607*(1.-pow(max(0.,sqrt(.00095+x*x)-.031),1.19));
     float folded=1.-x*.619-craftUV.y;
     float occl=exp(-abs(d)/.012);
-    diffuseColor.rgb*=1.-occl*.487-.317*exp(-abs(folded)/.0035);
+    diffuseColor.rgb*=1.-occl*.487*(1.-letter)-.317*exp(-abs(folded)/.0035);
     diffuseColor.rgb*=mix(.81,1.,smoothstep(-.007,.006,folded));
   `));
   const under=u.seal?`
@@ -73,7 +73,7 @@ export function paperSurface(s,key,u){
     float aSeal=atan(toSeal.y,toSeal.x);
     float spill=.36*sin(5.*aSeal+.4)+.73*sin(3.*aSeal)+.29*sin(8.*aSeal)+.13*sin(14.*aSeal);
     float gap=length(toSeal)-10.54-spill;
-    outgoingLight*=.282+.718*smoothstep(-.36,2.18,gap);
+    outgoingLight*=mix(.282+.718*smoothstep(-.36,2.18,gap),1.,letter);
   `:'';
   finish(s,`
     outgoingLight+=(smoothstep(.003,.216,received.g)-1.)*totalSpecular;

@@ -13,7 +13,7 @@ assert.ok(area.every(n=>n===1),'disjoint illumination charts');
 for(const path of process.argv.slice(2)){
   const data=fs.readFileSync(path);
   const old=data.byteLength===4*896*616;
-  const [W,H]=old?[896,616]:grid;
+  const [W,H]=old?[896,616]:data.length===4*1024*1536?[1024,1536]:grid;
   assert.equal(data.length,4*W*H);
   const c=old?{rect:[0,0,W,H],w:321,d:221,z:0}:charts.well;
   const [u,v,w,h]=c.rect;

@@ -41,6 +41,10 @@ for(const m of materials){
   assert.equal(text.split('exp2(11.*bilinearCubeUV(').length,3);
   assert.equal(text.split('float solarHit=vSolar;').length,2);
   assert.equal(text.split('finish*solarGGX(').length,2);
+  if(u.seal){
+    assert.ok(text.includes('float deckAmount=receiver*letter*'));
+    assert.ok(text.includes('vec2(-0.79777000,-1.61294000)'));
+  }
   if(u.receive||u.writingSurface||u.desk||u.finish==='oak'||u.pileBed){
     receivers++;
     assert.ok(text.includes('solarHit=mix'));
