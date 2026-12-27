@@ -60,30 +60,46 @@ function punches(){
   return t;
 }
 
+function boardGauge(w){return Math.min(3.31,1.58+w*.031)}
+// Work in the book frame. Both the bent back and the sewing tape
+// follow the rounded text block. Its shoulders lie between the boards.
+function camber(x,gutter,rim){
+  const q=2*x/gutter;
+  return (rim-1.48)*Math.max(0,1-q*q);
+}
 export function spine(w,h,id,near){
-  const s=new Skin(),n=near?23:15;
+  const s=new Skin(),n=near?27:19;
+  const gutter=w-2*boardGauge(w)-.061;
   const arch=Math.min(w*.24,7.8),r=w*.5;
   const foot=.061*h,head=.941*h;
-  const levels=[[0,-.57],[.19,-.14],[.59,0],[1.7,0]];
+  const end=[[0,-.57,.45],[.19,-.14,.84],[.50,-.015,.96],[.71,0,.85],[1.01,0,.37],[1.28,0,0],[1.7,0,0]];
+  const levels=end.slice();
   const ribs=id%4===3?[foot,head]:[foot,.22*h,.601*h,.849*h,head];
   for(const y of ribs){
     const bump=near?[[-3.3,0],[-2.13,.037],[-1.39,.724],[-.53,1.063],[.57,1.071],[1.37,.723],[2.07,.044],[3.2,0]]:
       [[-3,0],[-1.16,.881],[1.16,.881],[3,0]];
     for(const [dy,q] of bump)levels.push([y+dy,q]);
   }
-  levels.push([h-1.7,0],[h-.59,0],[h-.19,-.14],[h,-.57]);
-  const rows=levels.map(([y,q])=>{
+  levels.push(...end.reverse().map(([y,q,f])=>[h-y,q,f]));
+  const rows=levels.map(([y,q,overhang=0])=>{
     const row=repeat(n,(k)=>{
       const t=k/(n-1),a=t*PI;
       const x=cos(a)*(r+Math.min(0,q));
       const z=-(1-sin(a))*arch+sin(a)*q;
       return s.add(x,y,z,id+.023+.954*(1-t),y/h);
     });
-    // Short lap under each board. Avoid a wafer-thin open arc at the
-    // head: the inside edge returns into the rolled cap beneath the thread.
     const t=r+Math.min(0,q);
-    row.push(s.add(-t+.7,y,-arch-.73,id+.018,y/h));
-    row.push(s.add(t-.7,y,-arch-.73,id+.982,y/h));
+    const lip=(x,z)=>row.push(s.add(x,y,z,id+.5+.954*x/w,y/h));
+    lip(-t+.074,-arch-.364);
+    lip(-t+.314,-arch-.546);
+    const steps=near?18:12;
+    for(let i=0;i<=steps;i++){
+      const x=gutter*(i/steps-.5);
+      const ledge=overhang*Math.min(1,Math.min(i,steps-i)*.76);
+      lip(x,-arch-.546+camber(x,gutter,arch)-ledge);
+    }
+    lip(t-.314,-arch-.546);
+    lip(t-.074,-arch-.364);
     return row;
   });
   join(s,rows);cap(s,rows[0],[],1,-1);cap(s,rows.at(-1));
@@ -102,7 +118,7 @@ function board(w,h,d,id,near){
 
 // Folded sections have a concave fore edge and peeking rounded corners.
 // The top and bottom are cut just inside the rolled boards.
-function sheets(w,h,d,near){
+function sheets(w,h,d,near,rim){
   const s=new Skin(),rows=[];
   const boundary=path(d,h,1.04,near?3:2);
   function outline(inset){
@@ -126,7 +142,8 @@ function sheets(w,h,d,near){
       const x=w*(u-.5);
       const lap=f===0?.184:.049+.046*sin(1.3*j);
       rows.push(outline(lap).map(([a,b])=>{
-        const z=a+(2.28*sin(u*PI)+.06*cos(2.43*j))*Math.max(0,-a/d*2);
+        const z=a+(2.28*sin(u*PI)+.06*cos(2.43*j))*Math.max(0,-a/d*2)+
+          camber(x,w,rim)*Math.max(0,a/d*2);
         return s.add(x,-b,z,x,j+f);
       }));
     }
@@ -135,12 +152,19 @@ function sheets(w,h,d,near){
   return soften(s.geometry());
 }
 
-function endband(g,m,y,z,w,seed,near){
-  const s=new Skin(),rows=repeat(near?17:9,(k,t)=>{
-    const u=k/(near?16:8);
-    return repeat(10,(_,a)=>{
-      const x=w*(u-.5);
-      return s.add(x,y+.91*cos(a*tau),z+.93*sin(a*tau)+.867*(.5-u)**2,x,seed);
+function endband(g,m,y,rim,gutter,seed,near){
+  const s=new Skin(),width=gutter-.04;
+  const periods=Math.round(width/(.531+.041*sin(seed*2.441)));
+  const n=near?4*periods:21;
+  const rows=repeat(n+1,k=>{
+    const x=width*(k/n-.5);
+    const centre=-rim-1.514+camber(x,gutter,rim);
+    return repeat(near?14:10,(_,a)=>{
+      // A canted wrap. Use the continuous thread phase as the coordinate
+      // so the two colours and the nap follow the raised strand.
+      const t=k/n*periods+.18*cos(tau*a)+.063*sin(tau*a);
+      const r=near?.922-.111*(.5+.5*cos(t*tau))**2:.886;
+      return s.add(x,y+r*cos(a*tau),centre+r*sin(a*tau),t,seed);
     });
   });
   join(s,rows,true);cap(s,rows[0],[],0,-1);cap(s,rows.at(-1),[],0,1);
@@ -165,18 +189,18 @@ export function bindery(mat){
   function volume(parent,id,color,w,h,d,near=false){
     const g=group(parent,'Volume '+titles[id],0,0,0);
     const leather=skin(color),rim=Math.min(.24*w,7.8);
-    const width=Math.min(3.31,1.58+w*.031);
+    const width=boardGauge(w);
     mesh(g,leather,spine(w,h,id,near));
-    const guard=board(width,h,d-rim+.25,id,near);
+    const guard=board(width,h,d-rim-.563,id,near);
     for(const side of [-1,1]){
       // Negative UV.x differentiates boards from the curved, tooled spine.
       const geom=guard.clone(),uv=geom.attributes.uv;
       for(let i=0;i<uv.count;i++)uv.setX(i,-1-uv.getX(i));
-      mesh(g,leather,geom,side*w*.5-(side>0?width:0),h*.5,-.5*(d+rim)+.125);
+      mesh(g,leather,geom,side*w*.5-(side>0?width:0),h*.5,-.5*(d+rim+.563));
     }
     const gutter=w-2*width-.061;
-    mesh(g,paper,sheets(gutter,h-6.2,d-rim-3.82,near),0,h*.5,-(d+rim-2.52)*.5);
-    for(const y of near?[2.091,h-2.091]:[h-2.091])endband(g,sewn,y,-rim-1.99,gutter-.032,id,near);
+    mesh(g,paper,sheets(gutter,h-6.2,d-rim-3.82,near,rim),0,h*.5,-(d+rim-2.52)*.5);
+    for(const y of [2.161,h-2.161])endband(g,sewn,y,rim,gutter,id,near);
     // Saved on the construction group only, discarded during batching.
     g.userData.bound=[w,h,d];
     return g;

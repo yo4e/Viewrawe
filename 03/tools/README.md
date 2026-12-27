@@ -913,3 +913,11 @@ work/fold work/scene.dat 03/light/vertices.bin work/deck.rgba
 
 
 [接写の近似](../../docs/plates-03/stages/61-before.webp)・[面ごとの光](../../docs/plates-03/stages/61-after.webp)・[輪郭の近似](../../docs/plates-03/stages/61-soft.webp)・[計算した輪郭](../../docs/plates-03/stages/61-light.webp)・[余分な斜線](../../docs/plates-03/stages/61-phantom.webp)・[修正後の折り目](../../docs/plates-03/stages/61-fold.webp)・[反対側から](../../docs/plates-03/stages/61-below.webp)。切り替えが有効か、接写2枚で元のPNG同士の画素差も確認した。832 × 520の432,640画素中、輝度換算した絶対差が30階調を超える画素が23,863あった。
+
+### 62　丸背と花布
+
+[Roberts と Etherington の製本保存辞典](https://cool.culturalheritage.org/don/dt/dt1721.html) の花布を参考に、背の内面、本文の背に近い紙の縁、天地の花布を1冊ごとの共通の曲線から作った。背の上下は内側へ革を返す。机上の14冊は一巻き約0.49〜0.57 mmの撚りの向きに沿って山を作り、溝に合わせて色を変える。他の65冊は曲がった芯に糸の色を与える。巻き糸と芯をまとめて閉じた面としたモデル。紙は折丁と小口の近似、各葉や製本の内部構造は省略した。
+
+`node 03/tools/bindery.mjs` で79冊、計474部品、548,720三角形、各冊内の1,185組に交差・包含を検出しなかった。修正前の LEAVES は背と左右の板、背と本文で交差していた。修正後は各冊の両側、4つの高さへ光線を通した632点で背と板の距離0.016997〜0.017004 mm。自己交差の候補は14,069組、別に分離軸を求めて、いずれも少なくとも0.0839 mm離れていた。棚や他の本との交差についての数ではない。
+
+[直線の花布](../../docs/plates-03/stages/62-old.webp)・[合わせた曲線](../../docs/plates-03/stages/62-curved.webp)・[背の上端の変更前](../../docs/plates-03/stages/62-flat.webp)・[折り返し](../../docs/plates-03/stages/62-rolled.webp)・[棚の奥から](../../docs/plates-03/stages/62-band.webp)・[机側への見返し](../../docs/plates-03/stages/62-room.webp)。頂点の初期数21を使用。

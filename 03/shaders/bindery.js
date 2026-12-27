@@ -19,12 +19,23 @@ export function bindSurface(s,key){
   s.fragmentShader='uniform sampler2D patinaField,satinField;\n'+scroll+s.fragmentShader;
   if(key==='band'){
     brdf(s,`
-      float fold=craftUV.x*2.79;
-      float show=1.-smoothstep(.381,.942,fwidth(fold));
-      float twist=sin(fold*6.283185);
-      vec3 stripe=mix(vec3(.791,.571,.315),vec3(.187,.034,.026),smoothstep(-.17,.19,cos(fold*3.14159)));
-      diffuseColor.rgb=mix(vec3(.465,.27,.14),stripe*(.862+.23*twist),show);
-      roughnessFactor=.785;
+      float fold=craftUV.x;
+      float show=1.-smoothstep(.322,.986,fwidth(fold));
+      float twist=.5+.5*cos(fold*6.283185);
+      float k=mod(floor(craftUV.y+.5),3.);
+      vec3 silk=k<.5?vec3(.104,.161,.111):k<1.5?vec3(.064,.096,.157):vec3(.263,.041,.021);
+      vec3 straw=vec3(.856,.602,.286);
+      vec3 stripe=mix(straw,silk,smoothstep(-.17,.19,sin(fold*3.14159)));
+      vec3 thread;
+      vec2 yarn=mineral(satinField,vRoom*34.95,geoWorld,thread);
+      float lint=1.+.316*(yarn.r-.5)+.244*(yarn.g-.5);
+      diffuseColor.rgb=mix((straw+silk)*.409,stripe*(1.122-.594*twist*twist)*lint,show);
+      roughnessFactor=.613+.134*(yarn.r-.5);
+      normal=normalize(normal+mat3(viewMatrix)*thread*.148*detail);
+    `);
+    finish(s,`
+      outgoingLight+=(smoothstep(.01,.13,received.g)*.69-1.)*totalSpecular;
+      outgoingLight+=totalDiffuse*.28*pow(1.-facing,2.);
     `);
     return;
   }

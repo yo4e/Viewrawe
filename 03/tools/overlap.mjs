@@ -88,3 +88,21 @@ export function selfCross(o,all=false){
   for(const t of tris)if(visit(tree,t))return true;
   return all?result:false;
 }
+
+// Nearly coplanar walls can return an ill-conditioned ray parameter.
+// Accept a candidate only after proving separation on a unit axis. The
+// two additional in-plane families also work for coplanar triangles.
+export function separation(a,b){
+  const triangle=q=>[q.a,q.b,q.c];
+  const edges=t=>t.map((v,i)=>v.clone().sub(t[(i+1)%3]));
+  const p=triangle(a),q=triangle(b),u=edges(p),v=edges(q);
+  const A=u[0].clone().cross(u[1]),B=v[0].clone().cross(v[1]);
+  const directions=[A,B,...u.flatMap(d=>v.map(e=>d.clone().cross(e))),
+    ...u.map(d=>A.clone().cross(d)),...v.map(d=>B.clone().cross(d))];
+  const gap=Math.max(...directions.map(d=>{
+    d.normalize();
+    const x=p.map(t=>d.dot(t)),y=q.map(t=>d.dot(t));
+    return Math.max(Math.min(...x)-Math.max(...y),Math.min(...y)-Math.max(...x));
+  }));
+  return gap;
+}
