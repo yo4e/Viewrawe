@@ -1,3 +1,4 @@
+import {stitchSurfaces} from './shaders/yarn.js';
 import {nap} from './shaders/nap.js';
 import {paperSurface} from './shaders/papers.js';
 import {bindSurface} from './shaders/bindery.js';
@@ -17,7 +18,7 @@ import {illuminate as incoming} from '../02/daylight.js';
 import {kilnShader} from './shaders/kiln.js';
 
 export async function fields(){
-  const state={vessels:{value:pores()},receiver:{value:1},relief:{value:1},finish:{value:1},sourceScale:{value:1},figure:{value:1}};
+  const state={threadDetail:{value:1},focalThread:{value:0},vessels:{value:pores()},receiver:{value:1},relief:{value:1},finish:{value:1},sourceScale:{value:1},figure:{value:1}};
   const loader=new T.TextureLoader();
   await Promise.all(['book','desk','point','wide','cover','deck','cabinet'].map(async key=>{
     const t=await loader.loadAsync('03/light/'+key+'.webp');
@@ -37,6 +38,6 @@ export function illuminate(m,state){
     previous(s);
     s.fragmentShader='uniform float mirror, surface;\n'+s.fragmentShader;
     fixture(s,u);receive(s,u.receive);
-    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component);bindSurface(s,component);paperSurface(s,component,u);saddleSurface(s,component);nap(s,component)}
+    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component);bindSurface(s,component);paperSurface(s,component,u);saddleSurface(s,component);nap(s,component);stitchSurfaces(s,u)}
   };
 }

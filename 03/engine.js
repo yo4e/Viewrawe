@@ -1,3 +1,4 @@
+import {weaver} from './loom.js';
 import {through} from './gate.js';
 import {planar} from './mirrors.js';
 import {readProbes,bakeProbes,attachProbe} from './probe.js';
@@ -29,18 +30,19 @@ export async function build(renderer,makeScene,progress) {
   const camera=new T.PerspectiveCamera(53,1,.0055,32);
   const state={fibres:{value:1},travel:{value:false},detail:{value:1},gi:{value:1},phase:{value:0}};
   const bake=new URLSearchParams(location.search).has('bake');
-  const [{mat,backdrop},probes,lighting,bytes]=await Promise.all([
+  const [{mat,backdrop},probes,lighting,bytes,pattern]=await Promise.all([
     surfaces(),bake?null:readProbes(),fields(),
     fetch('03/light/vertices.bin').then(r=>{
       if(!r.ok)throw Error('Light data HTTP '+r.status);
       return r.arrayBuffer();
-    })
+    }),
+    fetch('03/loom.bin').then(r=>r.arrayBuffer()).then(b=>new Int16Array(b))
   ]);
   Object.assign(state,lighting);
   progress('書斎の道具を組み立てています');
   await new Promise(requestAnimationFrame);
   performance.mark('materialsReady');
-  const model=makeScene(mat);
+  const model=makeScene(mat,pattern);
   performance.mark('modellingReady');
   const groups=compile(model);
   performance.mark('geometryReady');
@@ -68,6 +70,7 @@ export async function build(renderer,makeScene,progress) {
   performance.mark('lightingReady');
   const frustum=new T.Frustum(),clip=new T.Matrix4();
   const cut=cutList(groups);
+  const weave=weaver(scene,groups,camera,state);
   const strands=fuzz(scene,groups,camera,small,state);
   const mirrors=planar(renderer,scene,groups,cut,state,type,small);
   const transmit=through(renderer,scene,groups,cut,state,type,small);
@@ -75,12 +78,14 @@ export async function build(renderer,makeScene,progress) {
   function visibility(enabled=true){
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    state.focalThread.value=0;
     mirrors.reflect(camera,frustum);
     transmit(camera,frustum,mirrors.stats);
     cut(frustum,enabled);
+    weave.update(renderer.domElement.height,frustum);
     return strands.update(renderer.domElement.height,frustum);
   }
-  return {scene,camera,state,mirrors,strands,total,vertices,batches:groups.length,visibility,type,small};
+  return {scene,camera,state,mirrors,weave,strands,total,vertices,batches:groups.length,visibility,type,small};
 }
 
 export function webGL(canvas) {
