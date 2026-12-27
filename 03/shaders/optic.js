@@ -1,9 +1,11 @@
 // Stock materials for the atlas and its folded reading glasses.
+import {glassPath,behindLens,reading} from './reading.js';
 import {translucentParts} from './resin.js';
 import {craft,brdf,finish} from './shared.js';
 
 function transmit(s,u){
   s.uniforms.opticOrigin={value:u.centre};
+  s.uniforms.opticRight={value:u.right};
   s.uniforms.opticAxis={value:u.axis};
   s.fragmentShader=`
     uniform vec3 opticOrigin,opticAxis;
@@ -15,11 +17,11 @@ function transmit(s,u){
       return .5+q.xy*(.5/max(.00001,q.w));
     }
     vec3 throughGate(vec2 uv){
-      float d=texture2D(readerDepth,uv).r;
+      float d=textureLod(readerDepth,uv,0.).r;
       vec4 q=readerVP*vec4(vec3(uv,d)*2.-1.,1.);
       return q.xyz/max(.00001,q.w);
     }
-  `+s.fragmentShader;
+  `+glassPath+behindLens+s.fragmentShader;
   brdf(s,`
     vec3 incident=normalize(vRoom-cameraPosition);
     bool towards=dot(geoWorld,opticAxis)>0.;
@@ -37,6 +39,9 @@ function transmit(s,u){
     vec3 exitRay=refract(inner,inward,1.519);
   `);
   finish(s,`
+    if(secondaryGlass>.5){
+      ${reading}
+    }else{
     vec3 F=clamp(fresnel,vec3(0.),vec3(1.));
     // Back reflection is less intense and displaced by the glass meniscus.
     vec3 secondRay=refract(reflect(inner,inward),-geoWorld,1.519);
@@ -62,6 +67,7 @@ function transmit(s,u){
     vec3 transmittance=(1.-F)*(1.-.82*F)*exp(-min(.01,max(0.,depth))*vec3(7.74,2.4,4.75));
     diffuseColor.a=mix(.126,1.,weight);
     outgoingLight=under*transmittance*weight+reflected/diffuseColor.a;
+    }
   `);
 }
 

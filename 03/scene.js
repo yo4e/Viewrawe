@@ -91,6 +91,7 @@ export function room(mat,pattern,solved,pages={}){
     if(m.userData.seal)m.userData.centre=markCentre;
     if(m.userData.finish==='reader'){
       m.userData.centre=o.position.clone().set(0,0,0).applyMatrix4(o.matrixWorld);
+      m.userData.right=new T.Vector3(1,0,0).transformDirection(o.matrixWorld);
       m.userData.axis=o.position.clone().set(0,1,0).transformDirection(o.matrixWorld);
     }
     if(m.userData.exclude==='shade'&&m.userData.finish!=='cased')m.userData.probe='lamp';
