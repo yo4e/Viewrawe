@@ -1,3 +1,4 @@
+import {diffuseSeeds} from './diffusion.js';
 import {frayed} from './fray.js';
 import {rug} from './rug.js';
 import {weaver} from './loom.js';
@@ -68,6 +69,7 @@ export async function build(renderer,makeScene,progress) {
   const groups=compile(model);
   performance.mark('geometryReady');
   const vertices=transport(groups,new Uint8Array(bytes));
+  diffuseSeeds(groups);
   const total=groups.reduce((n,o)=>n+o.geometry.index.count/3,0);
   for(const material of new Set(groups.map(o=>o.material))){
     illuminate(material,state);

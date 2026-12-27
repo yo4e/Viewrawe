@@ -234,3 +234,14 @@ node 03/tools/stitch.mjs
 [最初の水色](../../docs/plates-03/stages/24-turquoise.webp) → [稜の薄い釉と内側の溜まり](../../docs/plates-03/stages/24-green.webp)。透過距離に応じた色の減衰を近似し、反射は瓶を隠して撮った室内の放射輝度を使う。[貫入の形成順の研究](https://journals.aps.org/pre/abstract/10.1103/PhysRevE.71.046214) を参考に、線が古い線で止まる4段階の手続き的な網を作った。応力計算は行っていない。高さで投影したときに縁で [折り返した線](../../docs/plates-03/stages/24-fold.webp) は [断面の弧長に沿わせて修正](../../docs/plates-03/stages/24-wall.webp)。`crazing` の切り替えで [滑らかな釉](../../docs/plates-03/stages/24-smooth.webp) と [貫入あり](../../docs/plates-03/stages/24-crackle.webp) を比較できる。
 
 窓台では [周辺の頂点](../../docs/plates-03/stages/24-air.webp) だけでは足元が浮いて見えた。`receivers.js` に1280 × 224の [窓台専用の光](../../docs/plates-03/stages/24-shadow.webp) を追加した。中心 (−671,−1806) mm、半径34.5 mmを基準に、室内側の15方向（π/16 刻み）で調べた。高台から2 / 12 / 28 / 48 mm外側で、窓台の光の緑成分の平均は0.063 / 0.132 / 0.354 / 0.487。平方根符号化した光の場を線形に戻した値。頂点・面ともに基準23サンプルの試作で粒がまだ目立つ。ここでの写真は麦を挿す前、1000 × 625、静止24サンプル、露出1.38、絞り.067。
+
+## 25 乾いた小麦
+
+[キュー王立植物園の形態記載](https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:332110-2/general-information) と [オーストラリア政府のコムギ解説](https://www.ogtr.gov.au/sites/default/files/files/2021-07/the_biology_of_triticum_aestivum_l._bread_wheat.pdf#page=20) を参考にした。乾燥させて短く切った [9本](../../docs/plates-03/stages/25-vase.webp)。[花瓶の中で交差しない茎](../../docs/plates-03/stages/25-culm.webp)、[節に残る葉鞘](../../docs/plates-03/stages/25-flag.webp)、[芒と小穂](../../docs/plates-03/stages/25-awns.webp) を別々に造形。品種の厳密な再構成はせず、実とそれを包む内側の殻を一体として描いた。
+
+`node 03/tools/wheat.mjs` で184小穂、503小花、うち3番目が135個。1,263部品の位相と表裏、茎から穂軸、外穎から芒などの接続を確認し、意図した接合以外の部品同士の交差0。底の間隔は全て29 µm。周辺の8本は花瓶の内側、中央の1本は隣の茎との距離を両向きに頂点から三角形まで測り、最小距離の上限は47〜61 µm。`node 03/tools/vessel.mjs` で窓や窓台を含む周囲とも照合する。
+
+- [初回](../../docs/plates-03/stages/25-first.webp) → [間隔と殻の凹凸、色と透過を調整](../../docs/plates-03/stages/25-light.webp)。カメラ (−.459,1.545,−1.821) → (−.616,1.54,−1.782)、縦23°。原JPEGのL画像で (380,0) から164 × 392の範囲で明度240以上が6,242 → 1,023画素。この試行は形状も変わる。
+- [粒全体の散乱なし](../../docs/plates-03/stages/25-shadow.webp) → [あり](../../docs/plates-03/stages/25-amber.webp)。カメラ (−.612,1.468,−1.615) → (−.671,1.443,−1.771)、縦20°。(461,184) から20 × 32の平均明度69.73 → 86.95。こちらは `kernels` だけを切り替えた。
+
+どちらも1000 × 625、露出1.22、絞り.077、静止24サンプル、頂点19。`diffusion.js` は殻と実の組ごとに高さを3分割し、各面の入射光の強度と法線方向の一次モーメントを集計して反対側へ回り込む光を近似する。`translucent` による薄い殻の表裏対応は別に働く。散乱係数は実測値ではなく、特に窓を背景にした芒ではまだサブピクセルのちらつきがあり得る。

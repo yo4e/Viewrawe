@@ -1,3 +1,4 @@
+import {harvest} from './shaders/harvest.js';
 import {crackMap} from './objects/crazing.js';
 import {celadon} from './shaders/celadon.js';
 import {networkPixels,pinnate} from './objects/rays.js';
@@ -30,7 +31,7 @@ import {illuminate as incoming} from '../02/daylight.js';
 import {kilnShader} from './shaders/kiln.js';
 
 export async function fields(){
-  const state={crackField:{value:crackMap()},crazing:{value:1},heartField:{value:tile(networkPixels(pinnate),768)},ribsField:{value:tile(networkPixels(),768)},areoleField:{value:areoles()},translucent:{value:1},focalRug:{value:0},rugDetail:{value:1},threadDetail:{value:1},focalThread:{value:0},vessels:{value:pores()},receiver:{value:1},relief:{value:1},finish:{value:1},sourceScale:{value:1},figure:{value:1}};
+  const state={kernels:{value:1},crackField:{value:crackMap()},crazing:{value:1},heartField:{value:tile(networkPixels(pinnate),768)},ribsField:{value:tile(networkPixels(),768)},areoleField:{value:areoles()},translucent:{value:1},focalRug:{value:0},rugDetail:{value:1},threadDetail:{value:1},focalThread:{value:0},vessels:{value:pores()},receiver:{value:1},relief:{value:1},finish:{value:1},sourceScale:{value:1},figure:{value:1}};
   const loader=new T.TextureLoader();
   await Promise.all(['book','desk','point','wide','cover','deck','cabinet','boards','rug'].map(async key=>{
     const t=await loader.loadAsync('03/light/'+key+'.webp');
@@ -52,6 +53,6 @@ export function illuminate(m,state){
     if(u.pane){glass(s,u.pane);return}
     s.fragmentShader='uniform float mirror, surface;\n'+s.fragmentShader;
     fixture(s,u);receive(s,u.receive);
-    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component);bindSurface(s,component);paperSurface(s,component,u);saddleSurface(s,component);nap(s,component);stitchSurfaces(s,u);trimSurface(s,component);oak(s,component);foundationSurface(s,component);beams(s,component);plasterSurface(s,component);windowFinish(s,component);paper(s,component);earth(s,component);leaves(s,component);celadon(s,component)}
+    if(component){kilnShader(s,component);machining(s,component);lampFinish(s,component);optics(s,u);wood(s,component);bindSurface(s,component);paperSurface(s,component,u);saddleSurface(s,component);nap(s,component);stitchSurfaces(s,u);trimSurface(s,component);oak(s,component);foundationSurface(s,component);beams(s,component);plasterSurface(s,component);windowFinish(s,component);paper(s,component);earth(s,component);leaves(s,component);celadon(s,component);harvest(s,component)}
   };
 }

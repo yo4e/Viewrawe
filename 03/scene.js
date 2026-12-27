@@ -1,3 +1,4 @@
+import {harvest} from './objects/wheat.js';
 import {vessel} from './objects/vessel.js';
 import {pothos} from './objects/pothos.js';
 import {pilea} from './objects/pilea.js';
@@ -49,7 +50,7 @@ export function room(mat,pattern,solved,pages){
   pilea(coinPlant,mat);pothos(vine,mat);
   const oldVase=root.children.find(o=>o.isGroup&&o.position.x===-.671);
   if(!oldVase)throw Error('Missing old flower vase');
-  root.remove(oldVase);vessel(root,mat);
+  root.remove(oldVase);harvest(vessel(root,mat).g,mat);
   const original=root.children.find(o=>o.material?.userData.kind==='floor');
   root.remove(original);boards(root,mat);
   function replace(label,make){

@@ -1,12 +1,12 @@
 import * as T from '../../vendor/three.module.js';
 import {model} from './model.mjs';
 import {check} from './solid.mjs';
-import {hits,soup,inside} from './overlap.mjs';
+import {hits} from './overlap.mjs';
 import assert from 'node:assert/strict';
 const root=model(),g=root.getObjectByName('Harvest');
 root.updateMatrixWorld(true);
 const bottle=g.getObjectByName('Pear vase');
-const vase=check(bottle.geometry,2);
+check(bottle.geometry,2);
 const bounds=new T.Box3().setFromObject(g,true).expandByScalar(.00031);
 const crowd=[],set=new Set();
 g.traverse(o=>{if(o.isMesh)set.add(o)});
