@@ -4,6 +4,8 @@
 import * as T from '../vendor/three.module.js';
 export const points={
   room:{p:[-.12,1.31,-.83]},
+  cremone:{p:[-.12771,1.5759,-1.861073],omit:'cremone'},
+  bolt:{p:[1.1265,1.20087,2.081073],omit:'bolt'},
   writing:{p:[.004,.853,-1.15]},
   ceramic:{p:[.15,.835,-1.39],omit:'cup'},
   jade:{p:[-.83,1.103,-1.417],omit:'shade'},
@@ -24,10 +26,16 @@ export function attachProbe(m,probes){
   m.onBeforeCompile=s=>{
     configure(s);
     // All cloned, flattened batches use physical world positions.
+    const casement=tag==='cremone'||tag==='bolt';
     s.uniforms.sampleCentre={value:new T.Vector3(...points[tag].p)};
     s.fragmentShader='uniform vec3 sampleCentre;\n'+s.fragmentShader.replace(
       /reflectVec=normalize\(reflectedPoint-vec3\([^)]*\)\);/,
       'reflectVec=normalize(reflectedPoint-sampleCentre);');
+    // The frame projects beyond the interior box. Blend back toward
+    // its directional environment instead of sampling behind the glass.
+    if(casement)s.fragmentShader=s.fragmentShader.replace(
+      'reflectVec=normalize(reflectedPoint-sampleCentre);',
+      'reflectVec=normalize(mix(reflectVec,normalize(reflectedPoint-sampleCentre),.51*smoothstep(.32,.87,t)));');
   };
 }
 export async function readProbes(){
