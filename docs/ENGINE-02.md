@@ -68,3 +68,5 @@ export NODE_PATH="$PWD/work/node_modules"
 node 02/tools/live.mjs
 node 02/tools/input.mjs https://yo4e.github.io/Viewrawe/
 ```
+
+503からの復帰試験はローカルの8022番サーバーで `node 02/tools/retry.mjs` を実行する。ブラウザ内で指定したリクエストだけに失敗を返す。

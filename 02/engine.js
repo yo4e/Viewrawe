@@ -13,7 +13,10 @@ export async function build(renderer,makeScene,progress) {
   const bake=new URLSearchParams(location.search).has('bake');
   const [{mat,backdrop},room,desk,lighting,bytes]=await Promise.all([
     surfaces(),bake?null:readProbe('room'),bake?null:readProbe('desk-probe'),fields(),
-    fetch('02/light/vertices.bin').then(r=>r.arrayBuffer())
+    fetch('02/light/vertices.bin').then(r=>{
+      if(!r.ok)throw Error('Light data HTTP '+r.status);
+      return r.arrayBuffer();
+    })
   ]);
   Object.assign(state,lighting);
   progress('紙と鉛筆を仕立てています');

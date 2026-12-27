@@ -76,6 +76,43 @@ nav button{padding:0 13px}
  <button id="retry" hidden>もう一度試す</button>
  <noscript>この書斎には JavaScript と WebGL 2 が必要です。</noscript>
 </div>
-<script type="module" src="02/main.js"></script>
+<script type="module">
+// A failed dependency prevents main.js from running at all. Keep recovery in
+// this document and reload once, since a rejected module stays in the module
+// map for this document. history.state survives reload without cookies.
+const retry=document.getElementById('retry');
+const stage=document.getElementById('stage');
+const loading=document.getElementById('loading');
+const again=()=>location.reload();
+const mark=value=>history.replaceState({...history.state,viewraweReload:value},'');
+retry.onclick=()=>{try{mark(false)}catch{}again()};
+const timeout=setTimeout(()=>{
+  if(!loading.classList.contains('done'))retry.hidden=false;
+},20000);
+try{
+  const entry=await import('./02/main.js');
+  await entry.started;
+  clearTimeout(timeout);
+  try{if(history.state?.viewraweReload)mark(false)}catch{}
+}catch(error){
+  console.error(error);
+  clearTimeout(timeout);
+  let attempt=false;
+  try{
+    if(!history.state?.viewraweReload&&navigator.onLine){
+      mark(true);
+      attempt=true;
+    }
+  }catch{}
+  if(attempt){
+    stage.textContent='読み込めなかったため、もう一度開きます';
+    setTimeout(again,1250);
+  }else{
+    stage.textContent='書斎を開けませんでした。通信環境と WebGL 2 をご確認ください。';
+    document.querySelector('.track').hidden=true;
+    retry.hidden=false;
+  }
+}
+</script>
 </body>
 </html>

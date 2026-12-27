@@ -136,4 +136,4 @@ async function open(){
   }
   stage('書斎に入ります');
 }
-open().catch(failed);
+export const started=open();
