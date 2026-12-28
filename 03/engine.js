@@ -129,6 +129,17 @@ export async function build(renderer,makeScene,progress) {
   const mirrors=planar(renderer,scene,groups,cut,state,type,small);
   const varnish=varnishMirror(renderer,scene,groups,cut,state,type,small);
   const transmit=through(renderer,scene,groups,cut,state,type,small);
+  if(!(query.has('lab')&&query.has('center'))){
+    for(const m of new Set(scene.children.map(o=>o.material).filter(Boolean))){
+      const apply=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey();
+      m.onBeforeCompile=(s,r)=>{
+        apply(s,r);
+        s.vertexShader='#undef varying\n#define varying centroid out\n'+s.vertexShader;
+        s.fragmentShader='#undef varying\n#define varying centroid in\n'+s.fragmentShader;
+      };
+      m.customProgramCacheKey=()=>key+'-centroid';
+    }
+  }
   performance.mark('transportReady');
   const extras={passes:0,calls:0,triangles:0};
   function visibility(enabled=true){

@@ -56,10 +56,10 @@ export function summation(film){
     const carry=mode===2;
     U.feedback.value=carry;U.carryIn.value=carry&&i!==0&&!film.zeroSum;
     const previous=film.sum;
-    if(carry){
+    if(carry||U.walking.value){
       film.sum=spare;spare=previous;
     }else if(still)spare.setSize(1,1);
-    U.lastPlate.value=U.carryIn.value?previous.texture:null;
+    U.lastPlate.value=U.carryIn.value||U.continuous.value?previous.texture:null;
     typeFor(film.sum,mode===1?T.FloatType:film.world.type);
     film.sum.setSize(w,h);
     U.source.value=film.sum.texture;

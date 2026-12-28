@@ -22,12 +22,13 @@ export function apertureRadius(d,angle,stop){
   return stop*Math.min(.0029,d*.016)*Math.min(1,(1.55-d)*1.8)*allowed;
 }
 
-export function shoot(film,w,h,i,still,count){
+export function shoot(film,w,h,i,still,count,elapsed){
   const {r,image,world,U}=film,{scene,camera:c,state}=world;
   if(r.domElement.width!==w||r.domElement.height!==h)r.setSize(w,h,false);
   image.setSize(w,h);
-  const sum=film.prepare(w,h,i,still);
   c.aspect=w/h;c.updateProjectionMatrix();c.updateMatrixWorld();
+  film.track(c,w,h,still?0:elapsed);
+  const sum=film.prepare(w,h,i,still);
   const p=c.position.clone();
   const m=c.projectionMatrix.elements;
   if(still){
@@ -54,7 +55,7 @@ export function shoot(film,w,h,i,still,count){
   U.pixel.value.set(1/w,1/h);U.clip.value.set(c.near,c.far);
   U.phase.value=state.phase.value;
   const mat=film.integrate.material;
-  mat.blendDst=U.feedback.value?T.ZeroFactor:film.hdr?T.OneFactor:T.OneMinusSrcAlphaFactor;
+  mat.blendDst=U.feedback.value||U.walking.value?T.ZeroFactor:film.hdr?T.OneFactor:T.OneMinusSrcAlphaFactor;
   U.weight.value=film.hdr?1:1/(i+1);
   U.compensation.value=film.hdr?1/(i+1):1;
   r.setRenderTarget(sum);r.autoClear=i===0||!!film.zeroSum;film.zeroSum=false;

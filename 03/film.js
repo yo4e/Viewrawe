@@ -1,3 +1,4 @@
+import {journey} from './travel.js';
 import {summation} from './sum.js';
 import {shoot} from './shutter.js';
 import {Vector3} from '../vendor/three.module.js';
@@ -14,6 +15,7 @@ export class Film extends Optics {
     this.quadrature=1;
     horizons(this);
     this.prepare=summation(this);
+    this.track=journey(this);
     this.meter=meter(this);
     const screen=this.present.material;
     screen.fragmentShader=display(screen.fragmentShader);
@@ -34,13 +36,13 @@ export class Film extends Optics {
     const v=camera.getWorldDirection(new Vector3());
     return guide.hit(camera.position,v,camera.near,camera.far)?.distance??6;
   }
-  expose(w,h,i=0,still=false,count=24){
+  expose(w,h,i=0,still=false,count=24,elapsed=0){
     // Lock the exposure across all sub-rays and avoid CPU readbacks.
     this.measure=i===0;
     this.world.state.areaShift.value.set(...illuminateAt(i,!still));
     const {extras}=this.world;
     extras.passes=extras.calls=extras.triangles=0;
-    const main=shoot(this,w,h,i,still,count);
+    const main=shoot(this,w,h,i,still,count,elapsed);
     if(!i)this.range={passes:0,calls:0,triangles:0};
     for(const k of ['passes','calls','triangles'])this.range[k]+=extras[k];
     return {...main,secondary:{...extras},sequence:{...this.range}};

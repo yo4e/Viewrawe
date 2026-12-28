@@ -1059,3 +1059,42 @@ node 03/tools/precision.mjs
 node 03/tools/shutter.mjs --reference=192 --width=528 --refresh=policy --rays=24 --views=tip,seam,coffee,eye,hinge,seal,tassels
 node 03/tools/shutter.mjs --reference=192 --width=528 --refresh=policy --rays=48 --views=tip,seam,coffee,eye,hinge,seal,tassels
 ```
+
+## 70 見回す途中の窓枠、金線、編み目
+
+静止露光の改善は、ペン先へ近づく間の縁のざらつきには効かない。移動中に限り、可能なら同一画素内の四つの位置で三角形の被覆を判定する。シェーディングはプリミティブごとに共有するため、テクスチャまで4倍で評価する効果はない。被覆率だけを変えた初回は窓枠に黒い点が残った。画素中心が三角形外の場合、補間した座標・法線が外挿される。補間位置を `centroid` にした。窓への寄りの誤差は 432 × 270、14回の基準露光で 0.0423 から 0.0137 に、最大差は 3.45 から 0.33 になった。`?lab&center` で対照を復元できる。
+
+前のフレームの色と視線方向の奥行きを16ビット浮動小数の RGBA に残す。カメラ行列と深度で静止物の位置を戻し、復元できる近傍4点の重みを求める。深度の不一致、画面外、視点の飛び、長い休止、解像度の変更では参照を破棄する。前の色が現在の 3 × 3 の画素の色分布から離れると、中心へ向けてクリップする。金属や液面の反射像は表面の移動に従わない。そこで現在との明るさの差が大きい場所では履歴を弱くし、残りの場所では局所コントラストの減少を補う。静止時はこの処理を外し、最初の光線から積分する。
+
+参照した原理は [Yang, Liu, Salvi の時間方向アンチエイリアスの総説](https://www.leiy.cc/publications/TAA/TemporalAA.pdf)、[Karis の講演](https://www.advances.realtimerendering.com/s2014/index.html)、[GLSL ES 3.00 の補間規則](https://registry.khronos.org/OpenGL/specs/es/3.0/GLSL_ES_Specification_3.00.pdf)。実装と係数はこの部屋用。シーン内を物が動く場合は個別の速度が必要。
+
+`travel.mjs` は各経路でカメラだけを動かし、**各位置で別に** 絞りを閉じた静止画を積分する。トーン変換前の線形輝度の平方根で比較する。最初の2フレームと外周3画素を除く。表の「誤差」は静止画との差の RMS、「変動」はこの差が隣り合うフレーム間で変わった量の RMS。「急変」は基準が前回から 0.14 より大きく変わった画素に限った誤差。該当画素のない2経路をこの列だけ除いた。「応答」は出力の水平差分を静止基準の水平差分へ射影した係数で 1 が目安。各経路で測って等重みに平均した。暫定照明、576 × 360、14経路 × 11視点、各基準24回、M4 の Chrome / WebGL 2。真の放射輝度との差や残像の心理評価を測る試験ではない。
+
+|方法|誤差|変動|急変|応答|
+|---|---:|---:|---:|---:|
+|0 1点|.01352|.01656|.05835|1.126|
+|1 履歴のみ|.01187|.01397|.05535|.866|
+|3 4点被覆|.00986|.01146|.03283|1.037|
+|4 4点と一定の履歴強度|.00846|.00941|.03095|.912|
+|5 4点と光の変化への追従|.00904|.01019|.03203|.998|
+|8 5よりやや履歴を優先|.00880|.00985|.03198|.969|
+
+[経路別の値](../../docs/metrics-03/travel.csv)。4が最も滑らかだが縁が弱くなる。5は全14経路で0より誤差と変動が小さく、応答も1に近かった。コーヒーに回り込む432幅の比較では4と5で急変部が .0413 と .0296。800 × 500、移動量2.3倍、8経路でも5は0に対し変動が全経路で小さかった。平均 .01918 → .01297。4点の被覆と HDR に対応するときは5を採用した。軽量設定または4点非対応なら1、HDR非対応なら0。他に2は光線を振る対照、6は2点、7は被覆なしで光の変化に追従する対照。経路はカメラの回転、平行移動、回り込み、ズーム。`continuity.mjs` は18回の遷移を3種類の加算で実行し、前後の14回積分の鉛筆は最大差0だった。
+
+|最後のフレーム|1点|採用|静止14回|
+|---|---|---|---|
+|書斎|[方法0](../../docs/plates-03/stages/70-attic-0.webp)|[方法5](../../docs/plates-03/stages/70-attic-5.webp)|[基準](../../docs/plates-03/stages/70-attic-reference.webp)|
+|窓|[方法0](../../docs/plates-03/stages/70-window-0.webp)|[方法5](../../docs/plates-03/stages/70-window-5.webp)|[基準](../../docs/plates-03/stages/70-window-reference.webp)|
+|眼鏡|[方法0](../../docs/plates-03/stages/70-eye-0.webp)|[方法5](../../docs/plates-03/stages/70-eye-5.webp)|[基準](../../docs/plates-03/stages/70-eye-reference.webp)|
+|毛布|[方法0](../../docs/plates-03/stages/70-loops-0.webp)|[方法5](../../docs/plates-03/stages/70-loops-5.webp)|[基準](../../docs/plates-03/stages/70-loops-reference.webp)|
+
+`pace.mjs` は体験ページの描画予約、品質制御、露光完了までを含む。各経路の始点と移動末尾で同期する。`travel.mjs` の読み戻しを含む時間は操作時の速度を表さない。
+
+```sh
+node 03/tools/travel.mjs --width=576 --steps=11 --reference=24 --methods=0,1,3,4,5,8
+node 03/tools/travel.mjs --steps=10 --reference=14 --methods=0,3,4,5,6,7
+node 03/tools/travel.mjs --width=800 --steps=9 --reference=14 --views=coffee,eye,attic,loops,tip,keys,window,seal --methods=0,3,4,5 --speed=2.3
+node 03/tools/continuity.mjs
+node 03/tools/pace.mjs
+node 03/tools/pace.mjs --touch
+```

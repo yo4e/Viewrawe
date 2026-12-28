@@ -24,6 +24,7 @@ export class Navigation extends Inspect {
     super.look(dx,dy);
   }
   apply(pose,key=''){
+    this.world.cutStamp=(this.world.cutStamp||0)+1;
     this.changed=false;
     super.apply(pose,key);
   }
@@ -81,6 +82,7 @@ export class Navigation extends Inspect {
     this.apply([...next.toArray(),...h.point.toArray(),lens,h.point.toArray()]);
   }
   leave(){
+    this.world.cutStamp=(this.world.cutStamp||0)+1;
     const p=this.c.position,guide=this.world.guide;
     const goal=this.aim(innerWidth/2,innerHeight/2)?.point??this.world.focusPoint;
     const walkable=(x,z)=>
