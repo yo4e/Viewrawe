@@ -1,6 +1,7 @@
+import {grooves,spinning} from './spinning.js';
 import {craft,brdf,finish} from './shared.js';
 
-export function lampFinish(s,key){
+export function lampFinish(s,key,probe){
   if(!['brass','gilt','bronze','cased','braid','bulb','bakelite'].includes(key))return;
   craft(s);
   s.fragmentShader='uniform sampler2D patinaField,glazeField;\n'+s.fragmentShader;
@@ -139,6 +140,8 @@ export function lampFinish(s,key){
       outgoingLight-=(1.-smoothstep(.006,.179,received.g))*totalSpecular*.91;
     `);
   }else{
+    const spunBase=key==='brass'&&probe==='lamp';
+    if(spunBase)s.fragmentShader=grooves+s.fragmentShader;
     const age=key==='bronze'?'.31':key==='brass'?'.14':'.055';
     brdf(s,`
       vec3 p=1000.*(vRoom-vec3(-.83,.77,-1.42));
@@ -154,6 +157,7 @@ export function lampFinish(s,key){
       float spin=cos(46.1*radial+.28*sin(.55*p.x)+spots.g*1.2);
       float visible=(1.-smoothstep(.034,.157,fwidth(radial)))*tool;
       float cut=visible*spin;
+      `+(spunBase?'cut*=1.-turning*(1.-smoothstep(38.5,40.,p.y))*smoothstep(20.,24.,r)*(1.-smoothstep(78.2,79.3,r));':'')+`
       float polish=(spots.r-.5)*.76-.56*(spots.g-.5);
       float wear=clamp(stock*(.58+film)+.62*green,.0,.86)*surface;
       vec3 tarnish=mix(diffuseColor.rgb*vec3(.382,.285,.233),vec3(.054,.094,.063),green);
@@ -164,7 +168,7 @@ export function lampFinish(s,key){
       vec3 dir=vec3(p.x,0.,p.z)/max(r,.01);
       vec3 ridge=dir-geoWorld*dot(dir,geoWorld);
       normal=normalize(normal+mat3(viewMatrix)*(slope*(.134+.094*wear)+grain*.048+ridge*.017*cut)*detail);
-    `);
+    `+(spunBase?spinning:''));
     finish(s,`
       float access=smoothstep(.004,.23,received.g);
       vec3 glint=fresnel*gables(vRoom,R,material.roughness);

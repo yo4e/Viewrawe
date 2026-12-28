@@ -113,6 +113,7 @@ export async function build(renderer,makeScene,progress) {
   const vertices=groups.reduce((n,o)=>n+o.geometry.attributes.position.count,0);
   for(const o of groups)if(o.material.userData.finish==='cased')casing(o.geometry);
   state.opal={value:1};
+  state.turning={value:1};
   state.shoulder={value:shoulder(groups)};
   state.lip={value:1};
   state.tissue={value:1};

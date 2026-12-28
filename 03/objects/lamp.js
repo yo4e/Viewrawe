@@ -29,12 +29,16 @@ function mould(g,m,y,r,h=2,n=56){
 const exitAngle=7*PI/6,exitHeight=8.34;
 function skirt(profile){
   const s=new Skin(),n=132,j0=3,j1=25,span=3;
+  // Mark the whole meridian of the pressed foot in mm. Tool marks
+  // follow it through a step or a recess, including a vertical return.
+  let distance=0;
   const rows=profile.map(([r,y,b=0],j)=>{
-    if(!r)return Array(n).fill(s.add(0,y,0,b,0));
+    if(j)distance+=Math.hypot(r-profile[j-1][0],y-profile[j-1][1]);
+    if(!r)return Array(n).fill(s.add(0,y,0,b,distance));
     return repeat(n,(i,t)=>{
       const q=cos(tau*t),v=sin(tau*t);
       if(j>j0&&j<j1&&Math.min(i,n-i)<span)return -1;
-      return s.add(r*q,y,r*v,b,r);
+      return s.add(r*q,y,r*v,b,distance);
     });
   });
   for(let j=1;j<rows.length;j++){
