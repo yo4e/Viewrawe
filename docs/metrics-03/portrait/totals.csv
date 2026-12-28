@@ -1,0 +1,4 @@
+phase,requests,unique_files,unique_bytes,transfer,encoded,decoded,zero_transfer,different_sizes,disk_mismatches,repeated_files,disk_mismatch_files
+cold,241,240,35781957,25107097,25035347,35782207,1,189,0,mark.svg,
+zoom,244,243,36613901,25939941,25867291,36614151,1,189,0,mark.svg,
+reload,241,240,35781957,300,25035347,35782207,240,189,0,mark.svg,

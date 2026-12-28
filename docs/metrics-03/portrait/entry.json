@@ -1,0 +1,43 @@
+{
+  "route": "/03-preview/?view=folded&meter=1",
+  "live": true,
+  "touchEmulation": true,
+  "width": 390,
+  "height": 844,
+  "dpr": 3,
+  "opened": {
+    "environment": "Mac  ·  Chrome 159",
+    "mode": "自動",
+    "viewport": "390 × 844 CSS px  ·  DPR 3",
+    "pixels": "860 × 1861 px",
+    "size": [
+      860,
+      1861
+    ],
+    "samples": "15 / 15 回  ·  512 ms",
+    "primary": "184,572 △  ·  38 回",
+    "secondary": "337,028 △  ·  78 回",
+    "submitted": "8,606,674 △",
+    "bytes": [
+      24985379,
+      24914229,
+      35661089
+    ],
+    "timeline": [
+      24985379,
+      24914229,
+      35661089
+    ],
+    "problem": 0,
+    "lost": false
+  },
+  "zoom": "1.4×",
+  "wheel": [],
+  "moved": [
+    "39.1 FPS  ·  25.5 ms",
+    "616 × 1332 px",
+    "548 ms",
+    "176,384 △  ·  39 回",
+    "9,419,662 △"
+  ]
+}

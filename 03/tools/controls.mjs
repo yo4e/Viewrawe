@@ -15,7 +15,15 @@ await studio(async p=>{
   for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]]){
     await p.click('#info');
     await p.setChecked('#axisX',!!i);await p.setChecked('#axisY',!!j);
-    await p.click('#close');
+    const box=await p.locator('#close').boundingBox();
+    await p.click('#close');await p.waitForSelector('#help',{state:'hidden'});
+    // A dialog click leaves the pointer over a toolbar button at some
+    // sizes. Only the canvas receives a look gesture.
+    const targets=await p.evaluate(({x,y,width,height})=>[document.elementFromPoint(
+      x+width/2,y+height/2)?.closest('button')?.id,document.elementFromPoint(338,241).tagName],box);
+    if(!i&&!j)console.log('Pointer after closing, gesture target',targets);
+    assert.equal(targets[1],'CANVAS');
+    await p.mouse.move(338,241);
     const a=await wheel(35,0),b=await wheel(-35,0);
     const c=await wheel(0,35),d=await wheel(0,-35);
     assert.deepEqual([a,b,c,d],[[i?1:-1,0],[i?-1:1,0],[0,j?-1:1],[0,j?1:-1]]);
@@ -38,7 +46,7 @@ await studio(async p=>{
     await p.setViewportSize({width,height});
     await p.evaluate(()=>lab.nav.select('cup'));
     const result=await p.evaluate(()=>{
-      const selectors=['.word','#gallery','#orbit','#clean','#info','nav','#magnify','#pad'];
+      const selectors=['.word','#gallery','#orbit','#fps','#clean','#info','nav','#magnify','#pad'];
       const boxes=selectors.map(k=>[k,document.querySelector(k).getBoundingClientRect()]).filter(([,r])=>r.width>0);
       const report=[];
       for(const [i,[name,r]] of boxes.entries()){
