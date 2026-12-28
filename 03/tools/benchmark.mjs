@@ -2,7 +2,7 @@
 // numbers only (no UA strings, personal identifiers or resource URLs).
 // NODE_PATH=… node 03/tools/benchmark.mjs --out=NEW_DIR [--live] [--touch]
 import assert from 'node:assert/strict';
-import {mkdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync,statSync} from 'node:fs';
 import {join} from 'node:path';
 import {studio} from './studio.mjs';
 
@@ -57,12 +57,47 @@ await studio(async page=>{
       firstPreviewMs:performance.getEntriesByName('previewReady')[0]?.startTime,
       observedReadyByMs:performance.now(),data,sources};
   });
+  // Keep only same-project paths, never query strings, domains, raw
+  // user agents or timestamps. Run outside the frame timing windows.
+  const files=[];
+  async function inventory(phase,totals){
+    const entries=await page.evaluate(()=>{
+      const prefix=new URL(document.baseURI).pathname;
+      return ['navigation','resource'].flatMap(t=>performance.getEntriesByType(t)).flatMap(e=>{
+        const {origin,pathname}=new URL(e.name);
+        const {transferSize:transfer,encodedBodySize:encoded,decodedBodySize:decoded}=e;
+        if(origin!==location.origin||!(transfer||encoded||decoded))return [];
+        if(!pathname.startsWith(prefix))throw Error('Unexpected same-origin resource');
+        let path=pathname.slice(prefix.length);
+        if(path.endsWith('/'))path+='index.html';
+        return [{path,transfer,encoded,decoded}];
+      });
+    });
+    assert.equal(entries.length,totals.requests,phase+' count');
+    for(const k of ['transfer','encoded','decoded'])
+      assert.equal(entries.reduce((n,r)=>n+r[k],0),totals[k],phase+' '+k);
+    const unique=new Map();
+    let differences=0;
+    for(const e of entries){
+      assert(/^[A-Za-z0-9_][\w.-]*(?:\/[\w-][\w.-]*)*$/.test(e.path));
+      const file=statSync(e.path);
+      assert(file.isFile());
+      unique.set(e.path,file.size);
+      // A cancelled tile or conditional request can report an incomplete
+      // body. Report the difference rather than inventing missing bytes.
+      if(e.decoded!==file.size)differences++;
+      files.push({phase,...e,file_bytes:file.size});
+    }
+    console.log('Inventory',phase,unique.size,'files',[...unique.values()].reduce((x,y)=>x+y,0),
+      'local bytes,',differences,'requests with a different decoded size');
+  }
   const cold=await initial();
   assert.deepEqual(cold.viewport,[width,height]);assert.equal(cold.dpr,dpr);
   assert(cold.data.requests>100&&!cold.data.overflow&&cold.data.decoded>1e6&&cold.firstPreviewMs>0);
   const env={browser:'Chrome '+page.context().browser().version(),headless:true,
     route,live,steps,repeats,modes,poses,overlay:!bare,touchEmulation:touch};
   write('cold.json',{...env,...cold});
+  await inventory('cold',cold.data);
   console.log('New context',env.browser,cold.gpu,cold.data.requests,cold.data.transfer,cold.firstPreviewMs);
   const off=await page.locator('#meter').isHidden();assert.equal(off,bare);
   // Measure real keyboard input separately from the repeatable camera paths.
@@ -192,10 +227,13 @@ await studio(async page=>{
     for(const key of ['code','light'])assert.deepEqual(point.data.groups[key],cold.data.groups[key]);
   }
   write('route.json',{paths,atlas,pane,zoom});
+  await inventory('zoom',zoom.data);
   console.log('Optional resources',atlas.data.encoded-paths.data.encoded,'gallery bytes,',
               zoom.data.groups.tiles.encoded,'cumulative bytes from the valley');
   await page.reload({waitUntil:'domcontentloaded',timeout:90000});await ready();
   const warm=await initial();
   write('reload.json',{...env,...warm});
+  await inventory('reload',warm.data);
+  csv('requests.csv',files);
   console.log('Reload',warm.data.requests,warm.data.transfer,warm.firstPreviewMs);
 },width,height,{live,touch,dpr,route});

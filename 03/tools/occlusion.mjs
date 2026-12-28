@@ -3,10 +3,11 @@
 // held fixed. In the last pass restore every static triangle.
 import assert from 'node:assert/strict';
 import {studio} from './studio.mjs';
-import {views,sections} from '../views.js';
+import {views,sections,framing} from '../views.js';
 const mobile=process.argv.includes('--touch');
 const W=mobile?191:352,H=mobile?349:220;
 const stops=Object.values(sections).flat().map(k=>[k,views[k][mobile?2:1]]);
+if(process.argv.includes('--folded'))stops.push(['folded',framing('folded',W/H)]);
 if(process.argv.includes('--eye'))stops.splice(0,stops.length,...stops.filter(([k])=>k==='eye'));
 const random=Number(process.argv.find(s=>s.startsWith('--poses='))?.split('=')[1]??48);
 let seed=191991;
@@ -20,7 +21,7 @@ for(let i=0;i<random;i++){
 const cap=Number(process.argv.find(s=>s.startsWith('--cap='))?.split('=')[1]??16);
 await studio(async page=>{
   let nt=0,nd=0,np=0,pixels=0,vis=0,worst=0,offscreen=0;
-  const changes=[];
+  const changes=[],records=[];
   for(const [name,pose] of stops){
     const result=await page.evaluate(({W,H,pose,cap})=>{
       const {world,film}=lab,c=world.camera;
@@ -60,12 +61,20 @@ await studio(async page=>{
     },{pose,W,H,cap});
     nd+=result.visible;nt+=result.intervals;np+=result.all;offscreen+=result.offscreen;
     if(result.changed||result.frustum||result.sdr)changes.push([name,result]);
+    records.push([name,W,H,result.all,result.intervals,result.visible,result.offscreen,
+      result.changed,result.frustum,result.shadow,result.ulp,result.sdr,result.maxCode].join(','));
     assert.ok(result.visible<=result.intervals&&result.intervals<=result.all,name);
     worst=Math.max(worst,result.peak);
     vis+=result.changed;pixels+=W*H;
     if(process.argv.includes('--detail'))console.log(name,result);
   }
   console.log(JSON.stringify({W,H,cap,tests:stops.length,pixels,vis,worst,all:np,intervals:nt,occlusion:nd,offscreen,changes:changes.slice(0,9)}));
+  const report=process.argv.find(a=>a.startsWith('--csv='))?.slice(6);
+  if(report){
+    const {writeFileSync}=await import('node:fs');
+    const header='camera,width,height,all_triangles,frustum_triangles,occlusion_triangles,secondary_passes,pixels_vs_all,frustum_vs_all,pixels_vs_frustum,half_max_ulp,display_changed,display_max_code';
+    writeFileSync(report,[header,...records,''].join('\n'),{flag:'wx'});
+  }
   // Tiny changes in half arithmetic are recorded even within one
   // representable step. Refuse changed display codes or larger errors.
   for(const [name,v]of changes){

@@ -47,6 +47,16 @@ def check(root):
             require(b[k] >= a[k], 'Timing entries lost: '+k)
     require(sequential[2]['groups']['art']['requests']-sequential[1]['groups']['art']['requests'] == 1,
             'No gallery request')
+    if (root/'requests.csv').exists():
+        records = list(rows('requests'))
+        for label, totals in [('cold',spec['data']),('zoom',route['zoom']['data']),('reload',warm['data'])]:
+            phase = [r for r in records if r['phase']==label]
+            require(len(phase)==totals['requests'],'Wrong size list '+label)
+            require(all(int(r['file_bytes'])>0 and '?' not in r['path'] and
+                        not r['path'].startswith('/') for r in phase),'Missing file size')
+            for k in ('transfer','encoded','decoded'):
+                require(sum(int(r[k]) for r in phase)==totals[k],'File sum '+label+' '+k)
+            require(sum(int(r['transfer'])==0 for r in phase)==totals['zero'],'Cache count '+label)
     expected = {(i, p, m) for i in range(1, spec['repeats']+1) for p in spec['poses'] for m in spec['modes']}
     frames = {trial: [] for trial in expected}
     for f in rows('frames'):
