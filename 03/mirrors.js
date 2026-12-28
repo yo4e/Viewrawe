@@ -10,11 +10,18 @@ export const receivers=[
   ...glazing(),...printPanes(),glassPlane(),
   {key:'coffee',origin:vec(.15,.84953,-1.39),normal:vec(0,1,0),axis:vec(1,0,0),w:.083,h:.083}
 ];
+// Only the deep images at the gables are used for bulk refraction.
+const isWindow=key=>key==='meadow'||key==='pass';
+export const mirrorRange=12;
 export function mirrorState(){
-  const result={glazeArt:{value:1},mirror:{value:1}};
+  const result={paneOptics:{value:1},glazeArt:{value:1},mirror:{value:1}};
   for(const {key} of receivers){
     result[key+'Image']={value:null};
     result[key+'Valid']={value:0};
+    if(isWindow(key)){
+      result[key+'Depth']={value:null};
+      result[key+'Eye']={value:vec(0,0,0)};
+    }
   }
   return result;
 }
@@ -28,7 +35,8 @@ export function planar(renderer,scene,groups,cut,state,type,small){
     const up=axis.clone().cross(normal).normalize();
     const area=groups.filter(m=>m.material.userData.reflector===o.key);
     const angle=new T.Quaternion().setFromRotationMatrix(basis.makeBasis(axis,up,normal.clone().negate()));
-    const rt=new T.WebGLRenderTarget(1,1,{type,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
+    const depthTexture=isWindow(o.key)?new T.DepthTexture(1,1):null;
+    const rt=new T.WebGLRenderTarget(1,1,{type,depthTexture,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
     return {...o,up,area,angle,rt,eye:vec(100,100,100),still:false};
   });
   function reflect(camera,frustum){
@@ -63,7 +71,7 @@ export function planar(renderer,scene,groups,cut,state,type,small){
       view.quaternion.copy(angle);
       view.updateMatrixWorld();
       const x=-delta.dot(axis),y=-delta.dot(up);
-      view.near=height;view.far=height+12;
+      view.near=height;view.far=height+mirrorRange;
       view.projectionMatrix.makePerspective(x-w*.5,x+w*.5,y+h*.5,y-h*.5,view.near,view.far);
       view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
       field.setFromProjectionMatrix(clip.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse));
@@ -80,6 +88,12 @@ export function planar(renderer,scene,groups,cut,state,type,small){
       renderer.render(scene,view);
       state.reflectionPass.value=0;
       state[key+'Image'].value=rt.texture;
+      if(isWindow(key)){
+        state[key+'Depth'].value=rt.depthTexture;
+        // Use the actual eye that last refreshed this texture. In a
+        // still it can be a neighbouring point on the aperture.
+        state[key+'Eye'].value.copy(eye);
+      }
       changed=true;
       stats.passes++;
       stats.calls+=renderer.info.render.calls;
@@ -91,6 +105,7 @@ export function planar(renderer,scene,groups,cut,state,type,small){
     for(const o of planes){
       if(state[o.key+'Valid'].value||o.rt.width===1)continue;
       state[o.key+'Image'].value=null;
+      if(isWindow(o.key))state[o.key+'Depth'].value=null;
       o.rt.setSize(1,1);
     }
   }

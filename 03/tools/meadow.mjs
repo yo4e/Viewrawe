@@ -68,7 +68,7 @@ await studio(async page=>{
           vec3 v=texelFetch(testData,ivec2(1,j),0).xyz;
           glassOrigin=texelFetch(testData,ivec2(2,j),0).xyz;
           float k;
-          vec3 dir=fieldRay(v,k);
+          vec3 dir=fieldRay(v,eyePoint,k);
           if(gl_FragCoord.x<1.)dir=approximation(v);
           if(gl_FragCoord.x>2.)dir.y-=${nearGrass}*k;
           gl_FragColor=vec4(normalize(dir),k);

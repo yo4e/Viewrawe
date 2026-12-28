@@ -1,4 +1,6 @@
 import {craft,brdf,finish} from './shared.js';
+import {slab} from './slab.js';
+import {mirrorRange} from '../mirrors.js';
 import {glazing} from '../objects/sash.js';
 const windows=glazing();
 export const nearGrass=4.12;
@@ -29,6 +31,27 @@ export function glass(s,key){
     uniform vec2 glassScale;
     uniform float detail,mirror,reflectionPass,ground,meadowDetail;
     uniform sampler2D ${key}Image;
+    uniform highp sampler2D ${key}Depth;
+    uniform vec3 ${key}Eye;
+    uniform float paneOptics;
+    ${slab}
+    vec2 axes(vec3 v){return vec2(dot(v,glassTangent),dot(v,glassUp));}
+    vec3 reflectedRoom(vec2 lens,vec3 delta,vec3 origin,vec3 ray){
+      float h=max(.0001,-dot(delta,glassNormal));
+      vec2 atPane=axes(origin)/glassScale;
+      vec2 atInfinity=(axes(ray)*(h/max(.0001,dot(ray,glassNormal)))-axes(delta))/glassScale;
+      // The depth seen in the on-axis pixel may belong to a nearer
+      // object. Re-read it at the first estimate of the intersection.
+      float d=textureLod(${key}Depth,lens,0.).x;
+      vec2 uv=lens+displace(atPane,atInfinity,d,h,${mirrorRange.toFixed(1)});
+      float z=textureLod(${key}Depth,uv,0.).x;
+      vec2 next=lens+displace(atPane,atInfinity,z,h,${mirrorRange.toFixed(1)});
+      // Accept a second iteration only when it agrees with the depth
+      // used to find it. A jump back across a silhouette is ambiguous.
+      float test=textureLod(${key}Depth,next,0.).x;
+      if(abs(test-z)<=abs(z-d))uv=next;
+      return textureLod(${key}Image,uv,0.).rgb;
+    }
     uniform float ${key}Valid;
     uniform mat3 outerView;
     // Distant peaks do not move with the visitor. Below the horizon,
@@ -61,8 +84,7 @@ export function glass(s,key){
       float r=max(.00001,length(p));
       return .061*r+.034*p.y+(.025-.030*p.y/r)*p.x;
     }
-    vec3 fieldRay(vec3 v,out float k){
-      vec3 eye=cameraPosition;
+    vec3 fieldRay(vec3 v,vec3 eye,out float k){
       float h=max(2.5,eye.y+3.76);
       k=0.;
       for(int i=0;i<5;i++){
@@ -86,9 +108,9 @@ export function glass(s,key){
       footprint=log2(max(1.,max(length(x*cells),length(y*cells))));
       return textureGrad(alpine,uv,x,y).rgb;
     }
-    vec3 daylight(vec3 v){
+    vec3 daylight(vec3 v,vec3 eye){
       float k;
-      vec3 dir=fieldRay(v,k);
+      vec3 dir=fieldRay(v,eye,k);
       if(ground<.5)dir=approximation(v);
       vec2 lonlat=latitude(dir);
       float area;
@@ -139,22 +161,57 @@ export function glass(s,key){
       drift+=.000936*(bloom.ga-.5);
       drift+=.009*(pane-.5)*exp(-closest*74.);
       drift*=detail;
-      vec3 dir=incident+.674*(drift.x*glassTangent+drift.y*glassUp);
-      vec3 day=daylight(dir);
       vec2 lens=.5+coord/glassScale;
-      vec2 offset=2.*length(locationP-cameraPosition)*drift/glassScale;
-      float f0=.042;
-      float f=f0+(1.-f0)*pow(1.-clamp(-dot(incident,glassNormal),0.,1.),5.);
-      // Two weak reflections from parallel faces of the glass.
-      vec3 front=texture2D(${key}Image,lens+offset).rgb;
-      vec2 shift=vec2(dot(incident,glassTangent),dot(incident,glassUp))*.0046;
-      vec3 back=texture2D(${key}Image,lens+offset+.71*shift/glassScale).rgb;
       float valid=(1.-reflectionPass)*mirror*${key}Valid;
-      float amount=(f+f*(1.-f)*(1.-f))*valid;
+      vec3 radiance;
+      if(paneOptics<.5){
+        vec3 dir=incident+.674*(drift.x*glassTangent+drift.y*glassUp);
+        vec3 day=daylight(dir,cameraPosition);
+        vec2 offset=2.*length(locationP-cameraPosition)*drift/glassScale;
+        float f0=.042;
+        float f=f0+(1.-f0)*pow(1.-clamp(-dot(incident,glassNormal),0.,1.),5.);
+        vec3 front=texture2D(${key}Image,lens+offset).rgb;
+        vec2 shift=axes(incident)*.0046;
+        vec3 back=texture2D(${key}Image,lens+offset+.71*shift/glassScale).rgb;
+        float amount=(f+f*(1.-f)*(1.-f))*valid;
+        radiance=mix(day,mix(front,back,.435),amount);
+      }else{
+        float eta=indexSheet.g;
+        float graze=smoothstep(.026,.123,-dot(incident,glassNormal));
+        vec3 ripple=graze*(drift.x*glassTangent+drift.y*glassUp);
+        vec3 n=normalize(glassNormal+ripple);
+        // Nearly parallel rolled faces. Their *difference* bends the
+        // transmitted ray. Sharing the same ripple leaves it parallel.
+        vec3 bed=normalize(glassNormal+(.628+.143*bloom.r)*ripple*graze
+                          +(1.-graze)*ripple);
+        vec3 inner=refract(incident,n,1./eta);
+        vec3 toBack=inner*(gauge/max(.001,-dot(inner,glassNormal)));
+        vec3 outRay=refract(inner,bed,eta);
+        if(dot(outRay,outRay)<.5)outRay=incident;
+        vec3 exitEye=locationP+toBack-length(locationP-cameraPosition)*outRay;
+        vec3 day=daylight(outRay,exitEye);
+        vec3 face,ghost,rest,through;
+        partitionLight(clamp(-dot(incident,n),0.,1.),face,ghost,rest,through);
+        // The secondary planar pass stops at one room reflection. Use
+        // the same absorption there, with no recursive image feedback.
+        radiance=day*(through+(1.-valid)*(face+ghost+rest));
+        if(valid>0.){
+          vec3 delta=locationP-${key}Eye;
+          vec3 first=reflect(incident,n);
+          vec3 returning=reflect(inner,bed);
+          vec3 stepBack=toBack+returning*(gauge/max(.001,dot(returning,glassNormal)));
+          vec3 second=refract(returning,-n,eta);
+          if(dot(second,second)<.5)second=first;
+          vec3 third=normalize(second+(second-first));
+          vec3 room=face*reflectedRoom(lens,delta,vec3(0.),first);
+          room+=ghost*reflectedRoom(lens,delta,stepBack,second);
+          room+=rest*reflectedRoom(lens,delta,2.*stepBack,third);
+          radiance+=valid*room;
+        }
+      }
       float stain=clamp(.011+.049*haze+.027*(smear.a-.5)+.037*(bloom.a-.5),0.,.134);
       float soil=smoothstep(.681,.836,motes.r)*(.215+.61*haze)*detail;
       float veil=clamp((stain+.166*haze*haze*smear.r)*detail+soil,0.,.647);
-      vec3 radiance=mix(day,mix(front,back,.435),amount);
       gl_FragColor=vec4(mix(radiance,vec3(.391,.352,.298),veil),1.);
       #include <colorspace_fragment>
     }
