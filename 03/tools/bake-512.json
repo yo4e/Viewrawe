@@ -1,0 +1,563 @@
+{
+  "id": "viewrawe-03-static-512-A",
+  "status": "paused",
+  "source_at_export_by_git_time": "3b6eedab8e16a9c46bc0f2aabda6adfd35d73eec",
+  "source_tree": "5142f141975f00241ef6d6eeaf294f52fd2e51ae",
+  "observed_head_at_pause": "c64cbe332b12725365be6956ce33499509e7376a",
+  "working_directory": "repository root",
+  "start_utc": "2026-12-27T23:33:07Z",
+  "observation": {
+    "launcher_from_workspace": [
+      "bash",
+      "work/v3/final.sh",
+      "512"
+    ],
+    "path_variables": {
+      "W": "work/v3 (original workspace)",
+      "O": "$W/hi"
+    },
+    "log": "work/v3/final.log",
+    "last_confirmed_stage": "cover",
+    "last_confirmed_cumulative_s": 8315.32,
+    "next_by_code_only": "cabinet",
+    "unconfirmed_receivers": [
+      "cabinet",
+      "deck"
+    ],
+    "later_jobs_confirmed": false,
+    "can_resume_from_vertex_files": false,
+    "excluded": [
+      "old preview receiver files",
+      "03/light/ preview",
+      "WebGL probes"
+    ],
+    "note": "Static snapshot. The earlier launch wrapper, compiled binaries and logs are not inputs for a frozen-scene replay."
+  },
+  "scene": {
+    "bytes": 150483944,
+    "sha256": "93a0f8f0184489ba90a4f66faa2d77a9cfe9c3015ce13693d3d90af43cb8d65d",
+    "ordered_geometry_sha256": "b2705379649c52640d9ba116aea339501622ec6097f862d29607706a0f28aafb",
+    "groups": 536,
+    "vertices": 3188406,
+    "triangles": 6162329,
+    "vertices_by_tag": {
+      "6": 2376485,
+      "4": 2090,
+      "20": 2434,
+      "21": 2434,
+      "19": 67306,
+      "13": 73459,
+      "8": 1802,
+      "9": 4524,
+      "18": 440,
+      "1": 71414,
+      "16": 71150,
+      "17": 20440,
+      "7": 600,
+      "5": 100951,
+      "2": 11898,
+      "3": 47740,
+      "14": 29766,
+      "15": 12545,
+      "0": 16176,
+      "12": 5454,
+      "10": 169385,
+      "11": 99913
+    },
+    "patch_table": [
+      1280,
+      2496,
+      16
+    ],
+    "deck_table": [
+      1024,
+      2560,
+      6
+    ]
+  },
+  "sources": {
+    "03/tools/light.cpp": {
+      "bytes": 30652,
+      "sha256": "6f220ddc942e39a2d1c8e9bae85af040fb37928d0014d421cecb44d69fccdb0c"
+    },
+    "03/tools/seams.h": {
+      "bytes": 1784,
+      "sha256": "f92a0000f062085cd7c985b7612ebece50a8076694166a8dc1aad7b4afb47dbc"
+    },
+    "03/tools/sky.h": {
+      "bytes": 5028,
+      "sha256": "45a958d626a0d161c7ccd0070bce519f395dfe27fa18a05e2d46e5e790cad124"
+    },
+    "03/tools/tubular.h": {
+      "bytes": 4896,
+      "sha256": "1f2ee1154a3cc519133de1106a3f8f04be055dc94b033abdce1fd4c06793b5d2"
+    },
+    "03/tools/balance.h": {
+      "bytes": 1294,
+      "sha256": "26ff383ef2efebee0f50583b4b3d92ce5d0517d4148e83517e4ff16926054b6a"
+    },
+    "03/tools/polymer.h": {
+      "bytes": 2929,
+      "sha256": "e2df031372e93aa2ceb966dfe1eb17a7e6c4fe0b58138ae9eb372616b64527e6"
+    },
+    "03/tools/filter.h": {
+      "bytes": 3839,
+      "sha256": "d22a45b3097ac0575021859eb8c7dee8d468471159812d01a03fa08b48ccba0c"
+    },
+    "03/tools/revisit.h": {
+      "bytes": 1780,
+      "sha256": "b15f346fa90941b75dd825cd9f69b9ab2861e2de25cf34f85dead0258f80e577"
+    },
+    "03/tools/alps.bin": {
+      "bytes": 98324,
+      "sha256": "910a40a6f3831bbc4b3a48c50ba335bd237f990cba6dbf43eaf6519474d920e3"
+    },
+    "03/tools/retake.cpp": {
+      "bytes": 5738,
+      "sha256": "6355aeccee947d7370fa3e850dc0f6adffcca0ec0b70c7c579122e732db3de66"
+    },
+    "03/tools/slots.cpp": {
+      "bytes": 2944,
+      "sha256": "a16cb6879c71d90b9846805b7dd755e2a2b0cf80ea9c8f44aca76800c45d0fac"
+    },
+    "03/tools/envelope.cpp": {
+      "bytes": 3732,
+      "sha256": "7a199efeaccf3f4d4963203e327e5ca83e3de44d1a864c2f78d34912e56ed8f0"
+    },
+    "03/tools/distance.cpp": {
+      "bytes": 3284,
+      "sha256": "47eb7dbd71b117742dcc5f35cead39c35a8706ac27a0b7dd668eff34de6f6c5e"
+    },
+    "03/tools/fields.py": {
+      "bytes": 651,
+      "sha256": "b809397b224e8bc594bdf93eda71d31bb40230ca3c357b38cbc39a7569626d81"
+    },
+    "03/tools/section.py": {
+      "bytes": 871,
+      "sha256": "bae716f8c645bc67988a536659521bf120b56d25739a4af4f6c0b3d445c0d50c"
+    }
+  },
+  "fresh_export": {
+    "argv": [
+      "node",
+      "03/tools/export.mjs",
+      "$W/scene.dat"
+    ],
+    "precomputed_model_inputs": {
+      "03/loom.bin": {
+        "bytes": 90724,
+        "sha256": "3172274a98e1c46644cd0a2825918bdd9b015a97d30d40c7fe36abc044923476"
+      },
+      "03/warp.bin": {
+        "bytes": 195840,
+        "sha256": "d592265df0867a3e7a212b6c708c26689da164f69a9631d00930fdac8df55bb7"
+      }
+    },
+    "must_match_both_scene_hashes": true
+  },
+  "frozen_input": {
+    "filename": "scene.dat",
+    "source": "work/v3/scene.dat",
+    "only_untracked_input_for_fresh_cpu_replay": true,
+    "in_process_state_portable": false
+  },
+  "toolchain": {
+    "compiler": [
+      "clang++",
+      "-O3",
+      "-std=c++17",
+      "-pthread"
+    ],
+    "abi": "little-endian, 32-bit int and IEEE 754 float, packed float3 of 12 bytes",
+    "image_packer": "Python 3 + Pillow with WebP",
+    "cwd_file": "03/tools/alps.bin"
+  },
+  "jobs": [
+    {
+      "source": "light.cpp",
+      "argv": [
+        "$W/light",
+        "$W/scene.dat",
+        "$O/vertices.bin",
+        "512",
+        "$W/desk.rgba",
+        "$W/book.rgba",
+        "$W/point.rgba",
+        "$W/wide.rgba",
+        "$W/cover.rgba",
+        "$W/deck.rgba",
+        "$W/cabinet.rgba",
+        "$W/boards.rgba",
+        "$W/rug.rgba"
+      ],
+      "workers": "min(4,max(1,hardware_concurrency()))",
+      "implicit": "$O/sun.bin",
+      "vertex_stages_s_cumulative": {
+        "bvh": 1.8,
+        "windows": 553.33,
+        "bounce_1": 1573.28,
+        "bounce_2": 2104.98,
+        "vertices": 2106.27
+      },
+      "base_samples": 512,
+      "vertex_direct_budgets": [
+        512,
+        1024
+      ],
+      "vertex_indirect_budgets": [
+        512,
+        256
+      ],
+      "receiver_contact_center_budget": 1024,
+      "receiver_revisit_budget": 1536,
+      "receiver_execution_order": [
+        7,
+        8,
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        5
+      ],
+      "receiver_args_by_level": [
+        "desk",
+        "book",
+        "point",
+        "wide",
+        "cover",
+        "deck",
+        "cabinet",
+        "boards",
+        "rug"
+      ]
+    },
+    {
+      "argv": [
+        "python3",
+        "03/tools/fields.py",
+        "$W",
+        "$O"
+      ]
+    },
+    {
+      "source": "slots.cpp",
+      "argv": [
+        "$W/slots",
+        "$W/scene.dat",
+        "$O/vertices.bin",
+        "$W/slots.ppm",
+        "1536",
+        "check"
+      ],
+      "workers": "min(4,max(1,hardware_concurrency()))",
+      "tracks": [
+        512,
+        37
+      ]
+    },
+    {
+      "convert": [
+        "$W/slots.ppm",
+        "$O/slots.webp"
+      ],
+      "lossless": true,
+      "method": 6
+    },
+    {
+      "source": "envelope.cpp",
+      "argv": [
+        "$W/layers",
+        "$W/scene.dat",
+        "$W/envelope.rgba",
+        "2"
+      ],
+      "workers": "min(4,max(1,hardware_concurrency()))",
+      "grid": [
+        3072,
+        1792
+      ]
+    },
+    {
+      "source": "distance.cpp",
+      "argv": [
+        "$W/distance",
+        "$W/envelope.rgba",
+        "$W/volume.rgba"
+      ],
+      "workers": 4,
+      "grid": [
+        3072,
+        2688
+      ]
+    },
+    {
+      "argv": [
+        "python3",
+        "03/tools/section.py",
+        "$W/volume.rgba",
+        "$O/envelope.webp"
+      ]
+    }
+  ],
+  "ray_triangles": 6126450,
+  "completed_vertices": {
+    "vertices.bin": {
+      "bytes": 12753624,
+      "sha256": "98e13d5889d0ba0afe9a977f64fcebab8e61115862a4670619c6439b09a11ba0"
+    },
+    "sun.bin": {
+      "bytes": 262356,
+      "sha256": "cb83112297f197cd580c3f2084bdcf3975c37f714de334054bcf48a36a23a95c"
+    }
+  },
+  "receivers": [
+    {
+      "level": 7,
+      "raw": "boards.rgba",
+      "size": [
+        1728,
+        1856
+      ],
+      "complete_in_log": true,
+      "bytes": 12828672,
+      "sha256": "efe333a3fa24766c75f36ccad9ca04bedf7391c1b0fa9ce68953968e0725932a",
+      "cumulative_s": 3851.67,
+      "revisited": 15876
+    },
+    {
+      "level": 8,
+      "raw": "rug.rgba",
+      "size": [
+        1360,
+        1176
+      ],
+      "complete_in_log": true,
+      "bytes": 6397440,
+      "sha256": "a886ec86bb8ac7560d3ca6a3dd5b8f738d3fa9d113e04d34a5bd68119d1bee01",
+      "cumulative_s": 5927.26,
+      "revisited": 3613
+    },
+    {
+      "level": 0,
+      "raw": "desk.rgba",
+      "size": [
+        576,
+        464
+      ],
+      "complete_in_log": true,
+      "bytes": 1069056,
+      "sha256": "5406a4f40161203b3e2873b61823a5324396e8a09cb56cf0c8fccb29658ada92",
+      "cumulative_s": 6098.18,
+      "revisited": 6515
+    },
+    {
+      "level": 1,
+      "raw": "book.rgba",
+      "size": [
+        640,
+        480
+      ],
+      "complete_in_log": true,
+      "bytes": 1228800,
+      "sha256": "7311e443340d40a3022c5502430c8dab771b97c8c61dd8cff3e957744b907bf6",
+      "cumulative_s": 6303.39,
+      "revisited": 8277
+    },
+    {
+      "level": 2,
+      "raw": "point.rgba",
+      "size": [
+        320,
+        1280
+      ],
+      "complete_in_log": true,
+      "bytes": 1638400,
+      "sha256": "29658c0471a0c16c5fa325598a97c816720e2ed777b314064ad78b966e065f43",
+      "cumulative_s": 6924.96,
+      "revisited": 2771
+    },
+    {
+      "level": 3,
+      "raw": "wide.rgba",
+      "size": [
+        1536,
+        840
+      ],
+      "complete_in_log": true,
+      "bytes": 5160960,
+      "sha256": "abc2889fe5810d5a9469ded33e3a42568dd383612f9788d81d0e3b6740e524a7",
+      "cumulative_s": 8017.33,
+      "revisited": 16311
+    },
+    {
+      "level": 4,
+      "raw": "cover.rgba",
+      "size": [
+        512,
+        672
+      ],
+      "complete_in_log": true,
+      "bytes": 1376256,
+      "sha256": "4414c1e7c5497c4d97e87e995e4ffe1ae1ff21ce93e3818868f965cea090ddcc",
+      "cumulative_s": 8315.32,
+      "revisited": 12379
+    },
+    {
+      "level": 6,
+      "raw": "cabinet.rgba",
+      "size": [
+        1280,
+        2496
+      ],
+      "complete_in_log": false
+    },
+    {
+      "level": 5,
+      "raw": "deck.rgba",
+      "size": [
+        1024,
+        2560
+      ],
+      "complete_in_log": false
+    }
+  ],
+  "sun_header": {
+    "vertices": 3188406,
+    "rotation": -2.8083505630493164,
+    "direction": [
+      -0.4231719970703125,
+      0.6701646447181702,
+      -0.6097579002380371
+    ],
+    "energy": [
+      0.6563242077827454,
+      0.6094146370887756,
+      0.5362070798873901
+    ],
+    "radius": 0.03200000151991844
+  },
+  "raw_xy_rgba8": {
+    "desk": [
+      [
+        38,
+        49,
+        53,
+        52,
+        52,
+        128
+      ],
+      [
+        288,
+        232,
+        2,
+        1,
+        1,
+        128
+      ],
+      [
+        470,
+        400,
+        121,
+        119,
+        117,
+        213
+      ]
+    ],
+    "wide": [
+      [
+        172,
+        228,
+        134,
+        110,
+        78,
+        128
+      ],
+      [
+        768,
+        420,
+        14,
+        8,
+        5,
+        128
+      ],
+      [
+        1271,
+        324,
+        23,
+        15,
+        11,
+        128
+      ]
+    ],
+    "point": [
+      [
+        120,
+        1083,
+        127,
+        121,
+        116,
+        209
+      ],
+      [
+        159,
+        640,
+        43,
+        25,
+        4,
+        128
+      ]
+    ]
+  },
+  "view_reference_meters_fov_degrees": {
+    "bureau": [
+      -0.259,
+      1.343,
+      -0.459,
+      -0.292,
+      0.895,
+      -1.285,
+      48
+    ],
+    "window": [
+      -0.12,
+      1.595,
+      -0.69,
+      -0.144,
+      1.692,
+      -1.992,
+      53
+    ]
+  },
+  "outputs": [
+    "vertices.bin",
+    "sun.bin",
+    "desk.webp",
+    "book.webp",
+    "point.webp",
+    "wide.webp",
+    "cover.webp",
+    "deck.webp",
+    "cabinet.webp",
+    "boards.webp",
+    "rug.webp",
+    "slots.webp",
+    "envelope.webp"
+  ],
+  "separate_webgl_probes": [
+    "room",
+    "fluted",
+    "entry",
+    "cremone",
+    "bolt",
+    "writing",
+    "ceramic",
+    "jade",
+    "lamp",
+    "below",
+    "keyboard",
+    "letter",
+    "flora"
+  ]
+}
