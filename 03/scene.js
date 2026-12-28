@@ -34,7 +34,7 @@ import * as T from '../vendor/three.module.js';
 
 // Project dimensions are millimetres. The scene is built once, with
 // the same group traversal order on the CPU and in the browser.
-function station(root,mat,landscape){
+function station(root,mat,landscape,fold){
   const top=group(root,'Desktop',0,770,0);
   computer(group(top,'Lakeshore',-436,0,-1317,.073),mat,landscape);
   const journal=group(top,'Field journal',-69,0,-1150,-.135);
@@ -43,11 +43,12 @@ function station(root,mat,landscape){
   eraser(group(top,'Rubber',142,0,-1172,-.36),mat);
   scraps(top,mat);
   kiln(group(top,'Kiln • celadon',150,0,-1390,-.53),mat);
-  flora(group(top,'Alpine flora',-831,0,-1136,.158),mat);
+  flora(group(top,'Alpine flora',-831,0,-1136,.158),mat,fold);
 }
 
 export const finishedRoots=false;
-export function room(mat,pattern,solved,pages={},roots=finishedRoots){
+export const finishedFold=false;
+export function room(mat,pattern,solved,pages={},roots=finishedRoots,fold=finishedFold){
   const root=new T.Group();
   const lib=bindery(mat);
   library(root,mat,lib);
@@ -60,7 +61,7 @@ export function room(mat,pattern,solved,pages={},roots=finishedRoots){
   writer(group(root,'Writing chair',-480,0,-410,.28),mat);
   const chair=group(root,'Fireside chair',1160,0,-260,-.62);
   salon(chair,mat);weft(chair,mat,pattern);
-  station(root,mat,pages.lakeshore??new T.Texture());
+  station(root,mat,pages.lakeshore??new T.Texture(),fold);
   fittings(mat,casements(root,mat));
   entry(root,mat);
   plaster(root,mat);skirting(root,mat);

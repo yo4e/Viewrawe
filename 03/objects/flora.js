@@ -140,7 +140,7 @@ function spine(g,linen){
   mesh(g,linen,soften(s.geometry()));
 }
 
-export function flora(g,mat){
+export function flora(g,mat,fold=true){
   const top=material(mat,'die','plain',0x1c3d33,{roughness:.658,map:gilding()});
   top.userData.cover=true;
   const cloth=material(mat,'buckram','plain',0x1c3d33,{roughness:.77});
@@ -149,5 +149,5 @@ export function flora(g,mat){
   plate(g,top,0,25.55,0,164,3.65,216,4.21,1.21,12,(x,z)=>[x/164+.5,z/216+.5]);
   spine(g,material(mat,'backstrip','plain',0x152f2b,{roughness:.671}));
   const frames=group(g,'Reading glasses',3,29.2,12,-.264);
-  spectacles(frames,mat);
+  spectacles(frames,mat,fold);
 }

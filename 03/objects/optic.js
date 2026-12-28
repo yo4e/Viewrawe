@@ -39,7 +39,7 @@ export function lens(){
 }
 
 
-export function spectacles(g,mat){
+export function spectacles(g,mat,fold=true){
   const metal=brassSet(mat),fix=brassSet(mat);
   const channel=material(mat,'optical','metal',0xdbae65,{metalness:.88,roughness:.263});
   const tortoise=material(mat,'acetate','plain',0x512e18,{roughness:.232});
@@ -56,6 +56,6 @@ export function spectacles(g,mat){
     Object.assign(glass.userData,{reflector:'reader',inFront:true});
     mesh(frame,glass,lensGeometry);
     cushion(g,fix,silicone,sign);
-    temple(g,sign,metal,tortoise);
+    temple(g,sign,metal,tortoise,fold);
   }
 }

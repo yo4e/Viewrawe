@@ -43,12 +43,14 @@ function barrel(g,m,index){
   o.name=index?'Fork':'Tongue';o.userData.annular=true;
 }
 
-export function hinge(g,side,set){
+export function hinge(g,side,set,angle=0){
   const {brass,aged,clean}=set;
   const at=fromFront(mount(side,false).o);
   const y=8.19,x=side*62.249;
   const h=group(g,'Folded temple',x,y,at.z);
   for(const i of [-1,0,1])barrel(h,i?brass:aged,i);
+  const tongue=h.getObjectByName('Tongue');
+  tongue.rotation.z=angle;
   // The frame terminal bears against the two flattened outer knuckles.
   const body=plate(h,brass,0,1.45,0,2.902,3.302,5.097,.546,.296,10);
   body.name='End piece';
@@ -57,5 +59,7 @@ export function hinge(g,side,set){
   pin.add(shank);pin.rotation.x=PI/2;
   const screw=fastener(h,clean,0,-side*.762);
   screw.position.y=.001*(4.752+.006);
-  return point(x,y-1.45,at.z);
+  if(!angle)return point(x,y-1.45,at.z);
+  const axis=point(x,y,at.z),d=point(0,-1,0).applyQuaternion(tongue.quaternion);
+  return {axis,d,b:axis.clone().addScaledVector(d,1.45),tongue};
 }

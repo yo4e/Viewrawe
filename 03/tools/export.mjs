@@ -7,10 +7,10 @@ import {model as assembled} from './model.mjs';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 const args=process.argv.slice(2);
-const base=args.includes('--base'),revised=args.includes('--roots');
-const output=args.filter(a=>!['--base','--roots'].includes(a));
-if((base&&revised)||output.length!==1)throw Error('export.mjs PATH|--hash [--base|--roots]');
-const model=assembled(base?false:revised?true:undefined);
+const modes=['--base','--roots','--revised'];
+const flags=args.filter(a=>modes.includes(a)),output=args.filter(a=>!modes.includes(a));
+if(flags.length>1||output.length!==1)throw Error('export.mjs PATH|--hash [--base|--roots|--revised]');
+const model=flags.length?assembled(flags[0]!=='--base',flags[0]==='--revised'):assembled();
 model.traverse(o=>{
   if(!o.isMesh)return;
   for(const k of ['position','normal','uv']){

@@ -12,8 +12,8 @@ export function data(name){
   const b=fs.readFileSync(new URL('../'+name+'.bin',import.meta.url));
   return new Int16Array(b.buffer,b.byteOffset,b.byteLength/2);
 }
-export function model(roots){
-  return room(mat,data('loom'),data('warp'),{},roots);
+export function model(roots,fold){
+  return room(mat,data('loom'),data('warp'),{},roots,fold);
 }
 
 // Picking and visibility must use the final surface, even when its
