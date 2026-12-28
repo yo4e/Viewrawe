@@ -20,8 +20,9 @@ await studio(async page=>{
       }
       const {w,h,samples}=lab.stats,{film}=lab;
       if(!film.hdr)throw Error('Use an HDR render target for this test');
-      const bits=new Uint16Array(4*w*h),pixels=new Uint8Array(4);
-      film.r.readRenderTargetPixels(film.sum,0,0,w,h,bits);
+      const pixels=new Uint8Array(4);
+      const {readout}=await import('./03/tools/readout.js');
+      const samplesRGB=readout(film.r,w,h)(film.sum);
       // Feed the converged render back through the actual exposure shader.
       // The interactive app meters the first ray and freezes the reading.
       film.meter.run();
@@ -30,16 +31,10 @@ await studio(async page=>{
       const measured=6*(pixels[0]+pixels[1]/255)/255-1;
       const Y=new Float32Array(w*h),H=new Float32Array(w*h);
       const {max,min,round,floor,log2,exp}=Math;
-      const half=new Float32Array(32768);
-      for(let i=0;i<31744;i++){
-        const k=i>>10;
-        half[i]=((i&1023)+(k?1024:0))*2**(max(k,1)-25);
-      }
       for(let i=0;i<Y.length;i++){
         const j=i*4;
-        for(let n=0;n<3;n++)if(bits[j+n]>=31744&&bits[j+n]!==32768)throw Error('Out of range '+key+' '+i);
-        // The clear value contributes 1 to the alpha of this additive target.
-        const l=(.2126*half[bits[j]&32767]+.7152*half[bits[j+1]&32767]+.0722*half[bits[j+2]&32767])/samples;
+        for(let n=0;n<3;n++)if(!Number.isFinite(samplesRGB[j+n]))throw Error('Out of range '+key+' '+i);
+        const l=(.2126*samplesRGB[j]+.7152*samplesRGB[j+1]+.0722*samplesRGB[j+2])/samples;
         Y[i]=log2(.00083+l);
         H[i]=min(1,max(0,(l-.895)/.759));
       }

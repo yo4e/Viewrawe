@@ -17,8 +17,8 @@ await studio(async page=>{
     const r=film.r,c=world.camera,W=368,H=230;
     film.lens=false;film.U.contact.value=0;film.U.horizon.value=0;film.U.autoEV.value=0;
     if(!film.hdr)throw Error('Expected half float');
-    const bits=new Uint16Array(W*H*4),half=new Float32Array(65536);
-    for(let i=0;i<31744;i++)half[i]=T.DataUtils.fromHalfFloat(i);
+    const {readout}=await import('./03/tools/readout.js');
+    const load=readout(r,W,H);
     const map=world.scene.children.find(o=>o.material?.userData.finish==='binding').material.map;
     const raw=map.clone();raw.minFilter=T.LinearFilter;
     raw.generateMipmaps=false;raw.anisotropy=1;raw.needsUpdate=true;
@@ -27,11 +27,11 @@ await studio(async page=>{
     const data=[];
     const measure=count=>{
       for(let j=0;j<count;j++)film.expose(W,H,j,count>1,count);
-      r.readRenderTargetPixels(film.sum,0,0,W,H,bits);
+      const data=load(film.sum);
       const v=new Float32Array(W*H);
       for(let i=0;i<v.length;i++){
         const k=4*i;
-        const l=(.2126*half[bits[k]]+.7152*half[bits[k+1]]+.0722*half[bits[k+2]])/count;
+        const l=(.2126*data[k]+.7152*data[k+1]+.0722*data[k+2])/count;
         v[i]=Math.sqrt(l);
       }
       return v;

@@ -1,3 +1,4 @@
+import {summation} from './sum.js';
 import {shoot} from './shutter.js';
 import {Vector3} from '../vendor/three.module.js';
 import {illuminateAt} from './shaders/radiator.js';
@@ -12,6 +13,7 @@ export class Film extends Optics {
     super(r,world);
     this.quadrature=1;
     horizons(this);
+    this.prepare=summation(this);
     this.meter=meter(this);
     const screen=this.present.material;
     screen.fragmentShader=display(screen.fragmentShader);

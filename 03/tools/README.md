@@ -1035,7 +1035,27 @@ node 03/tools/coverage.mjs --touch
 clang++ -O3 -std=c++17 03/tools/sampling.cpp -o work/pupil
 work/pupil > 03/pattern.js
 node 03/tools/pattern.mjs
-node 03/tools/shutter.mjs --reference=192 --width=528 --refresh=policy
-node 03/tools/shutter.mjs --reference=192 --width=528 --refresh=policy --rays=48 --views=eye,coffee,hinge,tip,seal,tassels
+node 03/tools/shutter.mjs --reference=192 --width=528 --refresh=policy --precision=0
+node 03/tools/shutter.mjs --reference=192 --width=528 --refresh=policy --precision=0 --rays=48 --views=eye,coffee,hinge,tip,seal,tassels
 node 03/tools/focusplates.mjs work eye coffee tip
+```
+
+### 69　回数を増やすほど紙が暗くなる問題
+
+68の試験で、鉛筆の先は最終24本より48本の方が基準との差が大きかった。接触陰影を外し、同じ光線の現像前の画像をGPUから1本ずつ読み、チャンネルごとに同じ上限14でCPUの倍精度に足した。[6視点のデータ](../../docs/metrics-03/precision.csv)。Apple M4、Chrome の WebGL 2、448 × 280。別のGPUでも同じ方向に誤差が出るとは限らない。
+
+|鉛筆の先、48本|光量の相対偏り|線形RGBのRMSE|最大絶対差|
+|---|---:|---:|---:|
+|0　従来の半精度加算|−0.0083479|0.006129|0.012573|
+|1　単精度加算|0|0|0|
+|2　半精度＋補正|−0.000000195|0.000165|0.000417|
+
+光線ごとの描画先は従来どおり半精度。静止時の積算は単精度の描画、ブレンド、線形補間を使える場合に限りRGBA32Fを使う。ほかのHDR端末では、2枚のRGBA16Fを交互に使い、RGBの合計値を最も近い半精度に丸めた残りを次に足す。各成分を31段階、合計29,791通りにまとめ、アルファの正規化された有限のビット表現だけを使った。両方式とも従来より追加で8バイト/画素（380万画素で約29 MiB）の保存領域を要する。非HDRは従来の8ビット逐次平均を維持。`lab.configure({precision:0})` で従来の加算、`precision:2` で手動補正、`precision:1` で自動選択する。
+
+接触陰影と選択更新を戻した528 × 330の試験では、単精度での鉛筆の先の誤差は24本の.00113から48本の.00085、綴じ糸は.00180から.00125になった。指標と基準の作り方は68と同じ。丸め誤差、画素やレンズの標本化誤差、基準自体のばらつきの順に切り分ける。測定対象外のカメラや実写に対しても同じだけ改善するとは言えない。
+
+```sh
+node 03/tools/precision.mjs
+node 03/tools/shutter.mjs --reference=192 --width=528 --refresh=policy --rays=24 --views=tip,seam,coffee,eye,hinge,seal,tassels
+node 03/tools/shutter.mjs --reference=192 --width=528 --refresh=policy --rays=48 --views=tip,seam,coffee,eye,hinge,seal,tassels
 ```

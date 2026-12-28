@@ -14,7 +14,7 @@ await studio(async page=>{
       const {world,film}=lab,c=world.camera,r=film.r;
       c.position.fromArray(pose);c.lookAt(...pose.slice(3,6));c.fov=pose[6];c.updateMatrixWorld();
       world.focusPoint=pose[7]?new T.Vector3(...pose[7]):null;
-      film.quadrature=variant;world.state.freshEye.value=1;
+      film.precision=0;film.quadrature=variant;world.state.freshEye.value=1;
       film.expose(W,H,0,false);
       world.state.freshEye.value=policy;
       const crops=[];

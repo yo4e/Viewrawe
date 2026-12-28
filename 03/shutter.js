@@ -23,9 +23,10 @@ export function apertureRadius(d,angle,stop){
 }
 
 export function shoot(film,w,h,i,still,count){
-  const {r,image,sum,world,U}=film,{scene,camera:c,state}=world;
+  const {r,image,world,U}=film,{scene,camera:c,state}=world;
   if(r.domElement.width!==w||r.domElement.height!==h)r.setSize(w,h,false);
-  image.setSize(w,h);sum.setSize(w,h);
+  image.setSize(w,h);
+  const sum=film.prepare(w,h,i,still);
   c.aspect=w/h;c.updateProjectionMatrix();c.updateMatrixWorld();
   const p=c.position.clone();
   const m=c.projectionMatrix.elements;
@@ -53,10 +54,10 @@ export function shoot(film,w,h,i,still,count){
   U.pixel.value.set(1/w,1/h);U.clip.value.set(c.near,c.far);
   U.phase.value=state.phase.value;
   const mat=film.integrate.material;
-  mat.blendDst=film.hdr?T.OneFactor:T.OneMinusSrcAlphaFactor;
+  mat.blendDst=U.feedback.value?T.ZeroFactor:film.hdr?T.OneFactor:T.OneMinusSrcAlphaFactor;
   U.weight.value=film.hdr?1:1/(i+1);
   U.compensation.value=film.hdr?1/(i+1):1;
-  r.setRenderTarget(sum);r.autoClear=i===0;
+  r.setRenderTarget(sum);r.autoClear=i===0||!!film.zeroSum;film.zeroSum=false;
   r.render(film.integrate,film.eye);
   c.position.copy(p);c.updateProjectionMatrix();c.updateMatrixWorld();
   r.autoClear=true;r.setRenderTarget(null);r.render(film.present,film.eye);

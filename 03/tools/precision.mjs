@@ -18,7 +18,7 @@ await studio(async page=>{
       film.present.visible=false;film.U.contact.value=0;
       const half=new Float32Array(65536);
       for(let j=0;j<65536;j++)half[j]=T.DataUtils.fromHalfFloat(j);
-      const data=new Uint16Array(W*H*4);
+      const data=new Uint16Array(W*H*4),fp=new Float32Array(data.length);
       const rows=[];
       function draw(mode){
         const total=new Float64Array(data.length);
@@ -29,12 +29,13 @@ await studio(async page=>{
           r.readRenderTargetPixels(film.image,0,0,W,H,data);
           for(let j=0;j<data.length;j++)total[j]+=Math.min(14,half[data[j]]);
           if(![2,4,8,14,24,48].includes(n))continue;
-          r.readRenderTargetPixels(film.sum,0,0,W,H,data);
+          const full=film.sum.texture.type===T.FloatType;
+          r.readRenderTargetPixels(film.sum,0,0,W,H,full?fp:data);
           let e=0,y=0,bias=0,mean=0,peak=0;
           const count=W*H*3;
           for(let j=0;j<data.length;j++){
             if(j%4===3)continue;
-            const a=total[j]/n,b=half[data[j]]/n;
+            const a=total[j]/n,b=(full?fp[j]:half[data[j]])/n;
             e+=(a-b)**2;y+=(Math.sqrt(Math.max(0,a))-Math.sqrt(Math.max(0,b)))**2;
             bias+=b-a;mean+=a;peak=Math.max(peak,Math.abs(b-a));
           }
@@ -42,11 +43,15 @@ await studio(async page=>{
           rows.push(Object.fromEntries(Object.entries(row).map(([k,x])=>[k,+x.toPrecision(5)])));
         }
       }
-      const modes=film.precision==null?[0]:[0,1];
+      const modes=film.floatBlend?[0,1,2]:[0,2];
       for(const mode of modes)draw(mode);
-      return {floatBlend:r.extensions.has('EXT_float_blend'),rows};
+      return {floatBlend:film.floatBlend,rows};
     },{q:views[key][1],W,H});
     console.log(JSON.stringify({key,...result}));
-    for(const row of result.rows)assert.ok(Object.values(row).every(Number.isFinite));
+    for(const row of result.rows){
+      assert.ok(Object.values(row).every(Number.isFinite));
+      if(row.mode===1)assert.ok(row.rmse<.00001,key);
+      if(row.mode===2&&row.n===48)assert.ok(Math.abs(row.bias)<.0002,key);
+    }
   }
 },W,H);

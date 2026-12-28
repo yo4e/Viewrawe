@@ -61,7 +61,7 @@ export function spectrum(shorter){
   return w.map(k=>k/total);
 }
 export function diffusion(film){
-  const {r,present,eye,U,sum,world}=film;
+  const {r,present,eye,U,world}=film;
   const maps=Array.from({length:levels},()=>new T.WebGLRenderTarget(1,1,{
     depthBuffer:false,type:world.type
   }));
@@ -78,6 +78,7 @@ export function diffusion(film){
   let span=0;
   return function(){
     if(U.flare.value<=0)return;
+    const {sum}=film;
     const size=Math.min(sum.width,sum.height);
     if(span!==size){span=size;bands.value=spectrum(size)}
     let input=sum;
