@@ -11,6 +11,8 @@ const [dest,...args]=process.argv.slice(2);
 const options=args.filter(a=>a.startsWith('--'));
 const flagged=name=>options.includes('--'+name);
 const live=flagged('live'),pair=flagged('pair');
+const baseline=options.find(q=>q.startsWith('--field='))?.slice(8);
+if(baseline)assert(!live&&!pair,'Use one local RGB control at a time');
 const seat=([x,y,z,X,Y,Z,f])=>{
   const c=Math.cos(-.62),s=Math.sin(-.62);
   const relative=(u,v,w)=>[1.16+u*c+w*s,v,-.26-u*s+w*c];
@@ -19,6 +21,12 @@ const seat=([x,y,z,X,Y,Z,f])=>{
 const poses={
   across:[-.856,.835,-1.035,-.866,.805,-1.129,24],
   ferrule:[-.768,.848,-1.062,-.785,.803,-1.114,24],
+  east:[.394,1.319,-1.777,.394,1.256,-1.81,34],
+  west:[.341,1.315,-1.802,.358,1.256,-1.8,31],
+  pot:[.386,1.343,-1.739,.366,1.256,-1.795,31],
+  stem:[-1.553,1.01,-.15,-1.584,.959,-.131,37],
+  rib:[-1.533,1.048,-.134,-1.584,.997,-.116,24],
+  left:[-.904,.871,-1.077,-.861,.805,-1.118,24],
   soil:[.283,1.409,-1.683,.37,1.255,-1.812,28],
   bark:[-1.518,1.033,-.128,-1.557,.957,-.111,22],
   collar:[-1.515,1.016,-.042,-1.587,.965,-.115,33],
@@ -31,25 +39,61 @@ const poses={
 const variant={button:'combing',velvet:'combing',cushion:'combing',tuft:'combing',
                sidearm:'combing',reading:'combing',green:'opal',lamp:'opal',brass:'turning'};
 const pick=args.filter(a=>!a.startsWith('--'));
-const keys=pick.length?pick:pair?Object.keys(variant):
+const keys=pick.length?pick:baseline?['folded','eye','across','ferrule','east','west','pot','collar','bark','stem','rib']:pair?Object.keys(variant):
   ['folded','across','ferrule','flora','keys','cup','bookbright','soil','collar','bark'];
 assert(keys.every(k=>Object.hasOwn(poses,k)||Object.hasOwn(views,k)));
 if(pair)assert(keys.every(k=>Object.hasOwn(variant,k)));
 mkdirSync(dest);
 const width=1200,height=750,log=[];
+// Only the local trial handler supplies the older field. No test data or
+// instrumentation is loaded by the public player. Use the mesh before leaf
+// edge subdivision for a one-to-one mapping of the exported addresses.
+const prepare=baseline?p=>p.route('**/_incident.bin',r=>r.fulfill({
+  path:baseline,contentType:'application/octet-stream'
+})):undefined;
 await studio(async page=>{
+  if(baseline){
+    const changed=await page.evaluate(async()=>{
+      const reference=new Uint8Array(await (await fetch('./_incident.bin')).arrayBuffer());
+      const {scene,batches}=lab.world;
+      let offset=0;
+      const edits=[];
+      for(const mesh of scene.children.slice(0,batches)){
+        const d=mesh.geometry.attributes.bounce.data;
+        const b=reference.subarray(offset,offset+d.array.length);
+        if(d.stride!==4||b.length!==d.array.length)throw Error('Field does not match the scene');
+        let differs=false;
+        for(let i=0;i<b.length;i++)if(b[i]!==d.array[i]){
+          if(i%4===3)throw Error('Emitter visibility changed');
+          differs=true;
+        }
+        if(differs)edits.push({d,b,installed:d.array.slice()});
+        offset+=b.length;
+      }
+      if(offset!==reference.length||!edits.length)throw Error('Failed to isolate vertex RGB');
+      lab.field=setting=>{
+        for(const {d,b,installed} of edits){d.array.set(setting?installed:b);d.needsUpdate=true}
+      };
+      return edits.length;
+    });
+    console.log(changed,'batches with new RGB values');
+  }
   for(const key of keys){
     const pose=poses[key]??views[key][1];
-    const change=pair?variant[key]:null;
-    for(const setting of pair?[0,1]:[1]){
+    const change=baseline?'field':pair?variant[key]:null;
+    for(const setting of change?[0,1]:[1]){
       const r=await page.evaluate(async({pose,key,change,setting})=>{
         const {film,world,quality,nav}=lab;
         quality.mode='high';
         // For an isolated shader comparison keep focus and exposure fixed.
         // In the two deployment captures use the full ordinary camera.
         if(change){
-          if(!world.state[change])throw Error('Missing variant '+change);
-          lab.configure({[change]:setting,autoEV:0});
+          if(change==='field'){
+            lab.field(setting);lab.configure({autoEV:0});
+          }else{
+            if(!world.state[change])throw Error('Missing variant '+change);
+            lab.configure({[change]:setting,autoEV:0});
+          }
           film.aperture=0;
         }
         const old=lab.stats.run;
@@ -60,7 +104,7 @@ await studio(async page=>{
           await new Promise(requestAnimationFrame);
         }
         const {r,eye,present}=film,gl=r.getContext();
-        if(change&&world.state[change].value!==setting)throw Error('Variant setting ignored');
+        if(change&&change!=='field'&&world.state[change].value!==setting)throw Error('Variant setting ignored');
         if(!change&&lab.stats.run===old)throw Error('Camera did not move');
         const f=lab.stats,c=world.camera;
         r.setRenderTarget(null);r.render(present,eye);
@@ -116,7 +160,7 @@ await studio(async page=>{
       const name=key+(change?'-'+setting:'')+'.webp';
       writeFileSync(join(dest,name),bytes,{flag:'wx'});
       r.bytes=bytes.length;
-      if(pair&&setting){
+      if(change&&setting){
         const a=log.at(-1);
         assert.deepEqual(r.camera,a.camera);assert.equal(r.main,a.main);assert.equal(r.fluff,a.fluff);
       }
@@ -125,4 +169,4 @@ await studio(async page=>{
     }
   }
   writeFileSync(join(dest,'study.json'),JSON.stringify(log,null,2)+'\n',{flag:'wx'});
-},width,height,{live,route:'/03-preview/?lab'});
+},width,height,{live,prepare,route:'/03-preview/?lab'+(baseline?'&retain&facets':'')});
