@@ -1,0 +1,5 @@
+patch,n,paired_rgb_rms,paired_rgb_p95,paired_rgb_max,paired_alpha_rms,paired_alpha_max,within_new_rgb_rms,peak_x,peak_y
+desk,1621,5.7e-05,2.1e-05,0.00313,0.0,0.0,0.530263,324,466
+sill,826,2.5e-05,0.0,0.001045,0.0,0.0,0.752553,1030,1196
+shelf,1156,8.6e-05,6.9e-05,0.002018,0.0,0.0,0.265606,88,942
+cover,953,13.247525,33.120523,91.209627,27.523345,127.5,0.491347,425,405
