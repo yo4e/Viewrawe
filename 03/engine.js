@@ -90,6 +90,9 @@ export async function build(renderer,makeScene,progress) {
   flitches(model,groups);
   fingering(groups);
   state.handling={value:1};
+  state.monitor={value:1};
+  state.displayArt={value:pages.lakeshore};
+  state.displayGain={value:groups.find(o=>o.material.userData.screen).material.emissiveIntensity};
   performance.mark('geometryReady');
   const vertices=transport(groups,new Uint8Array(bytes),sun.samples);
   diffuseSeeds(groups);

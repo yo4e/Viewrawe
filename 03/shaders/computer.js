@@ -1,3 +1,4 @@
+import {finiteDisplay,correction} from './lcd.js';
 import {handle,keyfinish,trackfinish} from './handling.js';
 import {optics,camera} from './camera.js';
 import {bit,drill} from './boring.js';
@@ -126,10 +127,13 @@ export function machining(s,key){
       outgoingLight+=dust*vec3(.038,.036,.032)*detail;
     `);
   }else{
+    const receiving=['keytop','well','chassis','touchpad'].includes(key);
+    if(receiving)finiteDisplay(s);
     const cone=key==='chassis'?'*(1.-.96*bore)*(1.-.94*port)':key==='keytop'?'*(.28+.72*capTop)':key==='well'?'*.39':'';
     finish(s,'float vis=smoothstep(.005,.31,received.g)'+cone+';'+`
       outgoingLight-=(1.-vis*finish)*totalSpecular;
       outgoingLight+=vis*finish*fresnel*gables(vRoom,R,material.roughness)*.39;
+      ${receiving?correction:''}
     `);
   }
 }
