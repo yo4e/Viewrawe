@@ -49,9 +49,14 @@ export function planar(renderer,scene,groups,cut,state,type,small){
       const resolution=still?(small?448:832):(small?192:320);
       const width=Math.min(resolution,Math.max(128,Math.ceil(px/128)*128));
       valid.value=o.smallPane?T.MathUtils.smoothstep(px,42,118):T.MathUtils.smoothstep(px,9,29);
-      // Reuse the reflected image across sub-pixel jitter. Keep the pupil
-      // of a very close lens small enough to preserve the reflected rim.
-      if(rt.width===width&&o.still===still&&eye.distanceToSquared(camera.position)<(still?1.42e-6:1e-13))continue;
+      // A distant reflected feature can shift by roughly the projected
+      // separation of the two eyes. Cache a wider piece of the pupil for
+      // weak reflections. The first ray of a still starts a new exposure.
+      const policy=state.freshEye.value;
+      const tol=key==='coffee'?.31:key==='panel'?.64:o.smallPane?1.13:1.72;
+      const radius=policy===2?Math.min(.00118,tol*w/Math.max(1,px)):.001192;
+      if(policy!==1&&!(policy===2&&state.firstRay.value)&&rt.width===width&&o.still===still&&
+         eye.distanceToSquared(camera.position)<(still?radius*radius:1e-13))continue;
       rt.setSize(width,Math.round(width*h/w));
       eye.copy(camera.position);o.still=still;
       view.position.copy(eye).addScaledVector(normal,-2*height);

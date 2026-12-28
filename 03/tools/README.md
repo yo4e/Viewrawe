@@ -1009,3 +1009,33 @@ node 03/tools/coverage.mjs --dome
 node 03/tools/coverage.mjs
 node 03/tools/coverage.mjs --touch
 ```
+
+### 68　静止直後のレンズと反射
+
+[薄レンズの撮影モデル](https://pbr-book.org/4ed/Cameras_and_Film/Projective_Camera_Models)、[Christensen ほかの progressive multi-jittered sampling](https://graphics.pixar.com/library/ProgressiveMultiJitteredSampling/paper.pdf)、[Yuksel の sample elimination](https://cemyuksel.com/research/sampleelimination/sampleelimination.pdf) を参照した。画素の中の位置とレンズ上の位置を別々に均等にするだけでは、ピントから外れた場所で両方のずれが打ち消し合い、光線が偏る。従来のレンズは円板の中心から外へらせん状に進み、表示の途中では実質的な絞りも変わる。
+
+ここでは画素の正方形と瞳の円板の4次元をまとめて設計した。ピントの前後で生じる投影を、幅1の箱と半径rの円板を畳み込んだフィルターと比較する。各周波数での理想の応答は、正方形に対応する2個の sinc と円板に対応する 2 J₁(x) / x の積。r の正負、ピント面、円板単独の16条件と、表示を打ち切る時点ごとの周波数誤差を合計した。先頭4本は対称にし、残りは微分で位置を更新する。8つの初期値から合計が最小の列を採用した。実行時は表を読むだけで、部屋の画像や実験のカメラを最適化に使っていない。検算は別の15条件、49方向に置いた直線の縁の明るさ。24回で打ち切る場合の2 / 4 / 8 / 24本目のRMSは従来が0.186 / 0.145 / 0.092 / 0.034、採用列が0.150 / 0.092 / 0.063 / 0.027。1本だけでは従来の方が良い。
+
+光線ごとの非対称な画角を接触陰影にも反映した。最初の光線で反射を固定すると、液面ではかえって悪化した。そこで映り込みの面の大きさと視点の差から投影のずれを見積もり、近いときに再撮影する。眼鏡を大きく映すときは透過像を毎回撮る。`lab.configure({quadrature:0,refresh:0})` は従来の点列と再利用、`refresh:1` は毎回撮影、`refresh:2` は上記の選択撮影。主画面に入る物の判定はすべての光線で行う。
+
+[14視点の実測CSV](../../docs/metrics-03/pupil.csv)。暫定照明で528 × 330、静止時の絞り0.327。基準は毎回反射を撮り、独立したオフセット付きHalton列で192回描いた同じ場面。線形輝度の平方根の画素別RMSEを各視点で求めてから平均した。基準は8回ずつ区切ってCPUで合算し、CSVの reference_split は交互の組の片側と全体の差。測定は現像・圧縮の前。実写との誤差を表すものではない。
+
+|方式|2本|4本|8本|14本|24本|補助描画回数の合計|
+|---|---:|---:|---:|---:|---:|---:|
+|従来|.010049|.007781|.004307|.003435|.002414|15|
+|点列のみ変更|.008943|.005722|.003927|.002739|.002287|15|
+|点列と選択撮影|.008725|.005357|.003523|.002193|.001655|130|
+|点列と毎回撮影|.008725|.005357|.003523|.002193|.001654|360|
+
+24本目の眼鏡は.00707から.00249、コーヒーは.00351から.00172に低下した。毛布の編み目は.00349から.00339で変化が小さい。選択撮影でも従来より負荷が増える。視点からの距離だけでは、反射や屈折の影響の強さを正確には決められない。
+
+[眼鏡](../../docs/plates-03/stages/68-eye.webp)・[コーヒー](../../docs/plates-03/stages/68-coffee.webp)・[鉛筆](../../docs/plates-03/stages/68-tip.webp)。左から旧方式4本、新方式4本、新方式24本。各1280 × 800の同じ位置から360 × 223を等倍で切り出し、可逆圧縮した。後続の精度試験に合わせて記録時の加算方法を区別する。
+
+```sh
+clang++ -O3 -std=c++17 03/tools/sampling.cpp -o work/pupil
+work/pupil > 03/pattern.js
+node 03/tools/pattern.mjs
+node 03/tools/shutter.mjs --reference=192 --width=528 --refresh=policy
+node 03/tools/shutter.mjs --reference=192 --width=528 --refresh=policy --rays=48 --views=eye,coffee,hinge,tip,seal,tassels
+node 03/tools/focusplates.mjs work eye coffee tip
+```

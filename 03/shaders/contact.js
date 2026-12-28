@@ -68,8 +68,12 @@ export function horizons(film){
   const U=film.U;
   U.horizon={value:1};U.fromEye={value:film.world.camera.matrixWorld};
   U.quick=film.world.state.travel;
+  U.rayShift={value:U.span.value.clone()};
   // Keep the previous estimator as an A/B control for the same camera.
-  mat.fragmentShader=mat.fragmentShader.replace('void main(){',contact+'\nvoid main(){')
+  mat.fragmentShader=mat.fragmentShader
+    .replace('uniform vec2 span,pixel,clip;','uniform vec2 span,pixel,clip,rayShift;')
+    .replace('(2.*uv-1.)*span','(2.*uv-1.+rayShift)*span')
+    .replace('void main(){',contact+'\nvoid main(){')
     .replace('float occ=0.;','float legacy=0.; if(horizon<1.){ float occ=0.;')
     .replace('L*=1.-contact*min(.55,occ*amount/7.);',`
        legacy=min(.55,occ*amount/7.);

@@ -78,7 +78,8 @@ export function varnishMirror(r,scene,groups,cut,state,type,small){
     stats.area=area;
     state.varnishValid.value=T.MathUtils.smoothstep(area,24,810)
       *T.MathUtils.smoothstep(H,.003,.009)*(1-T.MathUtils.smoothstep(H,1.56,1.85));
-    if(still===stillOld&&eye.distanceToSquared(main.position)<(still?1.59e-6:1.e-14)
+    if(state.freshEye.value!==1&&!(state.freshEye.value===2&&state.firstRay.value)
+      &&still===stillOld&&eye.distanceToSquared(main.position)<(still?1.59e-6:1.e-14)
       &&facing.angleTo(main.quaternion)<1.e-5&&lens===main.fov&&aspect===main.aspect
       &&windowWidth===width&&windowHeight===height)return;
     eye.copy(main.position);facing.copy(main.quaternion);lens=main.fov;aspect=main.aspect;

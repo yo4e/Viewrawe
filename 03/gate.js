@@ -19,7 +19,7 @@ export function through(renderer,scene,groups,cut,state,type,small){
   const centre=box.getCenter(new T.Vector3()),camera=new T.PerspectiveCamera();
   const frustum=new T.Frustum(),point=new T.Vector3();
   const eye=new T.Vector3(10,10,10),dir=new T.Quaternion();
-  let angle=0,ratio=0,previousStill=false,previousShell=false;
+  let angle=0,ratio=0,windowHeight=0,windowWidth=0,previousStill=false,previousShell=false;
   const crop=new T.Matrix4();
   const inv=state.readerVP.value,pv=state.readerPV.value;
   return (main,field,stats)=>{
@@ -31,8 +31,17 @@ export function through(renderer,scene,groups,cut,state,type,small){
     const still=!state.travel.value;
     const include=state.resin.value>0&&pixels>108&&shells.some(o=>field.intersectsBox(o.geometry.boundingBox));
     if(include)state.resinReady.value=T.MathUtils.smoothstep(pixels,108,263);
-    if(include===previousShell&&still===previousStill&&eye.distanceToSquared(main.position)<(still?1.8e-6:1e-14)
+    const policy=state.freshEye.value;
+    const {width,height}=renderer.domElement;
+    // Once the reading glasses occupy a substantial area, integrate
+    // the background through every pupil ray. Otherwise retain the
+    // reprojection until the eye has traversed half an image pixel.
+    const limit=policy===2?Math.min(.00134,.52*.138/pixels):.001342;
+    const refresh=policy===1||policy===2&&(state.firstRay.value||still&&pixels>147);
+    if(!refresh&&include===previousShell&&still===previousStill&&windowWidth===width&&windowHeight===height
+      &&eye.distanceToSquared(main.position)<(still?limit*limit:1e-14)
       &&dir.angleTo(main.quaternion)<1e-5&&angle===main.fov&&ratio===main.aspect)return;
+    windowHeight=height;windowWidth=width;
     eye.copy(main.position);dir.copy(main.quaternion);
     angle=main.fov;ratio=main.aspect;previousStill=still;previousShell=include;
     camera.position.copy(eye);camera.quaternion.copy(dir);camera.updateMatrixWorld();

@@ -57,7 +57,7 @@ function transport(groups,bytes,sun){
 export async function build(renderer,makeScene,progress) {
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(53,1,.0055,32);
-  const state={fibres:{value:1},travel:{value:false},detail:{value:1},gi:{value:1},phase:{value:0}};
+  const state={freshEye:{value:2},firstRay:{value:false},fibres:{value:1},travel:{value:false},detail:{value:1},gi:{value:1},phase:{value:0}};
   const query=new URLSearchParams(location.search);
   const bake=query.has('bake');
   const rest=async name=>{

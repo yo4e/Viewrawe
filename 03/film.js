@@ -1,3 +1,4 @@
+import {shoot} from './shutter.js';
 import {Vector3} from '../vendor/three.module.js';
 import {illuminateAt} from './shaders/radiator.js';
 import {horizons} from './shaders/contact.js';
@@ -9,6 +10,7 @@ import {Film as Optics} from '../02/film.js';
 export class Film extends Optics {
   constructor(r,world){
     super(r,world);
+    this.quadrature=1;
     horizons(this);
     this.meter=meter(this);
     const screen=this.present.material;
@@ -36,7 +38,7 @@ export class Film extends Optics {
     this.world.state.areaShift.value.set(...illuminateAt(i,!still));
     const {extras}=this.world;
     extras.passes=extras.calls=extras.triangles=0;
-    const main=super.expose(w,h,i,still,count);
+    const main=shoot(this,w,h,i,still,count);
     if(!i)this.range={passes:0,calls:0,triangles:0};
     for(const k of ['passes','calls','triangles'])this.range[k]+=extras[k];
     return {...main,secondary:{...extras},sequence:{...this.range}};
