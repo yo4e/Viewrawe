@@ -5,7 +5,7 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {studio} from './studio.mjs';
 
-const route='/03-preview/?view=folded&meter=1';
+const route=(process.argv.includes('--home')?'/':'/03-preview/')+'?view=folded&meter=1';
 const options=process.argv.slice(2);
 const live=options.includes('--live'),touch=options.includes('--touch');
 const out=options.find(q=>q.startsWith('--out='))?.slice(6);

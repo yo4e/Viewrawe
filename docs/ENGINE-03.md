@@ -2,7 +2,7 @@
 
 [画像と実測](REPORT-03.md)　·　[FPSとデータ量](MEASURE-03.md)　·　[段階別の制作記録](../03/tools/README.md)　·　[計算用の入力と照合](../03/tools/BAKE-512.md)　·　[素材](../SOURCES.md)
 
-書斎で使っているモデルの形、光のデータ、ブラウザでの表示を順に調べる。試遊には [03 の入口](https://yo4e.github.io/Viewrawe/03-preview/) を開く。ローカルでもリポジトリのルートから HTTP で配信すれば動く。CPU で光を計算し直す作業は、形を変更した場合や事前計算を追試する場合だけ必要になる。
+書斎で使っているモデルの形、光のデータ、ブラウザでの表示を順に調べる。試遊には [03 の入口](https://yo4e.github.io/Viewrawe/) を開く。ローカルでもリポジトリのルートから HTTP で配信すれば動く。CPU で光を計算し直す作業は、形を変更した場合や事前計算を追試する場合だけ必要になる。
 
 ## 何をいつ計算するか
 
@@ -38,16 +38,20 @@
 
 ### 配信したデータをブラウザで照合する
 
-[512-R の復元と局所の照明計算](../03/tools/RECOVERY.md) で形状を確定し、書き出した `augmented.dat` を照合の基準にする。図鑑の表紙と鉢の変更点だけを計算した場合でも、配信ファイルの位置は更新する必要がある。
+[512-R の復元と局所の照明計算](../03/tools/RECOVERY.md) に続き、[窓辺の額の位置と影](../03/tools/README.md#stage-95) を更新した。移動前の `augmented.dat` は `--revised` で再現できる。現在の照合には `node 03/tools/export.mjs "$D/current.dat"` で書き出す形状を使う。
 
-[edition.py](../03/tools/edition.py) は公開済みの [03 プレビュー](https://github.com/yo4e/Viewrawe/commit/1819b4b7041385c4ff14266868a350a8915f2b5b) との差分から、変更がある JS の [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap) と、照明などのファイル名に追加する版を生成する。新しいモジュールは先に Git の管理対象にする。`03/index.html` を正本にして、同じ内容の `03-preview/index.html` も書く。Git 履歴が必要なのは版を作り直す時だけで、試遊は静的な HTTP 配信で動作する。
+[edition.py](../03/tools/edition.py) は公開済みの [03 プレビュー](https://github.com/yo4e/Viewrawe/commit/1819b4b7041385c4ff14266868a350a8915f2b5b) との差分から、変更がある JS の [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap) と、照明などのファイル名に追加する版を生成する。新しいモジュールは先に Git の管理対象にする。`03/index.html` を正本にして、同じ内容の `03-preview/index.html` と、基準 URL だけを変えたトップの `index.html` も書く。3 つの入口は同じデータを読む。Git 履歴が必要なのは版を作り直す時だけで、試遊は静的な HTTP 配信で動作する。
 
-1. [表示用の組み立て](../03/tools/display_light.py) で CPU の出力 13 個に鉢土用の 1 個を加え、計 14 ファイルを `03/light/` に入れた後、`python3 -B 03/tools/edition.py --write` で版を更新する。反射を再撮影した後と視点一覧を更新した後にも行う。書き込みなしなら `python3 -B 03/tools/edition.py`。
-2. `node 03/tools/alignment.mjs "$D/augmented.dat" "$D/local.json"` を実行する。公開後は別のファイル名で `--live` を追加する。[照合プログラム](../03/tools/alignment.mjs) が `03-preview/` で実際の HTML と JS を開き、位置、法線、全インデックス、頂点照明、展開した日射を描画の組ごとに比較する。反射用も含めた照明 27 ファイルの URL の版も照合する。
-3. この検査では `?lab&retain&facets&view=eye` を指定し、CPU 側の配列を解放せず、葉の縁を細分する直前の対応を調べる。通常の描画での見え方や速度は別途調べる。`node 03/tools/journey.mjs --preview --live` は検査用のパラメータを付けずに Chrome で書斎に入り、視点一覧や移動、ズーム、計測欄などを操作する。縦長画面とタッチの模擬には `--touch` を追加する。
-4. [眼鏡と計測欄への直接リンク](https://yo4e.github.io/Viewrawe/03-preview/?view=folded&meter=1)は `node 03/tools/folded_entry.mjs --live` で開く。静止時に移動の FPS を作っていないか、表示解像度と実際の描画サイズが合うか、画面内の転送量とブラウザの全記録の和が一致するかを検査する。拡大してから実際のドラッグで回り込む。`--out=新しい出力先` を加えると操作前後の画面を保存する。
+1. [表示用の組み立て](../03/tools/display_light.py) で CPU の出力 13 個に鉢土用の 1 個を加え、計 14 ファイルを `03/light/` に入れる。額を掛け直してからは [局所計算](../03/tools/rehang.py) で更新した `vertices.bin` と `sun.bin` を使い、`python3 -B 03/tools/edition.py --write` で版を更新する。反射を再撮影した後と視点一覧を更新した後にも行う。書き込みなしなら `python3 -B 03/tools/edition.py`。
+2. `node 03/tools/alignment.mjs "$D/current.dat" "$D/local.json" --home` を実行する。公開後は別のファイル名で `--live` を追加する。[照合プログラム](../03/tools/alignment.mjs) がトップページで実際の HTML と JS を開き、位置、法線、全インデックス、頂点照明、展開した日射を描画の組ごとに比較する。反射用も含めた照明 27 ファイルの URL の版も照合する。
+3. この検査では `?lab&retain&facets&view=eye` を指定し、CPU 側の配列を解放せず、葉の縁を細分する直前の対応を調べる。通常の描画での見え方や速度は別途調べる。`node 03/tools/journey.mjs --home --live` は検査用のパラメータを付けずに Chrome で書斎に入り、視点一覧や移動、ズーム、計測欄などを操作する。縦長画面とタッチの模擬には `--touch` を追加する。
+4. [眼鏡と計測欄への直接リンク](https://yo4e.github.io/Viewrawe/?view=folded&meter=1)は `node 03/tools/folded_entry.mjs --home --live` で開く。静止時に移動の FPS を作っていないか、表示解像度と実際の描画サイズが合うか、画面内の転送量とブラウザの全記録の和が一致するかを検査する。拡大してから実際のドラッグで回り込む。`--out=新しい出力先` を加えると操作前後の画面を保存する。
 
 ### 頂点単位で突き合わせた結果
+
+掛け直し後の [ローカル照合](metrics-03/hanging-local.json) でも、下記の検査を同じ規模と許容差で行った。[再収録した 13 地点の反射](metrics-03/hanging-reflections.csv) は計 4,963,328 バイトで、最大値と上限を超えた成分の数に変化はない。
+
+#### 掛け直し前の記録
 
 [ローカル版](metrics-03/alignment.json) と [GitHub Pages 公開版](metrics-03/alignment-pages.json) の両方で、538 組、3,291,128 頂点の位置、6,354,153 三角形の頂点番号、表示用の RGBA と日射量が組ごとにバイト単位で一致した。視点を動かすたびに描画する枚数は、このモデル全体の枚数とは異なる。
 

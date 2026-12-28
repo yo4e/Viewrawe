@@ -1,3 +1,4 @@
+import {directions,guide,quietCursor} from './guide.js';
 import {readings} from './readings.js';
 import {webGL,build} from './engine.js';
 import {room} from './scene.js';
@@ -5,7 +6,7 @@ import {Film} from './film.js';
 import {views,Navigation} from './navigation.js';
 import {catalog} from './atlas.js';
 import {plates} from './plates.js';
-import {short} from './views.js';
+import {short,entryView} from './views.js';
 import {Quality} from '../src/quality.js';
 
 const $=s=>document.querySelector(s);
@@ -32,15 +33,12 @@ async function open(){
   const dlg=$('#help'),atlas=$('#atlas'),buttons=new Map(),details=$('#readings');
   const counters=readings(panel=>{nav.cancel();if(!ui.open())panel.showModal()});
   let loaded=false,selected='';
-  for(const id of ['axisX','axisY']){
-    const box=document.getElementById(id);
-    try{box.checked=(localStorage.getItem('viewrawe03.'+id)??localStorage.getItem('viewrawe02.'+id))==='01'}catch{}
-    box.onchange=()=>{try{localStorage.setItem('viewrawe03.'+id,box.checked?'01':'02')}catch{}};
-  }
+  const pad=directions(),showGuide=guide(dlg);
+  quietCursor(canvas);
   $('#lens').onchange=e=>{film.aperture=Number(e.target.value);wake()};
   const ui={
     orbit:()=>$('#orbit').getAttribute('aria-pressed')==='true',
-    signs:()=>[$('#axisX').checked?1:-1,$('#axisY').checked?1:-1],
+    signs:pad.signs,flip:pad.flip,
     focus(x,y){
       const el=$('#focus');el.style.left=x+'px';el.style.top=y+'px';
       el.animate([{opacity:1,transform:'scale(1.2)'},{opacity:1,transform:'scale(.75)',offset:.36},{opacity:0,transform:'scale(.75)'}],{duration:590});
@@ -74,7 +72,7 @@ async function open(){
       nav.cancel();
       const item=plates.find(p=>p[0]===nav.preset);
       $('#compare').href='03/compare.html'+(item?'?view='+item[0]:'');
-      if(!ui.open())dlg.showModal();
+      if(!ui.open())showGuide();
     },
     catalog:()=>{nav.cancel();if(!ui.open())browse(nav.preset)},
     hide:()=>{
@@ -103,8 +101,8 @@ async function open(){
   for(const b of document.querySelectorAll('[data-pose]')){
     b.onclick=()=>{dlg.close();nav.select(b.dataset.pose)};
   }
-  const entry=new URLSearchParams(location.search).get('view')||location.hash.slice(1);
-  if(Object.hasOwn(views,entry))nav.select(entry);
+  const entry=entryView(new URLSearchParams(location.search).get('view')||location.hash.slice(1));
+  if(entry)nav.select(entry);
   loaded=true;
   $('#orbit').onclick=()=>{
     $('#orbit').setAttribute('aria-pressed',String(!ui.orbit()));

@@ -94,7 +94,7 @@ async function checkNormals(p,i,row,reference){
   assert(changed>0);
   return {batch:i,name:row.name,vertices:row.n,changed,nonzero,signedZeros,maximum,at,peak};
 }
-const ref=expected(),route='/03-preview/?lab&retain&facets&view=eye';
+const ref=expected(),route=(process.argv.includes('--home')?'/':'/03-preview/')+'?lab&retain&facets&view=eye';
 await studio(async p=>{
   const result=await p.evaluate(async()=>{
     const {scene,batches}=lab.world;

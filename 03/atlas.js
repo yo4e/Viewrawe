@@ -13,7 +13,7 @@ export function catalog(element,select){
     for(const key of items){
       const b=document.createElement('a');
       b.dataset.view=key;
-      b.href='03/?view='+key;
+      b.href='./?view='+key;
       const index=entries.indexOf(key);
       const frame=document.createElement('span');
       frame.setAttribute('aria-hidden','true');

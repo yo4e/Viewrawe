@@ -1,20 +1,34 @@
 # 実験03　机の上から、屋根裏全体へ
 
-[書斎に入る](https://yo4e.github.io/Viewrawe/03-preview/)　·　[02と03を見比べる](https://yo4e.github.io/Viewrawe/03/compare.html)　·　[FPSとデータ量](MEASURE-03.md)
+[書斎に入る](https://yo4e.github.io/Viewrawe/)　·　[02と03を見比べる](https://yo4e.github.io/Viewrawe/03/compare.html)　·　[FPSとデータ量](MEASURE-03.md)
 
 [実験02の紙と鉛筆](REPORT-02.md)　·　[03の仕組みと追試](ENGINE-03.md)　·　[制作と検証の記録](../03/tools/README.md)　·　[素材と権利](../SOURCES.md)
 
-[![手前の紙とカップ、ランプの奥の窓](plates-03/03/bureau.webp)](https://yo4e.github.io/Viewrawe/03-preview/?view=bureau)
+[![手前の紙とカップ、ランプの奥の窓](plates-03/03/bureau.webp)](https://yo4e.github.io/Viewrawe/?view=bureau)
 
 紙と鉛筆を接写したときと同じ距離で、カップの縁、ノートPCの蝶番、明かりの下の封蝋を見たら、どこに違和感が出るか。物を一つずつ置き直し、表面の形、光が届く場所、視点を動かしたときの映り方を調べた。
 
-[公開版を Apple M4 の Chrome で測る](MEASURE-03.md) と、1,280 × 800、DPR 2、自動設定で見回した速度は全景 24.5 FPS、机上の拡大 23.7 FPS、レンズの回り込み 32.8 FPS。いずれも 48 フレームずつ 3 回の中央値。初回の転送量は約 25.11 MB。**FPS** か **M** で手元の値を表示し、数値を押すと主画面と反射・屈折用に送った三角形数、静止時の積算時間、通信の内訳を開ける。
+[額縁を掛け直す前の版を Apple M4 の Chrome で測る](MEASURE-03.md) と、1,280 × 800、DPR 2、自動設定で見回した速度は全景 24.5 FPS、机上の拡大 23.7 FPS、レンズの回り込み 32.8 FPS。いずれも 48 フレームずつ 3 回の中央値。初回の転送量は約 25.11 MB。**FPS** か **M** で手元の値を表示し、数値を押すと主画面と反射・屈折用に送った三角形数、静止時の積算時間、通信の内訳を開ける。
 
 [19 組の比較](https://yo4e.github.io/Viewrawe/03/compare.html) は実験02と03を同じカメラ位置、同じ向きと画角で描いたもの。室内の立体、材質、光の違いをまとめて見られる。下の試作記録では、個々の違いを切り分けた。掲載画像は実際の WebGL 2 描画か形状検査図で、生成した参考写真は含まない。窓の外に [Alps Field の全周写真](../SOURCES.md) を使っている。
 
+## 入口から左の額と窓台を見分けられるか
+
+| 掛け直す前 | 現在の入口 |
+| --- | --- |
+| ![窓台の端が額の角に重なる](plates-03/stages/95-before-laurel.webp) | ![額と窓台の間に壁が見える](plates-03/stages/95-after-laurel.webp) |
+
+立体同士は離れていたが、壁から 22 cm ほど張り出した窓台が入口から額の角を隠していた。窓の左右の額を縦横ともに 7/8 の大きさにし、左を 48 mm、右を 50 mm 上げた。入口の横長画面（1440 × 900）で、左の額と窓台の輪郭が 1.61 px 重なっていたのが、12.97 px 離れた。縦長画面（390 × 844）でも 8.88 px 離れた。[斜めからの眺め](plates-03/stages/95-after-ledge.webp) と [形状・影・反射の再計算](../03/tools/README.md#stage-95) も参照。
+
+## 2 本指で見回す向き
+
+直前の 03 は 02 と同じ初期値で、03 の選択がないときは 02 に保存した設定も読んでいた。現在は [Worldseed の視点](https://github.com/yo4e/4der-worldseed/blob/main/ui/explore.mjs#L145-L188) と [実験01](https://yo4e.github.io/Viewrawe/01/) に揃え、ブラウザが正の横・縦の差分を渡すと右・下を向く。03 で選んだ方向は各軸のまま残し、02 の選択は引き継がない。書斎で **R** を押すと両方を反転できる。片方ずつ変えるときは **？ → 操作と設定** を開く。
+
+[ホイールイベントの符号](https://www.w3.org/TR/uievents/#events-wheelevents) と [macOS のスクロール方向](https://developer.apple.com/documentation/appkit/nsevent/isdirectioninvertedfromdevice) は区別して扱った。[ブラウザ検査](../03/tools/controls.mjs) は入力に対する視点の変化と画面上の動きを確認する。実物の指の動きや [Roblox のトラックパッド操作](https://devforum.roblox.com/t/trackpad-gestures/343976) との実機比較は未検証。
+
 ## 眼鏡を開くと片方のつるが上向きになった
 
-| [最初の公開版](https://github.com/yo4e/Viewrawe/tree/1819b4b7041385c4ff14266868a350a8915f2b5b) | [修正後の眼鏡に寄る](https://yo4e.github.io/Viewrawe/03-preview/?view=folded&meter=1) |
+| [最初の公開版](https://github.com/yo4e/Viewrawe/tree/1819b4b7041385c4ff14266868a350a8915f2b5b) | [修正後の眼鏡に寄る](https://yo4e.github.io/Viewrawe/?view=folded&meter=1) |
 | --- | --- |
 | ![正面左の蝶番から右上に伸びる耳当て](plates-03/stages/89-before.webp) | ![二つの耳当ての曲げをそろえ、影を計算し直した眼鏡](plates-03/stages/94-folded.webp) |
 
@@ -22,7 +36,7 @@
 
 曲げを直すと、箔の上に以前の軸の影が残った。新しい形で表紙を再計算し、独立した光線で確認した 1,440 点で、RGB の照明値の誤差は RMS 17.47 から 0.36 に下がった。単位は明るさの平方根を 8 ビットに符号化したときの一段階。実際の写真との色差は測っていない。[計算範囲と誤差の記録](../03/tools/RECOVERY.md)
 
-[![図鑑の高さから、耳当てと鼻当ての接点を見る](plates-03/stages/94-across.webp)](https://yo4e.github.io/Viewrawe/03-preview/?view=eye)
+[![図鑑の高さから、耳当てと鼻当ての接点を見る](plates-03/stages/94-across.webp)](https://yo4e.github.io/Viewrawe/?view=eye)
 
 [表紙の影だけを切り替えた画像](../03/tools/README.md#stage-92) も残した。強く見え方が変わったのはつるの真下と金箔を横切る部分で、レンズの外形は同じまま。
 

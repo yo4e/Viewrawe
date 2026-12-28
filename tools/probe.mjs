@@ -7,7 +7,7 @@ try{
   const page=await browser.newPage();
   page.on('pageerror',e=>console.error(e));
   page.on('console',e=>console.log(e.text().slice(0,500)));
-  await page.goto('http://127.0.0.1:8017/?bake');
+  await page.goto('http://127.0.0.1:8017/01/?bake');
   await page.waitForFunction(()=>!!window.encodeProbe,null,{timeout:90000});
   const url=await page.evaluate(()=>window.encodeProbe());
   if(!url.startsWith('data:image/webp;base64,'))throw Error('Missing WebP encoder');

@@ -11,8 +11,6 @@
 <link rel="icon" href="./mark.svg">
 <link rel="stylesheet" href="./style.css">
 <style>
-.extras{display:flex;gap:8px}
-.extras button{border:1px solid #f3dfbe44;font-size:12px;border-radius:18px;padding:5px 11px}
 .clean #orbit{display:none}
 #orbit[hidden]{display:none}
 #orbit[aria-pressed=true]{background:#f3dfbe;color:#392615}
@@ -28,17 +26,20 @@ nav button{padding:0 13px}
 </style>
 <link rel="stylesheet" href="./03/atlas.css?v=955a15ec840150">
 <link rel="stylesheet" href="./03/readings.css?v=74a7b92f3895b0">
+<link rel="stylesheet" href="./03/guide.css?v=34a7c05f74e4f9">
 <script type="importmap" id="edition">
 {
   "imports": {
+    "./03/atlas.js": "./03/atlas.js?v=44204ed94987d8",
     "./03/brush.js": "./03/brush.js?v=f1c267e0cec9ea",
     "./03/edition.js": "./03/edition.js?v=be4ce92a09c83d",
     "./03/engine.js": "./03/engine.js?v=bbef7e3448a0ad",
     "./03/fuzz.js": "./03/fuzz.js?v=736920175cdeb8",
+    "./03/guide.js": "./03/guide.js?v=9b4abaa5cffa70",
     "./03/instruments.js": "./03/instruments.js?v=113bbd002e60ff",
-    "./03/main.js": "./03/main.js?v=d261649c4bf2a5",
+    "./03/main.js": "./03/main.js?v=4dfdb47f8a1239",
     "./03/materials.js": "./03/materials.js?v=ef29bf1ce9f5fb",
-    "./03/navigation.js": "./03/navigation.js?v=75e73c134fe7c5",
+    "./03/navigation.js": "./03/navigation.js?v=19f3bf5dc355c2",
     "./03/objects/eyejoint.js": "./03/objects/eyejoint.js?v=8a716b751a7ba6",
     "./03/objects/flora.js": "./03/objects/flora.js?v=31ed76c7681568",
     "./03/objects/herbarium.js": "./03/objects/herbarium.js?v=d78f4a48a13a0b",
@@ -51,7 +52,7 @@ nav button{padding:0 13px}
     "./03/shaders/contact.js": "./03/shaders/contact.js?v=1c4cead1a3350f",
     "./03/shaders/earth.js": "./03/shaders/earth.js?v=8192a73e6df595",
     "./03/shaders/nap.js": "./03/shaders/nap.js?v=11f6266ea4fbe7",
-    "./03/views.js": "./03/views.js?v=e3ddcb9e6b7e8d"
+    "./03/views.js": "./03/views.js?v=574c3ed3e97fd4"
   }
 }
 </script>
@@ -66,7 +67,7 @@ nav button{padding:0 13px}
   <button class="round" id="gallery" aria-haspopup="dialog" aria-controls="atlas" title="視点一覧（V）"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>視点一覧</button>
   <button class="round" id="orbit" aria-label="つかんだ場所を中心に回り込む" aria-pressed="false" title="つかんだ場所を中心に回り込む"><svg viewBox="0 0 24 24"><path d="M12 18c-5.5 0-10-2.2-10-5s4.5-5 10-5 10 2.2 10 5c0 1.7-1.6 3.1-4 4M9 15.5l3 2.5-3 2.5M12 4v8"/></svg></button>
   <button class="round" id="fps" aria-label="FPS と読み込み量を表示" aria-pressed="false" aria-controls="meter" aria-keyshortcuts="M" title="FPS と読み込み量（M）">FPS</button>
-  <button class="round" id="info" aria-label="操作と画質" title="操作と画質（?）"><svg viewBox="0 0 24 24"><path d="M8.1 8a4 4 0 1 1 6.1 3.15Q12 12.4 12 14.5M12 18v.2"/></svg></button>
+  <button class="round" id="info" aria-haspopup="dialog" aria-controls="help" aria-label="操作と設定、実験と研究" title="操作と設定・実験と研究（?）"><svg viewBox="0 0 24 24"><path d="M8.1 8a4 4 0 1 1 6.1 3.15Q12 12.4 12 14.5M12 18v.2"/></svg></button>
   <button class="round" id="clean" aria-label="操作表示を隠す" title="表示を隠す（H）"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/></svg></button>
  </div>
 </header>
@@ -128,32 +129,75 @@ nav button{padding:0 13px}
   <p class="note">同じ配信元でブラウザが記録した分の合計です。転送には応答ヘッダーの概算を含みます。本文にはキャッシュからの再利用分も含み、圧縮なしのファイルでは両方の値が同じです。展開後も画像は WebP 等のままです。メモリの使用量は含みません。1 MB は 100 万バイトです。</p>
  </div>
 </dialog>
+<div id="axis-notice" role="status" aria-live="polite"></div>
 <dialog id="help" aria-labelledby="dialog-title">
- <div class="help-top">
- <button class="round" id="close" aria-label="閉じる">×</button>
- <small>VIEWRAWE　 /　 03</small><h1 id="dialog-title">屋根裏の光</h1>
+ <div class="guide-head">
+  <div><small>VIEWRAWE　/　03</small><h1 id="dialog-title">屋根裏の光</h1></div>
+  <a id="repository" href="https://github.com/yo4e/Viewrawe" target="_blank" rel="noopener" aria-label="GitHub で Viewrawe のリポジトリを開く">GitHub <span aria-hidden="true">↗</span></a>
+  <button class="round" id="close" aria-label="案内を閉じる" autofocus>×</button>
  </div>
- <div class="explain">
- <p>カップの縁や鉛筆の先を一度押すと、そこにピントが合います。止まって少し待つと、光と輪郭が鮮明になります。</p>
- <dl>
-  <dt>見回す</dt><dd>ドラッグ、2本指スクロール、矢印キー</dd>
-  <dt>回り込む</dt><dd>全景以外で回転ボタンを押し、見たい物からドラッグ。Shift＋ドラッグでも回れます。</dd>
-  <dt>歩く</dt><dd>W A S D、タッチは左下の丸をドラッグ</dd>
-  <dt>高さ</dt><dd>Q で下げる、E で上げる</dd>
-  <dt>拡大・縮小</dt><dd>ピンチ、＋ −、Option ＋ ホイール</dd>
-  <dt>近づく</dt><dd>ダブルクリック・ダブルタップ</dd>
-  <dt>視点</dt><dd>V で視点一覧、1 〜 8 で切り替え、Esc で全景へ</dd>
-  <dt>表示</dt><dd>H で切り替え、? でこの案内を開く</dd>
-  <dt>計測</dt><dd>M または右上の FPS を押し、左上の数値を押すと内訳が開きます。</dd>
- </dl>
- <div class="extras"><button data-pose="folded">眼鏡のつる</button><button data-pose="spread">見開き</button><button data-pose="side">接点を横から</button><button data-pose="cap">軸の末端</button></div>
- <p class="note">接写中に歩き始めると通路に戻ります。机上の道具は観察用です。</p>
- <div class="setting"><label for="quality">描画品質</label><select id="quality"><option value="auto">自動</option><option value="high">高精細</option><option value="light">軽量</option></select></div>
- <div class="setting"><label for="lens">被写界深度</label><select id="lens"><option value=".327">標準</option><option value=".92">浅く</option><option value="0">全体にピント</option></select></div>
- <div class="setting"><label for="axisX">2本指の左右を実験01と同じにする</label><input id="axisX" type="checkbox"></div>
- <div class="setting"><label for="axisY">2本指の上下を実験01と同じにする</label><input id="axisY" type="checkbox"></div>
- <div class="setting"><label for="measure">FPS と読み込み量を表示</label><input id="measure" type="checkbox"></div>
- <a id="compare" href="03/compare.html" target="_blank" rel="noopener">実験 02 と 03 を見比べる ↗</a>　 <a href="https://github.com/yo4e/Viewrawe/blob/main/docs/REPORT-03.md" target="_blank" rel="noopener">研究記録・出典 ↗</a>
+ <div id="guide-tabs" role="tablist" aria-label="案内の切り替え" hidden>
+  <button role="tab" id="tab-controls" aria-selected="true" aria-controls="guide-controls">操作と設定</button>
+  <button role="tab" id="tab-research" aria-selected="false" aria-controls="guide-research" tabindex="-1">実験と研究</button>
+ </div>
+ <div class="guide-body">
+  <section id="guide-controls" aria-labelledby="tab-controls">
+   <h2>操作と設定</h2>
+   <p class="guidance">見たい場所を一度押すとピントが合います。少し止まると、光と輪郭が鮮明になります。</p>
+   <dl>
+    <dt>見回す</dt><dd>ドラッグ、2本指スクロール、矢印キー</dd>
+    <dt>歩く</dt><dd>W A S D、タッチは左下の丸をドラッグ</dd>
+    <dt>高さ</dt><dd>Q で下げる、E で上げる</dd>
+    <dt>近づく</dt><dd>ダブルクリック、ダブルタップ</dd>
+    <dt>ズーム</dt><dd>ピンチ、＋ −、Option ＋ ホイール</dd>
+    <dt>回り込む</dt><dd>接写で回転ボタンを押してドラッグ。Shift ＋ ドラッグも使えます。</dd>
+    <dt>視点</dt><dd>V で一覧、1 〜 8 で移動、Esc で全景へ</dd>
+    <dt>表示</dt><dd>H で表示切替、M で計測、? で案内</dd>
+   </dl>
+   <div class="extras" aria-label="ほかの視点">
+    <button data-pose="folded">眼鏡のつる</button><button data-pose="spread">見開き</button><button data-pose="side">接点を横から</button><button data-pose="cap">軸の末端</button>
+   </div>
+   <div class="axes" role="group" aria-labelledby="axis-label">
+    <div><strong id="axis-label">2本指スクロール</strong><button id="flip-axes" aria-keyshortcuts="R">両方を反転 <kbd>R</kbd></button></div>
+    <div><label><input id="axisX" type="checkbox">左右を反転</label><label><input id="axisY" type="checkbox">上下を反転</label></div>
+    <p id="axis-hint">書斎で R を押しても、両方の向きを切り替えられます。</p>
+   </div>
+   <div class="setting"><label for="quality">描画品質</label><select id="quality"><option value="auto">自動</option><option value="high">高精細</option><option value="light">軽量</option></select></div>
+   <div class="setting"><label for="lens">被写界深度</label><select id="lens"><option value=".327">標準</option><option value=".92">浅く</option><option value="0">全体にピント</option></select></div>
+   <div class="setting"><label for="measure">FPS と読み込み量を表示</label><input id="measure" type="checkbox"></div>
+   <p class="guide-note">左上の数値を押すと計測の内訳が開きます。接写中に歩くと通路に戻ります。</p>
+  </section>
+  <section id="guide-research" aria-labelledby="tab-research">
+   <h2>実験と研究</h2>
+   <p class="guidance">同じ屋根裏を、少しずつ近い距離から。以前の書斎も歩いて見比べられます。</p>
+   <div class="chapter">
+    <a id="visit-01" class="chapter-link" href="./01/">
+     <span class="chapter-image room" aria-hidden="true"></span>
+     <span><small>01</small><strong>屋根裏の書斎</strong><span>最初の書斎を歩く →</span></span>
+    </a>
+    <div class="more"><a href="./compare.html">描画の比較</a><a href="https://github.com/yo4e/Viewrawe/blob/main/docs/REPORT.md" target="_blank" rel="noopener">研究記録 ↗</a></div>
+   </div>
+   <div class="chapter">
+    <a id="visit-02" class="chapter-link" href="./02/">
+     <span class="chapter-image pencil" aria-hidden="true"></span>
+     <span><small>02</small><strong>紙と鉛筆</strong><span>机の上を観察する →</span></span>
+    </a>
+    <div class="more"><a href="./02/compare.html">01 と 02 を比較</a><a href="https://github.com/yo4e/Viewrawe/blob/main/docs/REPORT-02.md" target="_blank" rel="noopener">研究記録 ↗</a></div>
+   </div>
+   <div class="chapter">
+    <a id="compare" class="chapter-link" href="./03/compare.html">
+     <span class="chapter-image light" aria-hidden="true"></span>
+     <span><small>03　現在の書斎</small><strong>屋根裏の光</strong><span>02 と 03 を見比べる →</span></span>
+    </a>
+    <div class="more"><a href="https://github.com/yo4e/Viewrawe/blob/main/docs/MEASURE-03.md" target="_blank" rel="noopener">計測結果 ↗</a><a href="https://github.com/yo4e/Viewrawe/blob/main/docs/REPORT-03.md" target="_blank" rel="noopener">研究記録 ↗</a></div>
+   </div>
+   <div class="library">
+    <a href="https://github.com/yo4e/Viewrawe/blob/main/docs/SNAPSHOTS.md" target="_blank" rel="noopener">スナップショット <span>↗</span></a>
+    <a href="https://github.com/yo4e/Viewrawe/blob/main/docs/4DER.md" target="_blank" rel="noopener">4der と Viewrawe <span>↗</span></a>
+    <a href="https://github.com/yo4e/Viewrawe/blob/main/docs/RELATED.md" target="_blank" rel="noopener">関連研究と参考文献 <span>↗</span></a>
+    <a href="https://github.com/yo4e/Viewrawe/blob/main/SOURCES.md" target="_blank" rel="noopener">素材と出典 <span>↗</span></a>
+   </div>
+  </section>
  </div>
 </dialog>
 <dialog id="atlas" aria-labelledby="atlas-title">
@@ -167,7 +211,8 @@ nav button{padding:0 13px}
  <div aria-live="polite" id="stage">書斎を開いています</div>
  <div class="track"><i></i></div>
  <button id="retry" hidden>もう一度試す</button>
- <noscript>この書斎には JavaScript と WebGL 2 が必要です。</noscript>
+ <noscript>この書斎には JavaScript と WebGL 2 が必要です。<style>#loading .fallback-links{display:flex}#stage,.track{display:none}</style></noscript>
+ <div class="fallback-links"><a href="./03/compare.html">画像で比べる</a><a href="./01/">実験01</a><a href="./02/">実験02</a><a href="https://github.com/yo4e/Viewrawe">GitHub ↗</a></div>
 </div>
 <script type="module">
 // A failed dependency prevents main.js from running at all. Keep recovery in

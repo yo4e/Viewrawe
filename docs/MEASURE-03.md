@@ -1,12 +1,12 @@
 # 実験03　書斎の描画と通信を測る
 
-[数値を表示して書斎に入る](https://yo4e.github.io/Viewrawe/03-preview/?meter=1)　·　[眼鏡の両側を見る](https://yo4e.github.io/Viewrawe/03-preview/?view=folded&meter=1)　·　[レンズの接写](https://yo4e.github.io/Viewrawe/03-preview/?view=eye&meter=1)　·　[実験の記録](REPORT-03.md)
+[数値を表示して書斎に入る](https://yo4e.github.io/Viewrawe/?meter=1)　·　[眼鏡の両側を見る](https://yo4e.github.io/Viewrawe/?view=folded&meter=1)　·　[レンズの接写](https://yo4e.github.io/Viewrawe/?view=eye&meter=1)　·　[実験の記録](REPORT-03.md)
 
 右上の **FPS** または **M** で計測欄を表示する。しばらくドラッグするか、W で歩くと、左上に FPS と転送量が出る。手を止めると、移動中に最後に測った FPS を残し、絵を仕上げるまでの時間に表示が切り替わる。数値の欄を押すと、画質、解像度、描いた三角形数、読み込んだファイルの種類ごとの集計を開ける。計測値の送信や保存は行わない。「環境の目安」はブラウザの申告に含まれる OS や端末の種類、ブラウザ名とメジャーバージョンから簡易表示する。Mac と iPad の区別が付かない場合や、別のブラウザ名を申告する場合がある。チップ名やメモリ容量は推定しない。
 
 ## 実測
 
-### 公開版で移動してから、止まるまで
+### 額縁を掛け直す前の公開版で移動してから、止まるまで
 
 2026年12月28日、[公開時のコード](https://github.com/yo4e/Viewrawe/tree/bbb234002daa4bb1d8a27f7bf32edd2fb51bd76e) を GitHub Pages の `03-preview/` で測った。Apple M4、16 GB、macOS 27.2.1、Chrome 159.0.8154.113 ヘッドレス、Metal、WebGL 2。ブラウザは一つずつ開き、非表示との比較を除き、移動速度の試験では FPS 欄を表示した。ほかのアプリや OS の影響は残る。画質の設定や描画方法は測定のために軽くしていない。
 
@@ -59,7 +59,7 @@ W キーで前進する別の検査も行った。約 0.74 m 歩いたとき、�
 | 液面に回り込む | 402,421 | 985,454 | 17,304,160 |
 | 編み目を見回す | 7,777,174 | 0 | 292,217,232 |
 
-[眼鏡](https://yo4e.github.io/Viewrawe/03-preview/?view=folded&meter=1) · [鉛筆](https://yo4e.github.io/Viewrawe/03-preview/?view=tip&meter=1) · [液面](https://yo4e.github.io/Viewrawe/03-preview/?view=coffee&meter=1) · [編み目](https://yo4e.github.io/Viewrawe/03-preview/?view=loops&meter=1)
+[眼鏡](https://yo4e.github.io/Viewrawe/?view=folded&meter=1) · [鉛筆](https://yo4e.github.io/Viewrawe/?view=tip&meter=1) · [液面](https://yo4e.github.io/Viewrawe/?view=coffee&meter=1) · [編み目](https://yo4e.github.io/Viewrawe/?view=loops&meter=1)
 
 [集計](metrics-03/objects/summary.csv) · [全24試行](metrics-03/objects/render.csv) · [全1,152フレーム](metrics-03/objects/frames.csv)
 
@@ -67,7 +67,7 @@ W キーで前進する別の検査も行った。約 0.74 m 歩いたとき、�
 
 自動設定で毛布を見回したときの主画面は約 778 万三角形。部屋の照明を先に計算したときの約 635 万三角形を超えた。[編み目と毛羽](../03/loom.js) は拡大率と視野に合わせて追加するため、事前計算の枚数には入っていない。そこで、[実際の描画命令の検査](../03/tools/draws.mjs) を FPS の試験から分けて行った。
 
-[GitHub Pages](https://yo4e.github.io/Viewrawe/03-preview/?view=loops&meter=1) で、試験中のタブだけ WebGL 2 の `drawArrays`、`drawElements` とそれぞれのインスタンス描画を数えた。三角形 1 枚につき頂点または索引は 3 個。同じ形をまとめて描くときは指定した個数を掛ける。色調整などの全画面処理は集計から除く。
+[GitHub Pages](https://yo4e.github.io/Viewrawe/?view=loops&meter=1) で、試験中のタブだけ WebGL 2 の `drawArrays`、`drawElements` とそれぞれのインスタンス描画を数えた。三角形 1 枚につき頂点または索引は 3 個。同じ形をまとめて描くときは指定した個数を掛ける。色調整などの全画面処理は集計から除く。
 
 | 視点を選んだ直後と静止時の例 | 主画面 | うち編み目・毛羽 | 反射・屈折用 |
 | --- | ---: | ---: | ---: |
@@ -159,7 +159,7 @@ W キーで前進する別の検査も行った。約 0.74 m 歩いたとき、�
 
 ### 眼鏡の入口での照合
 
-[つるを両方見る入口](https://yo4e.github.io/Viewrawe/03-preview/?view=folded&meter=1) を使うと、追加の計測用コードを有効にせず、同じカメラの位置から確認できる。最初の静止時には移動の FPS は出ない。
+[つるを両方見る入口](https://yo4e.github.io/Viewrawe/?view=folded&meter=1) を使うと、追加の計測用コードを有効にせず、同じカメラの位置から確認できる。最初の静止時には移動の FPS は出ない。
 
 | 自動設定で入室直後の静止画 | Mac の横画面 | 同じ Mac でタッチ入力を模擬 |
 | --- | ---: | ---: |
@@ -217,6 +217,8 @@ W キーで前進する別の検査も行った。約 0.74 m 歩いたとき、�
 1 MB は 1,000,000 バイト。ファイルを取得せずに組み立てた立体、CPU の作業領域、GPU メモリ、Git の履歴、同時に開いていた別ページの通信は含めない。同じファイルを再取得して別の記録が残れば、その都度加算する。プログラム等は HTML、JS、CSS。光と反射は `03/light/`、窓外の追加分は `03/valley/`、残りを素材などとした。
 
 ## 追試
+
+`benchmark.mjs` に `--home` を加えると、トップの URL から入室する。配信内容が変わった後で保存済みの記録を検算する場合、たとえば `python3 -B 03/tools/check_traffic.py docs/metrics-03/desktop --revision bbb234002daa4bb1d8a27f7bf32edd2fb51bd76e` として当時のサイズと比較できる。[既存の計測と版の対応](metrics-03/README.md) も参照。
 
 Node.js、Chrome、`playwright-core`、Python 3 がある環境で、リポジトリのルートから実行する。`B` はリポジトリ外に用意した空の親ディレクトリ。`--live` を除くとループバックの HTTP 配信を使う。ローカル配信の本文は圧縮しないので、Pages の転送量との比較には使わない。
 

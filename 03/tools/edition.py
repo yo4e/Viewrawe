@@ -26,7 +26,7 @@ def code(path):
 def changed():
     raw=subprocess.check_output(['git','diff','--name-only',preview,'--','03'],cwd=root).decode()
     names={p[3:] for p in raw.splitlines() if p.endswith('.js') and not p.startswith('03/tools/')}
-    names.update({'edition.js','instruments.js','readings.js'})
+    names.update({'edition.js','instruments.js','readings.js','guide.js'})
     return sorted(n for n in names if (site/n).is_file())
 
 
@@ -65,6 +65,14 @@ def update(write):
     for file in ['atlas.css','compare.css']:
         p=site/file
         stamp(p,replace_version(p.read_text(),'views.webp','views.webp'),write)
+    # Keep thumbnails tied to the actual render, including the older
+    # plates. Hidden dialogs do not fetch these backgrounds on entrance.
+    p=site/'guide.css'
+    guide=p.read_text()
+    for image in ['plates/attic.webp','plates-02/tip.webp','plates-03/03/cup.webp']:
+        path='../docs/'+image
+        guide=replace_version(guide,path,path)
+    stamp(p,guide,write)
     # Refresh only those comparison pictures which were recaptured.
     # Nothing in 02 or its fixed reference plates is rewritten.
     pictures=root/'docs/plates-03/03'
@@ -82,7 +90,7 @@ def update(write):
     compare=replace_version(compare,'":"./plates.js','plates.js')
     stamp(p,compare,write)
     html=(site/'index.html').read_text()
-    for name in ['atlas.css','readings.css']:
+    for name in ['atlas.css','readings.css','guide.css']:
         html=replace_version(html,'./03/'+name,name)
     imports={'./03/'+n:'./03/'+n+'?v='+code(site/n) for n in changed()}
     block=script+'\n'+json.dumps({'imports':imports},indent=2)+'\n'+suffix
@@ -95,6 +103,14 @@ def update(write):
         raise ValueError('Place import map before loading any modules')
     for path in [site/'index.html',root/'03-preview/index.html']:
         stamp(path,html,write)
+    # Three playable entries. There is one scene and one source document.
+    # Keep root URLs, search parameters and hash links without redirecting.
+    if html.count('<base href="../">')!=1:
+        raise ValueError('Unexpected player base')
+    archive=root/'01/index.html'
+    if not archive.exists() or 'src="./src/main.js"' not in archive.read_text():
+        raise ValueError('Archive the original experiment before publishing')
+    stamp(root/'index.html',html.replace('<base href="../">','<base href="./">'),write)
     print('Versions verified for 30 data files and',len(imports),'module paths')
 
 

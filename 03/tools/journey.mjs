@@ -1,9 +1,9 @@
 // Exercise the actual links and browser controls with no lab parameter.
-// node 03/tools/journey.mjs [--touch] [--live] [--preview] [--images=work]
+// node 03/tools/journey.mjs [--touch] [--live] [--preview|--home] [--images=work]
 import assert from 'node:assert/strict';
 import {studio} from './studio.mjs';
 const touch=process.argv.includes('--touch'),live=process.argv.includes('--live');
-const route=process.argv.includes('--preview')?'/03-preview/':'/03/';
+const route=process.argv.includes('--home')?'/':process.argv.includes('--preview')?'/03-preview/':'/03/';
 const folder=process.argv.find(a=>a.startsWith('--images='))?.slice(9);
 const [width,height]=touch?[390,844]:[1200,750];
 await studio(async(p,origin)=>{

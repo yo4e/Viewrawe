@@ -1,0 +1,105 @@
+/* Keep the shared 01/02 stylesheet intact. Only the room itself gets
+   an unobtrusive cursor. Buttons, form elements and links stay visible. */
+canvas,canvas:active,.clean canvas.pointing{cursor:none}
+canvas.pointing:not(:active){cursor:default}
+.clean canvas.pointing:not(:active){cursor:none}
+#axis-notice{position:fixed;left:50%;bottom:calc(var(--bottom) + 63px);transform:translateX(-50%);padding:8px 16px;border-radius:18px;background:#211b15e8;box-shadow:0 3px 12px #10070018;color:#fbe9cd;font-size:12px;letter-spacing:.02em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .16s}
+#axis-notice.show{opacity:1}
+#help{width:min(924px,94vw);max-height:92vh;max-height:92dvh;background:#211d19fa;color:#f5ebdf;box-shadow:0 20px 65px #100a054d;--edge:26px;--gold:#ebc794;--soft:#c7bbab;--line:1px solid #edd3ac21}
+#help [hidden]{display:none}
+#help a{font-size:13px;letter-spacing:.02em;padding:0;color:var(--gold)}
+#help a:hover,#help a:focus-visible{color:#fff3e3}
+.guide-head,.guide-body section h2,#guide-tabs{flex:none}
+.guide-head{display:flex;align-items:center;gap:18px;padding:17px var(--edge);border-bottom:var(--line)}
+.guide-head>div{margin-right:auto}
+.guide-head small,.chapter-link small{display:block;font:500 10px/1.55 system-ui,sans-serif;letter-spacing:.18em;color:var(--gold)}
+.guide-head h1{font-size:23px;line-height:1.35;letter-spacing:.07em;margin:2px 0 0}
+#help #repository{display:inline-flex;align-items:center;gap:6px;font:500 14px/1 system-ui,sans-serif;padding:10px 0;color:#f3e3ce}
+#repository span,.library span{color:var(--gold)}
+#help #close{position:static;flex:none;line-height:1}
+#guide-tabs{display:flex;padding:0 var(--edge);gap:20px;border-bottom:var(--line)}
+#guide-tabs button{flex:1 1 auto;font-size:13px;padding:11px 5px;border-bottom:2px solid transparent;color:var(--soft);letter-spacing:.06em}
+#guide-tabs button[aria-selected=true]{border-color:var(--gold);color:#ffdfa9}
+.guide-body{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#82684e transparent}
+.guide-body section{padding:20px var(--edge) 23px}
+.guide-body section+section{border-left:var(--line);background:#130d090f}
+.guide-body h2{font-size:15px;line-height:1.45;letter-spacing:.09em;font-weight:550;margin:0 0 10px}
+.guide-body .guidance{font-size:13px;color:#e8dccb;line-height:1.75;margin:0 0 15px;text-wrap:pretty}
+.guide-body dl{grid-template-columns:5.5em 1fr;gap:6px 10px;margin:0 0 15px}
+.guide-body dt{color:#e3c69e}
+.guide-body dd{color:#e7dccc;line-height:1.65}
+.guide-body .extras{display:flex;gap:5px 6px;flex-wrap:wrap;margin:0 0 17px}
+.guide-body .extras button{font-size:12px;padding:6px 11px;border:1px solid #f3dfbe3b;border-radius:17px}
+#help .axes{margin:0 0 12px;background:#99836b15;border:var(--line);border-radius:12px;padding:10px 14px}
+.axes>div,.axes label,#flip-axes{display:flex;gap:8px;align-items:center}
+.axes>div:first-child{justify-content:space-between}
+.axes>div+div{gap:24px}
+.axes strong{font-weight:500}
+#flip-axes{background:#f3dbb91a;border-radius:17px;font-size:12px;color:#f8d9ae;padding:5px 10px}
+#flip-axes:is(:hover,:focus-visible){background:#f3dbb935}
+#flip-axes kbd{font:11px/1 system-ui,sans-serif;border:1px solid #f8d9ae6b;padding:2px 4px;border-radius:4px}
+#help input{margin:0;flex:none;cursor:pointer}
+.axes label,.guide-body .setting label{cursor:pointer}
+.axes label{min-height:38px}
+#help .setting{padding:7px 2px;border-top:var(--line);min-height:41px}
+#help .setting select{font-size:13px;background:#4d4034}
+.guide-note,#axis-hint{color:var(--soft);font-size:11.5px;line-height:1.65;margin:2px 0 0}
+.chapter{position:relative;border-top:var(--line);padding:14px 0}
+#help .chapter-link{display:grid;grid-template-columns:clamp(106px,10vw,137px) 1fr;gap:16px;align-items:center;color:#f6e8d5;border-radius:9px}
+.chapter-image{display:block;width:100%;aspect-ratio:1.54;background:#302820 center/cover no-repeat;box-shadow:inset 0 0 0 1px #fbe8bf24;border-radius:8px}
+.chapter-image.room{background-image:url('../docs/plates/attic.webp?v=abb8bfd412e52f')}
+.chapter-image.pencil{background-image:url('../docs/plates-02/tip.webp?v=9377782389fa5e')}
+.chapter-image.light{background-image:url('../docs/plates-03/03/cup.webp?v=ac32e92e05fb95')}
+.chapter-link:is(:hover,:focus-visible) .chapter-image{filter:brightness(1.14);box-shadow:0 0 0 1px #efcea3}
+.chapter-link strong{display:block;font:normal 18px/1.55 "Hiragino Mincho ProN","Yu Mincho",serif;margin:1px 0}
+.chapter-link span span{font-size:12px;color:#f1c68a}
+.chapter-link:is(:hover,:focus-visible) span span{color:#ffe9c9;text-decoration:underline;text-underline-offset:3px}
+.more{display:flex;align-items:center;gap:21px;padding-top:8px}
+#help .more a{font-size:12px;line-height:2;color:#dcccb7}
+#help .more a:is(:hover,:focus-visible){color:#fff3dc;text-decoration:underline;text-underline-offset:3px}
+.library{border-top:var(--line);padding-top:8px}
+#help .library a{display:flex;justify-content:space-between;align-items:center;line-height:1.45;padding:8px 0}
+#help .library a+a{border-top:var(--line)}
+.fallback-links{display:none;justify-content:center;flex-wrap:wrap;gap:14px;padding:0 10px;font-size:13px}
+#retry:not([hidden])~.fallback-links{display:flex}
+#loading.done{visibility:hidden;transition:opacity .55s,visibility 0s .55s}
+@media(max-width:850px){
+  #help{width:min(500px,94vw);--edge:21px}
+  .guide-head{padding-block:14px;border-bottom:0;gap:16px}
+  .guide-head h1{font-size:21px}
+  .guide-body{display:block}
+  .guide-body section{padding-top:16px}
+  .guide-body section+section{border-left:0}
+  .guide-body h2{display:none}
+  #help .chapter-link{grid-template-columns:minmax(106px,36%) 1fr}
+  #help .more{gap:25px;padding-top:4px}
+  #help .more a{line-height:2.6}
+  .chapter{padding:13px 0 7px}
+  .library a{min-height:42px}
+}
+@media(max-width:445px){
+  #help{--edge:17px}
+  .guide-body dl{grid-template-columns:5em 1fr;gap:7px 8px;font-size:12.5px}
+  .axes>div+div{gap:15px}
+  #help .axes{padding-inline:11px}
+  .guide-head{padding-bottom:7px}
+  .guide-body .extras button{padding:6px 9px}
+}
+@media(max-width:365px){
+  .guide-head h1{font-size:18px}
+  .guide-head{gap:12px}
+  #help{--edge:14px}
+  #help #repository{font-size:13px}
+  .axes label{font-size:12px}
+  .chapter-link strong{font-size:16px}
+  #help .chapter-link{gap:12px}
+  #help .chapter-link span span{font-size:11.5px}
+  .axes strong{font-size:12px}
+}
+@media(max-height:480px){
+  .guide-head{padding-block:7px}
+  .guide-head small{display:none}
+  .guide-head h1{font-size:19px}
+  #guide-tabs button{padding-block:8px}
+  #help{max-height:95dvh}
+}

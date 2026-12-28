@@ -13,7 +13,7 @@ try{
   const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1});
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,210))});
-  await page.goto('http://127.0.0.1:8017/?lab');
+  await page.goto('http://127.0.0.1:8017/01/?lab');
   await page.waitForFunction(()=>window.lab?.stats.done,null,{timeout:90000});
   const system=await page.evaluate(()=>{
     const gl=lab.film.r.getContext();

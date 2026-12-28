@@ -18,7 +18,7 @@ try{
     page.on('pageerror',e=>issues.push(e.message));
     page.on('requestfailed',r=>issues.push(r.failure().errorText));
     page.on('console',m=>{if(m.type()==='error'){console.log(m.text().slice(0,600));issues.push(m.text().slice(0,120))}});
-    await page.goto('http://127.0.0.1:8022/'+(old?'':'02/')+'?lab');
+    await page.goto('http://127.0.0.1:8022/'+(old?'01/':'02/')+'?lab');
     await page.waitForFunction(()=>window.lab?.stats.done,null,{timeout:90000});
     await page.addStyleTag({content:'header,#hud,#veil,#loading{display:none!important}'});
     const environment=await page.evaluate(()=>{

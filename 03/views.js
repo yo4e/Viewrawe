@@ -69,6 +69,12 @@ const folded=['折り畳んだ眼鏡',
   [-.837,.961,-1.033,-.826,.806,-1.125,32],
   [-.84052,1.0106,-1.00356,-.826,.806,-1.125,76]];
 export const views={...quick,...paper,...card,folded};
+// Bookmarks to the first study still land on the same subject at /.
+export function entryView(key){
+  if(key==='sofa')return 'reading';
+  if(key==='wool')return 'loops';
+  return Object.hasOwn(views,key)?key:null;
+}
 export function framing(key,aspect){
   const view=views[key],portrait=aspect<.88;
   const pose=view[portrait?2:1];

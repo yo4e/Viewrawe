@@ -1,6 +1,6 @@
 // Reproduce the public render loop, one browser, one tab. Save shareable
 // numbers only (no UA strings, personal identifiers or resource URLs).
-// NODE_PATH=… node 03/tools/benchmark.mjs --out=NEW_DIR [--live] [--touch]
+// NODE_PATH=… node 03/tools/benchmark.mjs --out=NEW_DIR [--live] [--touch] [--home]
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync,statSync} from 'node:fs';
 import {join} from 'node:path';
@@ -26,7 +26,7 @@ function csv(name,rows){
   for(const row of values)for(const v of row)assert(v!==undefined&&v!==null&&!/[,\n]/.test(String(v)));
   writeFileSync(join(out,name),values.map(r=>r.join(',')).join('\n')+'\n',{flag:'wx'});
 }
-const route='/03-preview/?lab'+(bare?'':'&meter=1');
+const route=(flags.includes('--home')?'/?lab':'/03-preview/?lab')+(bare?'':'&meter=1');
 const median=arr=>{const a=[...arr].sort((a,b)=>a-b),m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
 const round=x=>Number(x.toFixed(3));
 const captures=[],traces=[];
@@ -80,7 +80,7 @@ await studio(async page=>{
         if(origin!==location.origin||!(transfer||encoded||decoded))return [];
         if(!pathname.startsWith(prefix))throw Error('Unexpected same-origin resource');
         let path=pathname.slice(prefix.length);
-        if(path.endsWith('/'))path+='index.html';
+        if(!path||path.endsWith('/'))path+='index.html';
         return [{path,transfer,encoded,decoded}];
       });
     });

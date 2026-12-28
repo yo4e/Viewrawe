@@ -11,7 +11,7 @@ try{
     const p=await browser.newPage({viewport:{width:1280,height:800}});
     p.on('pageerror',e=>errors.push(e.message));
     p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,300))});
-    const response=await p.goto(base+(old?'':'02/')+'?lab&view=attic');
+    const response=await p.goto(base+(old?'01/':'02/')+'?lab&view=attic');
     assert(response.ok());
     const ready=()=>p.waitForFunction(()=>window.lab?.stats.done,null,{timeout:60000});
     await ready();
