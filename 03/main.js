@@ -3,6 +3,7 @@ import {room} from './scene.js';
 import {Film} from './film.js';
 import {views,Navigation} from './navigation.js';
 import {catalog} from './atlas.js';
+import {plates} from './plates.js';
 import {short} from './views.js';
 import {Quality} from '../src/quality.js';
 
@@ -60,7 +61,12 @@ async function open(){
       if($('#times').textContent!==label)$('#times').textContent=label;
     },
     open:()=>dlg.open||atlas.open,
-    help:()=>{nav.cancel();if(!ui.open())dlg.showModal()},
+    help:()=>{
+      nav.cancel();
+      const item=plates.find(p=>p[0]===nav.preset);
+      $('#compare').href='03/compare.html'+(item?'?view='+item[0]:'');
+      if(!ui.open())dlg.showModal();
+    },
     catalog:()=>{nav.cancel();if(!ui.open())browse(nav.preset)},
     hide:()=>{
       const clean=document.body.classList.toggle('clean');
