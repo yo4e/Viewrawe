@@ -1,6 +1,7 @@
 // Re-render the same cameras in the preview and in the revised study.
 // One browser at a time. Samples are read from the finished player buffer.
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -12,7 +13,8 @@ const options=args.filter(a=>a.startsWith('--'));
 const flagged=name=>options.includes('--'+name);
 const live=flagged('live'),pair=flagged('pair');
 const baseline=options.find(q=>q.startsWith('--field='))?.slice(8);
-if(baseline)assert(!live&&!pair,'Use one local RGB control at a time');
+const cover=flagged('cover');
+if(baseline||cover)assert(!live&&!pair&&!(baseline&&cover),'Use one local control at a time');
 const seat=([x,y,z,X,Y,Z,f])=>{
   const c=Math.cos(-.62),s=Math.sin(-.62);
   const relative=(u,v,w)=>[1.16+u*c+w*s,v,-.26-u*s+w*c];
@@ -36,10 +38,12 @@ const poses={
   tuft:seat([.029,.719,-.021,.123,.713,-.123,30]),
   sidearm:seat([-.849,.844,.596,-.354,.417,.156,53])
 };
-const variant={button:'combing',velvet:'combing',cushion:'combing',tuft:'combing',
+const variant={east:'bedDetail',west:'bedDetail',pot:'bedDetail',
+               collar:'bedDetail',bark:'bedDetail',stem:'bedDetail',
+               button:'combing',velvet:'combing',cushion:'combing',tuft:'combing',
                sidearm:'combing',reading:'combing',green:'opal',lamp:'opal',brass:'turning'};
 const pick=args.filter(a=>!a.startsWith('--'));
-const keys=pick.length?pick:baseline?['folded','eye','across','ferrule','east','west','pot','collar','bark','stem','rib']:pair?Object.keys(variant):
+const keys=pick.length?pick:cover?['folded','eye','across','left','ferrule']:baseline?['folded','eye','across','ferrule','east','west','pot','collar','bark','stem','rib']:pair?Object.keys(variant):
   ['folded','across','ferrule','flora','keys','cup','bookbright','soil','collar','bark'];
 assert(keys.every(k=>Object.hasOwn(poses,k)||Object.hasOwn(views,k)));
 if(pair)assert(keys.every(k=>Object.hasOwn(variant,k)));
@@ -48,10 +52,26 @@ const width=1200,height=750,log=[];
 // Only the local trial handler supplies the older field. No test data or
 // instrumentation is loaded by the public player. Use the mesh before leaf
 // edge subdivision for a one-to-one mapping of the exported addresses.
-const prepare=baseline?p=>p.route('**/_incident.bin',r=>r.fulfill({
+const previousCover=cover?execFileSync('git',['show','1819b4b7041385c4ff14266868a350a8915f2b5b:03/light/cover.webp']):null;
+if(cover)assert.equal(createHash('sha256').update(previousCover).digest('hex'),
+  'e079114bbc9dc8dddbb23a3701174d8c335ab25e1736bd021e7f11a453e5979d');
+const prepare=cover?p=>p.route('**/_shadow.webp',r=>r.fulfill({
+  body:previousCover,contentType:'image/webp'
+})):baseline?p=>p.route('**/_incident.bin',r=>r.fulfill({
   path:baseline,contentType:'application/octet-stream'
 })):undefined;
 await studio(async page=>{
+  if(cover)await page.evaluate(async()=>{
+    const prior=new Image();
+    prior.src='./_shadow.webp';
+    await prior.decode();
+    const texture=lab.world.state.coverLight.value,current=texture.image;
+    for(const im of [current,prior])if(im.width!==512||im.height!==672)throw Error('Book map size');
+    lab.coverPose=setting=>{
+      texture.image=setting?current:prior;
+      texture.needsUpdate=true;
+    };
+  });
   if(baseline){
     const changed=await page.evaluate(async()=>{
       const reference=new Uint8Array(await (await fetch('./_incident.bin')).arrayBuffer());
@@ -80,7 +100,7 @@ await studio(async page=>{
   }
   for(const key of keys){
     const pose=poses[key]??views[key][1];
-    const change=baseline?'field':pair?variant[key]:null;
+    const change=cover?'coverPose':baseline?'field':pair?variant[key]:null;
     for(const setting of change?[0,1]:[1]){
       const r=await page.evaluate(async({pose,key,change,setting})=>{
         const {film,world,quality,nav}=lab;
@@ -88,8 +108,8 @@ await studio(async page=>{
         // For an isolated shader comparison keep focus and exposure fixed.
         // In the two deployment captures use the full ordinary camera.
         if(change){
-          if(change==='field'){
-            lab.field(setting);lab.configure({autoEV:0});
+          if(change==='field'||change==='coverPose'){
+            lab[change](setting);lab.configure({autoEV:0});
           }else{
             if(!world.state[change])throw Error('Missing variant '+change);
             lab.configure({[change]:setting,autoEV:0});
@@ -104,7 +124,7 @@ await studio(async page=>{
           await new Promise(requestAnimationFrame);
         }
         const {r,eye,present}=film,gl=r.getContext();
-        if(change&&change!=='field'&&world.state[change].value!==setting)throw Error('Variant setting ignored');
+        if(change&&change!=='field'&&change!=='coverPose'&&world.state[change].value!==setting)throw Error('Variant setting ignored');
         if(!change&&lab.stats.run===old)throw Error('Camera did not move');
         const f=lab.stats,c=world.camera;
         r.setRenderTarget(null);r.render(present,eye);
