@@ -74,7 +74,6 @@ export function readings(openPanel){
     frame(t,submitted,stats,mode){motion.frame(t,submitted,stats,mode);refresh()},
     done(){motion.done(performance.now());refresh(true)},
     clear(){motion.reset();tick=-Infinity},
-    quiet(){motion.quiet()},
     read:()=>({...motion.read(),data:resources(true)})
   };
 }

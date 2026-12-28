@@ -142,7 +142,10 @@ async function open(){
     if(moving&&prevMotion)quality.observe(delta);
     prevMotion=moving;dirty=false;
     const still=!moving&&now>=deadline;
-    if(!moving&&!still){counters.quiet();schedule();return}
+    // A trackpad can submit input at a lower rate than the display.
+    // Leave the timing interval open across empty callbacks. Only count
+    // drawn views, then close the interval on the first still sample.
+    if(!moving&&!still){schedule();return}
     if(still&&!sample)stillStart=performance.now();
     const [w,h,count]=quality.limits(innerWidth,innerHeight,devicePixelRatio,still);
     const target=still&&film.aperture&&nav.inspection?

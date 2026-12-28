@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {Motion,traffic} from '../instruments.js';
+import {Motion,traffic,monitor} from '../instruments.js';
 
 const motion=new Motion();
 const frame=(t,extra={},q='auto')=>motion.frame(t,t+3,{
@@ -76,4 +76,25 @@ for(const key of ['requests','encoded','decoded','transfer']){
   assert.equal(Object.values(a.groups).reduce((n,g)=>n+g[key],0),a[key]);
 }
 assert(traffic([],origin,true).overflow);
+// Some versions expose the constructor but reject one of the observed
+// entry types. In that case a previous tally must not stay cached.
+{
+  const old=Object.getOwnPropertyDescriptors(globalThis);
+  let n=0;
+  try{
+    Object.defineProperties(globalThis,{
+      location:{value:{origin},configurable:true},
+      performance:{value:{getEntriesByType:k=>k==='navigation'?[records[0]]:records.slice(1,1+n)},configurable:true},
+      PerformanceObserver:{value:class {observe(){throw new Error('Unsupported')}},configurable:true}
+    });
+    const tally=monitor(()=>{});
+    assert.equal(tally().requests,1);n++;
+    assert.equal(tally().requests,2);n++;
+    assert.equal(tally().requests,3);
+  }finally{
+    for(const key of ['location','performance','PerformanceObserver']){
+      if(old[key])Object.defineProperty(globalThis,key,old[key]);else delete globalThis[key];
+    }
+  }
+}
 console.log('Motion intervals, slow frames, mode and idle breaks, late tiles, byte accounting passed.');

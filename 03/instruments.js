@@ -94,7 +94,7 @@ export function monitor(onChange){
   try{
     observer=new PerformanceObserver(dirty);
     observer.observe({entryTypes:['resource','navigation']});
-  }catch{}
+  }catch{observer=null}
   return (fresh=false)=>{
     if(cache&&!fresh&&observer)return cache;
     const list=k=>p.getEntriesByType?.(k)??[];
