@@ -1,4 +1,5 @@
 import {craft,brdf,finish} from './shared.js';
+import {valley} from './valley.js';
 import {slab} from './slab.js';
 import {mirrorRange} from '../mirrors.js';
 import {glazing} from '../objects/sash.js';
@@ -35,6 +36,7 @@ export function glass(s,key){
     uniform vec3 ${key}Eye;
     uniform float paneOptics;
     ${slab}
+    ${valley}
     vec2 axes(vec3 v){return vec2(dot(v,glassTangent),dot(v,glassUp));}
     vec3 reflectedRoom(vec2 lens,vec3 delta,vec3 origin,vec3 ray){
       float h=max(.0001,-dot(delta,glassNormal));
@@ -106,7 +108,7 @@ export function glass(s,key){
       x.x-=round(x.x);y.x-=round(y.x);
       vec2 cells=vec2(textureSize(alpine,0));
       footprint=log2(max(1.,max(length(x*cells),length(y*cells))));
-      return textureGrad(alpine,uv,x,y).rgb;
+      return ridgeDetail(textureGrad(alpine,uv,x,y).rgb,uv,x,y,cells.x);
     }
     vec3 daylight(vec3 v,vec3 eye){
       float k;

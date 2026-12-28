@@ -33,3 +33,5 @@
 
 - 窓ガラスの屈折率と減衰に M. Rubin (1985), [Optical properties of soda lime silica glasses](https://doi.org/10.1016/0165-1633(85)90052-8) の透明ガラスの値を使用。[refractiveindex.info のデータ](https://github.com/polyanskiy/refractiveindex.info-database/blob/master/database/data/glass/misc/soda-lime/nk/Rubin-clear.yml)（[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)）から3波長を選び、計算した係数と照合用の値のみを記録した。
 - 手法の参照先と制作上の仮定を [実験記録](03/tools/README.md) に記した。既存の素材のクレジットと [プロジェクトの権利表記](LICENSE) は実験03にも適用する。
+
+[03/valley/](03/valley/) は上表と同一の [Alps Field の現像済み原版](https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/alps_field.jpg)（Andreas Mischok、Poly Haven、CC0）から、遠景の一部を [valley.py](03/tools/valley.py) で区画に分けて WebP に変換した。配布元の画像のメタデータは引き継がない。室内のモデルや窓の反射には使用していない。

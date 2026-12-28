@@ -22,7 +22,7 @@ export function storage(groups,state,active){
   }
   for(const u of Object.values(state))if(u?.value?.isDataTexture)textures.add(u.value);
   for(const t of textures){
-    if(t.onUpdate||!t.image?.data)continue;
+    if(t.userData.mutable||t.onUpdate||!t.image?.data)continue;
     t.onUpdate=()=>{
       if(!t.image.data)return;
       stats.images++;stats.imageBytes+=t.image.data.byteLength;

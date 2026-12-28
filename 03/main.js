@@ -73,9 +73,10 @@ async function open(){
     b.onclick=()=>nav.select(key);$('nav').append(b);buttons.set(key,b);
   }
   let requested=false,dirty=false,sample=0,deadline=0,last=0,prevMotion=false;
-  let status={},first=true,run=0,stillStart=0,readyMs=0;
+  let status={},first=true,run=0,planned=-1,stillStart=0,readyMs=0;
   function schedule(){if(!requested){requested=true;requestAnimationFrame(draw)}}
   function wake(){
+    world.landscape.cancel();
     if(!dirty){run++;sample=0}
     status.done=false;dirty=true;deadline=performance.now()+130;schedule();
   }
@@ -111,6 +112,9 @@ async function open(){
     else wake();
     portrait=next;
   });
+  addEventListener('online',()=>{
+    if(world.landscape.stats.failed){world.landscape.retry();wake()}
+  });
   addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
   function draw(now){
     requested=false;
@@ -126,13 +130,25 @@ async function open(){
     const [w,h,count]=quality.limits(innerWidth,innerHeight,devicePixelRatio,still);
     const target=still&&film.aperture&&nav.inspection?
       (quality.mode==='high'?48:quality.mode==='light'?8:world.small?15:24):count;
+    if(still&&!sample&&planned!==run){
+      planned=run;
+      const c=world.camera;
+      c.aspect=w/h;c.updateProjectionMatrix();c.updateMatrixWorld();
+      world.landscape.plan(world,w,h,quality.mode!=='light',changed=>{
+        if(changed){
+          // Never mix the base and the detailed panorama within a
+          // single accumulation. Keep the base visible while loading.
+          sample=0;status.done=false;schedule();
+        }else if(sample>=target)status.done=true;
+      });
+    }
     if(first)performance.mark('firstDraw');
     world.state.aperture.value=film.lens?film.aperture:0;
     film.lightPreview=quality.mode==='light';
     const stats=film.expose(w,h,still?sample:0,still,target,moving?delta:0);
     if(first)performance.mark('firstSubmit');
     if(still)sample++;
-    status={...stats,knots:world.rugPile.stats.knots,ends:world.tails.stats.ends,rugHair:world.rugPile.stats.hairs,rugTriangles:world.rugPile.stats.triangles,fluff:world.weave.stats.hairs,loops:world.weave.stats.stitches,loopTriangles:world.weave.stats.triangles,run,target,scale:quality.scale,done:still&&sample>=target,
+    status={...stats,knots:world.rugPile.stats.knots,ends:world.tails.stats.ends,rugHair:world.rugPile.stats.hairs,rugTriangles:world.rugPile.stats.triangles,fluff:world.weave.stats.hairs,loops:world.weave.stats.stitches,loopTriangles:world.weave.stats.triangles,run,target,scale:quality.scale,done:still&&sample>=target&&!world.landscape.pending,
       interval:delta,readyMs,accumulationMs:still?performance.now()-stillStart:0};
     if(!meter.hidden)meter.textContent=
       w+' × '+h+'   '+(still?sample+' / '+target:'移動中')+
@@ -148,13 +164,13 @@ async function open(){
         setTimeout(()=>$('#intro').classList.add('done'),6500);
       });
     }
-    if(!status.done)schedule();
+    if(!still||sample<target)schedule();
   }
   // Opt-in instrumentation used for the reproducible trials in docs/REPORT-03.md.
   if(new URLSearchParams(location.search).has('lab')){
     window.lab={world,nav,film,quality,wake,get stats(){return {...status,readyMs}},
-      configure({adapt=1,paneOptics=1,bark=1,tissue=1,lip=1,displayLayer=1,monitor=1,handling=1,gi=1,sourceScale=1,sunGloss=1,coating=1,detail=1,contact=1,horizon=1,pile=1,fibres=1,yarn=1,knots=1,cull=true,occlusion=16,quadrature=1,precision=1,motion=film.recommended,refresh=2,ground=1,meadowDetail=1,lens=true,receiver=1,closeLight=1,optics=1,varnish=1,aggregate=1,inclusionDepth=1,relief=1,finish=1,curve=1,stock=1,flare=1,surface=1,mirror=1,autoEV=1,bend=1,glazeArt=1,crazing=1,translucent=1,kernels=1,figure=1,solidGrain=1,letter=1,slots=1,variegated=1,resin=1,secondaryGlass=1,recurrence=1,dispersion=1}={}){
-        film.U.adapt.value=adapt;world.state.paneOptics.value=paneOptics;world.state.displayLayer.value=displayLayer;
+      configure({valleyDetail=1,adapt=1,paneOptics=1,bark=1,tissue=1,lip=1,displayLayer=1,monitor=1,handling=1,gi=1,sourceScale=1,sunGloss=1,coating=1,detail=1,contact=1,horizon=1,pile=1,fibres=1,yarn=1,knots=1,cull=true,occlusion=16,quadrature=1,precision=1,motion=film.recommended,refresh=2,ground=1,meadowDetail=1,lens=true,receiver=1,closeLight=1,optics=1,varnish=1,aggregate=1,inclusionDepth=1,relief=1,finish=1,curve=1,stock=1,flare=1,surface=1,mirror=1,autoEV=1,bend=1,glazeArt=1,crazing=1,translucent=1,kernels=1,figure=1,solidGrain=1,letter=1,slots=1,variegated=1,resin=1,secondaryGlass=1,recurrence=1,dispersion=1}={}){
+        world.state.valleyDetail.value=valleyDetail;film.U.adapt.value=adapt;world.state.paneOptics.value=paneOptics;world.state.displayLayer.value=displayLayer;
         world.state.monitor.value=monitor;world.state.handling.value=handling;
         world.state.sourceScale.value=sourceScale;world.state.sunGloss.value=sunGloss;world.state.coating.value=coating;
         world.state.rugDetail.value=knots;world.state.threadDetail.value=yarn;world.state.fibres.value=fibres;world.state.pile.value=pile;world.state.gi.value=gi;world.state.detail.value=detail;

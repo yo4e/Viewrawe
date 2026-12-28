@@ -1,3 +1,4 @@
+import {horizon} from './horizon.js';
 import {growth} from './growth.js';
 import {margin} from './margin.js';
 import {section} from './leaf.js';
@@ -85,6 +86,8 @@ export async function build(renderer,makeScene,progress) {
   const sun=sunlight(sky,bytes.byteLength/4);
   Object.assign(state,lighting,sun.uniforms,varnishState());
   state.alpine={value:backdrop};
+  const small=matchMedia('(pointer:coarse)').matches;
+  const landscape=horizon(state,small);
   progress('書斎の道具を組み立てています');
   await new Promise(requestAnimationFrame);
   performance.mark('materialsReady');
@@ -124,7 +127,6 @@ export async function build(renderer,makeScene,progress) {
     scene.backgroundIntensity=4.85;
     scene.backgroundRotation.set(0,-sun.rotation,0);
   }
-  const small=matchMedia('(pointer:coarse)').matches;
   progress('窓の光を計算しています');
   await new Promise(requestAnimationFrame);
   const hdr=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
@@ -187,7 +189,7 @@ export async function build(renderer,makeScene,progress) {
     tails.update(renderer.domElement.height,frustum);
     return strands.update(renderer.domElement.height,frustum);
   }
-  return {scene,camera,guide,masks,state,storage,extras,mirrors,varnish,weave,rugPile,tails,strands,total,vertices,samples,batches:groups.length,visibility,type,small};
+  return {scene,camera,guide,masks,state,landscape,storage,extras,mirrors,varnish,weave,rugPile,tails,strands,total,vertices,samples,batches:groups.length,visibility,type,small};
 }
 
 export function webGL(canvas) {
