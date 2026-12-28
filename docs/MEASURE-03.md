@@ -45,12 +45,16 @@ Node.js、Chrome と `playwright-core` がある環境で、リポジトリの�
 set -eu
 : "${B:?}"
 node 03/tools/instruments.mjs
-node 03/tools/benchmark.mjs --out="$B/desktop" --live
+node 03/tools/benchmark.mjs --out="$B/desktop" --live --dpr=2
 node 03/tools/benchmark.mjs --out="$B/touch" --live --touch
+python3 -B 03/tools/check_trials.py "$B/desktop"
+python3 -B 03/tools/check_trials.py "$B/touch"
 ```
 
 [試験プログラム](../03/tools/benchmark.mjs) はブラウザを一つずつ開く。新規コンテキストでの入口と一巡後の再読込を分ける。デスクトップではブラウザの W 入力でも移動を確認。経路を揃える測定には、`?lab&meter=1` でプレイヤーのカメラ操作を呼び出し、全景から横を向く、机上でズームする、眼鏡に回り込む、の 3 経路を使う。テスト専用の固定映像は使わない。
 
 - 既定では各経路と画質を 3 回、1 回 48 フレーム。画質の順序を交互に入れ替え、毎回、移動時の解像度の倍率を 1 に戻して通常の制御を始める。止まった状態でその視点を一度描き切ってから動かす。
 - 1 回分の FPS は移動中の最初から最後の時刻までの 47 区間で計算する。画面上の値は同じ試行の末尾、直近約 1.5 秒のため、両者が違う場合がある。`frames.csv` のフレーム時刻から末尾の FPS を別途検算する。
-- `cold.json` と `reload.json` は端末の条件と通信の集計、`render.csv` は経路別の結果、`frames.csv` は移動中の描画ごとの記録。`--bare` は小さな計測欄を表示しない試験。`--touch` は同じ Chrome で縦長の画面とタッチ入力を模擬する。
+- `cold.json` と `reload.json` は端末の条件と通信の集計、`render.csv` は経路別の結果、`frames.csv` は移動中の描画ごとの記録。`route.json` は一巡後、視点一覧を開いた後、窓辺へ移動した後、窓を 2.6 倍に拡大した後の累計。窓外の読み込みは画面に応じて変わる。`--bare` は小さな計測欄を表示しない試験。`--touch` は同じ Chrome で縦長の画面とタッチ入力を模擬する。
+- [記録の検算](../03/tools/check_trials.py) は各試行のフレーム数、間隔の中央値と 90 パーセンタイル、画面に示した区間と FPS、解像度範囲、三角形数と描画回数の中央値、通信内訳の合計を再計算して照合する。集計では試行ごとの値の中央値を使う。3 試行なら、遅かった回も速かった回も残して中間の回の値を各列で選ぶ。
+- [メモリの試験](../03/tools/footprint.mjs) は別に行う。`node 03/tools/footprint.mjs --live --dpr=2` は入口と 13 視点での WebGL の確保・削除要求を計上し、Chrome へガベージコレクションをリクエストしてから JavaScript 側の記憶領域を確認する。描画速度に影響するため上の FPS 測定では使わない。[含めた項目と限界](../03/tools/README.md#stage-71)

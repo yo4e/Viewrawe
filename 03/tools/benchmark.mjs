@@ -13,7 +13,7 @@ const width=+arg('width',touch?390:1280),height=+arg('height',touch?844:800);
 const dpr=+arg('dpr',touch?3:1),steps=+arg('steps',48),repeats=+arg('repeats',3);
 const out=arg('out','');
 const modes=arg('modes','auto,high').split(','),poses=arg('views','attic,bureau,eye').split(',');
-assert(out&&width>0&&height>0&&steps>=24&&dpr>0&&repeats>0&&Number.isInteger(steps));
+assert(out&&width>0&&height>0&&steps>=24&&dpr>0&&repeats>0&&Number.isInteger(steps)&&Number.isInteger(repeats));
 for(const pose of poses)assert(['attic','bureau','eye','tip','coffee','loops'].includes(pose));
 for(const mode of modes)assert(['auto','high','light'].includes(mode));
 mkdirSync(out);
@@ -168,6 +168,32 @@ await studio(async page=>{
     await page.screenshot({path:join(out,'transfer.jpg'),quality:95});
     await page.click('#dismiss');
   }
+  // Include the optional gallery and a fresh window view *after* the FPS
+  // trials. The navigation and the base-file count must stay unchanged.
+  const snapshot=async()=>page.evaluate(()=>{
+    const {data}=lab.measurement,{stats}=lab.world.landscape;
+    return {data,active:stats.active,requested:stats.requested,received:stats.received,
+      aborted:stats.cancelled,failed:stats.failed,totalBlobBytes:stats.bytes};
+  });
+  const paths=await snapshot();
+  await page.click('#gallery');
+  await page.waitForFunction(()=>performance.getEntriesByType('resource')
+    .some(r=>new URL(r.name).pathname.endsWith('/03/views.webp')));
+  const atlas=await snapshot();
+  assert.equal(atlas.data.groups.art.requests,paths.data.groups.art.requests+1);
+  assert(atlas.data.decoded>paths.data.decoded);
+  await page.locator('[data-view="window"]').click();
+  await ready();
+  const pane=await snapshot();
+  await page.evaluate(()=>lab.nav.zoom(2.6));await ready();
+  const zoom=await snapshot();
+  for(const point of [paths,atlas,pane,zoom]){
+    assert.equal(point.failed,0);assert(!point.data.overflow);
+    for(const key of ['code','light'])assert.deepEqual(point.data.groups[key],cold.data.groups[key]);
+  }
+  write('route.json',{paths,atlas,pane,zoom});
+  console.log('Optional resources',atlas.data.encoded-paths.data.encoded,'gallery bytes,',
+              zoom.data.groups.tiles.encoded,'cumulative bytes from the valley');
   await page.reload({waitUntil:'domcontentloaded',timeout:90000});await ready();
   const warm=await initial();
   write('reload.json',{...env,...warm});

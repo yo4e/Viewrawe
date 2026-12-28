@@ -2,7 +2,7 @@
 // storage/deletion calls with a weak table so this test does not retain
 // geometry, textures or frames. No hooks in the public player.
 import {studio} from './studio.mjs';
-import {sections} from '../views.js';
+import {sections,views} from '../views.js';
 function counters(){
   const gl=WebGL2RenderingContext.prototype;
   const ctx=WebGL2RenderingContext;
@@ -85,9 +85,11 @@ function counters(){
 }
 const get=(k,f)=>process.argv.find(q=>q.startsWith('--'+k+'='))?.split('=')[1]??f;
 const phone=process.argv.includes('--touch'),dpr=+get('dpr',phone?2:1);
-const names=process.argv.includes('--all')?Object.values(sections).flat():get('views','attic,bureau,eye,coffee,loops,fray,reading,window,door,hinge,harvest,tip,attic').split(',');
+const names=process.argv.includes('--all')?Object.values(sections).flat():get('views','attic,bureau,eye,coffee,loops,fray,reading,window,door,hinge,grains,tip,attic').split(',');
 const width=+get('width',phone?390:1280),height=+get('height',phone?844:800);
 const quality=get('quality','auto');
+for(const key of names)if(!Object.hasOwn(views,key))throw Error('Unknown view '+key);
+if(!['auto','high','light'].includes(quality))throw Error('Unknown quality');
 await studio(async page=>{
   const cdp=await page.context().newCDPSession(page);
   async function usage(label){
@@ -100,7 +102,7 @@ await studio(async page=>{
     const files=performance.getEntriesByType('resource');
     const stats={};
     for(const f of files){
-      const ext=f.name.split('.').at(-1);
+      const ext=new URL(f.name).pathname.split('.').at(-1);
       const stat=stats[ext]??={n:0,decoded:0,transfer:0};stat.n++;stat.decoded+=f.decodedBodySize;stat.transfer+=f.transferSize;
     }
     return {files:stats,marks:Object.fromEntries(performance.getEntriesByType('mark').map(m=>[m.name,Math.round(m.startTime)])),
@@ -115,7 +117,8 @@ await studio(async page=>{
       const first=countGL(),start=performance.now(),moving=[lab.stats.w,lab.stats.h];
       while(!lab.stats.done&&performance.now()-start<45000)await tick();
       const r=lab.film.r,g=r.getContext();
-      if(!lab.stats.done||g.getError()!==g.NO_ERROR||g.isContextLost())throw Error(key);
+      if(!lab.stats.done||lab.nav.preset!==key||g.getError()!==g.NO_ERROR||g.isContextLost()||
+         countGL().missed.length)throw Error('Invalid allocation trial '+key);
       return {key,moving,still:[lab.stats.w,lab.stats.h,lab.stats.samples],first:first.active,ms:lab.stats.accumulationMs,
         programs:r.info.programs.length,memory:r.info.memory,...countGL()};
     },{key,quality});console.log(JSON.stringify(data));
