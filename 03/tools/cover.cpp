@@ -23,8 +23,15 @@ void score(const vector<V>& field,const Image& old,const Image& result,const fs:
     struct Test{int i;Pair a,b;};
     vector<Test> held(U*VV);
     parallel(held.size(),[&](int j){
-        int x=21+int(469*((j%U+scramble(j+32009))/U));
-        int y=225+int(296*((j/U+scramble(j+75449))/VV));
+        // Partition the *integer* pixel range first. Rounding a point
+        // picked in each continuous cell can select the same boundary
+        // pixel twice when the chart length is not a multiple of U,VV.
+        auto pick=[](int k,int cells,int n,int seed){
+            int first=k*n/cells,end=(k+1)*n/cells;
+            return first+min(end-first-1,int((end-first)*scramble(seed)));
+        };
+        int x=21+pick(j%U,U,469,j+32009);
+        int y=225+pick(j/U,VV,296,j+75449);
         auto& t=held[j];t.i=x+y*W;
         Surface s;float depth=-1;bool rim=false;
         if(!receiver(4,W,H,t.i,s,depth,rim))abort();
