@@ -1178,3 +1178,19 @@ node 03/tools/monitor.mjs 480 --sweep
 node 03/tools/monitor.mjs 480 --holdout --prior
 node 03/tools/monitor.mjs 480 --holdout
 ```
+
+## 74 表面の窓と奥の表示
+
+`shaders/panel.js` で前面のガラスと発光面を分離した。ガラスの法線を通る屈折を使って、厚み .28 mm の奥を読む。画面の絵は自作の 1440 × 900 の画像、仮想表示素子は 2560 × 1600、幅304 mm、ピッチ .11875 mm。横方向にずれた発光帯と行間の隙間を、画素の投影幅で積分する。観察できない細かさでは平均に戻す。絵の位置を奥に移しても、窓枠の像は手前に残る。キーボード側からの反射経路にも同じカバーの屈折と透過を使う。
+
+[単層膜の干渉](https://www.rp-photonics.com/anti_reflection_coatings.html) と [COMSOL の反射防止膜の例](https://doc.comsol.com/6.3/doc/com.comsol.help.models.roptics.antireflective_coating_multilayer/antireflective_coating_multilayer.html) から、空気・透明膜（1.38）・ガラス（1.519）を想定。膜厚 99.64 nm は 550 nm 付近で正面反射を抑える設定。612、548、464 nm の3点で s・p 偏光を同率にし、位相を含む2界面の振幅から反射率を計算する。実在ディスプレイの構造や計測したスペクトルではない。表示の輝度は正面を基準にし、斜めからの読み出しには透過率の比を掛ける。
+
+`node 03/tools/panel.mjs` は同じ WebGL 2 のシェーダーに白を与える試験。独立に組んだ特性行列の式に対し512入射角で反射率の最大差 1.77 × 10⁻⁷ 未満、表示位置のずれは最大 .2449 mm（計算誤差 5.16 × 10⁻⁸ mm 未満）。512 × 512 の位相格子を13種類の投影幅で調べ、各色の平均の1からの差は最大 .00000344 未満。1素子以上を覆う画素では変調が0になった。レンズのぼけ、ディスプレイ変換、端末の拡大縮小で生じうるモアレはこの白色の試験に含まない。
+
+|896 × 560、24回|従来の近似|屈折・単層膜・表示素子|
+|---|---|---|
+|角に映る窓|[前](../../docs/plates-03/stages/74-ltop-a.webp)|[後](../../docs/plates-03/stages/74-ltop-b.webp)|
+|カメラ周り|[前](../../docs/plates-03/stages/74-lcam2-a.webp)|[後](../../docs/plates-03/stages/74-lcam2-b.webp)|
+|横からの光|[前](../../docs/plates-03/stages/74-ltilt-a.webp)|[後](../../docs/plates-03/stages/74-ltilt-b.webp)|
+
+`lab.configure({displayLayer:0})` で旧表示に切り替える。カメラは72と同じく PC のローカル座標で順に `[69,241,-27,130,194,-147,21]`、`[-56,247,-100,0,215,-152,13]`、`[210,88,-19,14,100,-123,33]`。

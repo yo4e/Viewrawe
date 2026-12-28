@@ -1,6 +1,7 @@
 // Finite, textured emitter. Integrate only its specular path here. The
 // diffuse path is in the offline solve. The portable panel coordinates
 // are also used by the cover glass and its planar reflection camera.
+import {laminate,stripes} from './panel.js';
 import {glassPlane} from '../objects/computer.js';
 const panel=glassPlane();
 const vector=v=>'vec3('+v.toArray().map(x=>x.toFixed(10)).join(',')+')';
@@ -18,9 +19,12 @@ float fillet(vec2 st, vec2 extent,float radius){
 export const screenPixel=`
 uniform sampler2D displayArt;
 uniform float displayGain;
-vec3 screenPixel(vec2 mm,float level,float oblique){
-  vec3 colour=textureLod(displayArt,mm/vec2(304.,190.)+.5,level).rgb;
-  return colour*displayGain*(.39+.61*sqrt(oblique));
+uniform float displayLayer;
+vec3 screenPixel(vec2 mm,float level,float oblique,vec3 ray){
+  vec2 pixel=mm+displayLayer*advanceCover(ray,displayOut,displayAxis,displayUp);
+  vec3 colour=textureLod(displayArt,pixel/vec2(304.,190.)+.5,level).rgb;
+  vec3 T=(1.-frontCoat(oblique,99.64))/(1.-frontCoat(1.,99.64));
+  return colour*displayGain*(.39+.61*sqrt(oblique))*mix(vec3(1.),T,displayLayer);
 }
 `;
 
@@ -65,14 +69,14 @@ vec4 displayGGX(vec3 p,vec3 n,vec3 v,vec3 f0,float rough,vec2 offset,bool quick)
     taken+=inside*F.g;
     float glow=1.-smoothstep(-radius,radius,fillet(mm,vec2(152.,95.),4.));
     float level=clamp(log2(radius*7.41),.0,7.7);
-    vec3 emit=screenPixel(mm,level,oblique);
+    vec3 emit=screenPixel(mm,level,oblique,l);
     sum+=F*(glow*emit+inside*vec3(.0047,.0044,.0041));
   }
   return vec4(sum/float(count),taken/max(.00001,energy));
 }
 `;
 export function finiteDisplay(s){
-  s.fragmentShader='uniform float monitor;\n'+housing+screenPixel+lobe+s.fragmentShader;
+  s.fragmentShader='uniform float monitor;\n'+housing+laminate+stripes+screenPixel+lobe+s.fragmentShader;
 }
 export const correction=`
   if(monitor>.0&&geoWorld.y>.32&&finish>.0){

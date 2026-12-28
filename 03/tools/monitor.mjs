@@ -73,7 +73,7 @@ for(const [place,x,z] of points){
     }
 }
 const source=`
-vec3 screenPixel(vec2 mm,float level,float f){
+vec3 screenPixel(vec2 mm,float level,float f,vec3 ray){
   return vec3(.89*(.39+.61*sqrt(f))*(.54+.0017*mm.x+.0019*mm.y));
 }
 `;

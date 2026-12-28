@@ -153,7 +153,8 @@ async function open(){
   // Opt-in instrumentation used for the reproducible trials in docs/REPORT-03.md.
   if(new URLSearchParams(location.search).has('lab')){
     window.lab={world,nav,film,quality,wake,get stats(){return {...status,readyMs}},
-      configure({monitor=1,handling=1,gi=1,sourceScale=1,sunGloss=1,coating=1,detail=1,contact=1,horizon=1,pile=1,fibres=1,yarn=1,knots=1,cull=true,occlusion=16,quadrature=1,precision=1,motion=film.recommended,refresh=2,ground=1,meadowDetail=1,lens=true,receiver=1,closeLight=1,optics=1,varnish=1,aggregate=1,inclusionDepth=1,relief=1,finish=1,curve=1,stock=1,flare=1,surface=1,mirror=1,autoEV=1,bend=1,glazeArt=1,crazing=1,translucent=1,kernels=1,figure=1,solidGrain=1,letter=1,slots=1,variegated=1,resin=1,secondaryGlass=1,recurrence=1,dispersion=1}={}){
+      configure({displayLayer=1,monitor=1,handling=1,gi=1,sourceScale=1,sunGloss=1,coating=1,detail=1,contact=1,horizon=1,pile=1,fibres=1,yarn=1,knots=1,cull=true,occlusion=16,quadrature=1,precision=1,motion=film.recommended,refresh=2,ground=1,meadowDetail=1,lens=true,receiver=1,closeLight=1,optics=1,varnish=1,aggregate=1,inclusionDepth=1,relief=1,finish=1,curve=1,stock=1,flare=1,surface=1,mirror=1,autoEV=1,bend=1,glazeArt=1,crazing=1,translucent=1,kernels=1,figure=1,solidGrain=1,letter=1,slots=1,variegated=1,resin=1,secondaryGlass=1,recurrence=1,dispersion=1}={}){
+        world.state.displayLayer.value=displayLayer;
         world.state.monitor.value=monitor;world.state.handling.value=handling;
         world.state.sourceScale.value=sourceScale;world.state.sunGloss.value=sunGloss;world.state.coating.value=coating;
         world.state.rugDetail.value=knots;world.state.threadDetail.value=yarn;world.state.fibres.value=fibres;world.state.pile.value=pile;world.state.gi.value=gi;world.state.detail.value=detail;

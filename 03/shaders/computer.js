@@ -1,4 +1,5 @@
-import {finiteDisplay,correction} from './lcd.js';
+import {laminate,stripes,glow} from './panel.js';
+import {finiteDisplay,correction,housing} from './lcd.js';
 import {handle,keyfinish,trackfinish} from './handling.js';
 import {optics,camera} from './camera.js';
 import {bit,drill} from './boring.js';
@@ -85,6 +86,7 @@ const screen=`
   diffuseColor.rgb=vec3(.0013,.0016,.0023)+detail*(.036*dust+.0021*scuff.y);
   roughnessFactor+=scuff.y*.034+tint.x*.027;
   normal=normalize(normal+mat3(viewMatrix)*scaleSlope*.006*detail);
+  ${glow}
   ${camera}
 `;
 
@@ -102,7 +104,7 @@ export function machining(s,key){
   if(!['anodized','chassis','touchpad','keytop','well','hinge','screen','rubberFoot'].includes(key))return;
   craft(s);
   s.fragmentShader='uniform sampler2D satinField, panelImage;uniform float panelValid;\n'+s.fragmentShader;
-  if(key==='screen')s.fragmentShader=optics+s.fragmentShader;
+  if(key==='screen')s.fragmentShader='uniform float displayLayer;\n'+housing+laminate+stripes+optics+s.fragmentShader;
   if(key==='chassis')s.fragmentShader=bit+s.fragmentShader;
   if(key==='keytop')s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','');
   handle(s,key);
@@ -122,7 +124,8 @@ export function machining(s,key){
         wall+=texture2D(panelImage,uv+stepPx*vec2(cos(a),sin(a))).rgb;
       }
       wall*=.2;
-      vec3 spec=mix(totalSpecular*.41,wall*coating,panelValid);
+      vec3 reflectance=mix(vec3(coating),filmF,displayLayer);
+      vec3 spec=mix(totalSpecular*mix(vec3(.41),filmF/max(vec3(.04),fresnel),displayLayer),wall*reflectance,panelValid);
       outgoingLight+=spec*finish-totalSpecular;
       outgoingLight+=dust*vec3(.038,.036,.032)*detail;
     `);

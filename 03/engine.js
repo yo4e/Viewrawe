@@ -91,6 +91,7 @@ export async function build(renderer,makeScene,progress) {
   fingering(groups);
   state.handling={value:1};
   state.monitor={value:1};
+  state.displayLayer={value:1};
   state.displayArt={value:pages.lakeshore};
   state.displayGain={value:groups.find(o=>o.material.userData.screen).material.emissiveIntensity};
   performance.mark('geometryReady');
