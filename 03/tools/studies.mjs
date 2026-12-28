@@ -65,10 +65,49 @@ await studio(async page=>{
         if(!change&&lab.stats.run===old)throw Error('Camera did not move');
         const f=lab.stats,c=world.camera;
         r.setRenderTarget(null);r.render(present,eye);
+        // Measure the uncompressed display values, before WebP. These
+        // extra synchronous reads belong to the shader trial only.
+        let difference;
+        if(change){
+          const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,N=W*H;
+          const pixels=new Uint8Array(4*N);
+          gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+          if(!setting)lab.control={key,pixels};
+          else{
+            if(lab.control?.key!==key)throw Error('Different control view');
+            const old=lab.control.pixels;
+            let s=0,energy=0,peak=0,changed=0,strong=0;
+            const summary=[0,0].map(()=>({sum:0,clipped:0,contour:0}));
+            const light=(arr,k)=>.2126*arr[k]+.7152*arr[k+1]+.0722*arr[k+2];
+            const sources=[old,pixels];
+            for(let k=0;k<4*N;k+=4){
+              let magnitude=0;
+              for(let j=0;j<3;j++){
+                const d=pixels[k+j]-old[k+j];
+                energy+=d*d;s+=Math.abs(d);magnitude=Math.max(magnitude,Math.abs(d));
+              }
+              peak=Math.max(peak,magnitude);
+              if(magnitude)changed++;
+              if(magnitude>=6)strong++;
+              for(let i=0;i<2;i++){
+                const u=summary[i],b=sources[i],y=light(b,k);
+                u.sum+=y;
+                if(y>=248)u.clipped++;
+                if(k>=4*W&&k%(4*W)>0)u.contour+=
+                  (light(b,k-4)-y)**2+(light(b,k-4*W)-y)**2;
+              }
+            }
+            const state=({sum,clipped,contour})=>({luma:sum/N,brightFraction:clipped/N,
+              adjacentRMS:Math.sqrt(contour/(2*(W-1)*(H-1)))});
+            difference={mae:s/(3*N),rms:Math.sqrt(energy/(3*N)),peak,changed:changed/N,
+              ge6:strong/N,off:state(summary[0]),on:state(summary[1])};
+            delete lab.control;
+          }
+        }
         const url=r.domElement.toDataURL('image/webp',.965);
         if(gl.getError()||gl.isContextLost()||!url.startsWith('data:image/webp;base64,')||
             world.landscape?.stats.failed||world.landscape?.pending)throw Error('Incomplete frame');
-        return {w:f.w,h:f.h,samples:f.samples,main:f.triangles,secondary:f.sequence.triangles,
+        return {difference,w:f.w,h:f.h,samples:f.samples,main:f.triangles,secondary:f.sequence.triangles,
           camera:[...c.position.toArray(),...c.quaternion.toArray(),c.fov,c.aspect],
           aperture:film.aperture,focus:film.distance,fluff:f.fluff,bytes:url.split(',')[1]};
       },{key,pose,change,setting});
