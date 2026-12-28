@@ -1,3 +1,4 @@
+import {shoulder} from './shoulder.js';
 import {fingering} from './fingering.js';
 import {storage as residency} from './storage.js';
 import {marbling} from './objects/resin.js';
@@ -96,6 +97,8 @@ export async function build(renderer,makeScene,progress) {
   state.displayGain={value:groups.find(o=>o.material.userData.screen).material.emissiveIntensity};
   performance.mark('geometryReady');
   const vertices=transport(groups,new Uint8Array(bytes),sun.samples);
+  state.shoulder={value:shoulder(groups)};
+  state.lip={value:1};
   diffuseSeeds(groups);
   const total=groups.reduce((n,o)=>n+o.geometry.index.count/3,0);
   for(const material of new Set(groups.map(o=>o.material))){

@@ -1,16 +1,16 @@
+import {porcelain} from './shoulder.js';
 import {bark} from './chip.js';
 import {craft,brdf,finish} from './shared.js';
 
-export function kilnShader(s,component){
-  if(!['stoneware','cork','brew','bubble'].includes(component))return;
-  craft(s);
-  if(component==='stoneware'){
-    s.fragmentShader='uniform float inclusionDepth;uniform sampler2D glazeField;\n'+s.fragmentShader;
-    brdf(s,`
-      vec3 p=(vRoom-vec3(.15,.77,-1.39))*1000.;
+// Reuse the same inclusions, coating, colour and waviness on the reflected
+// wall. The second evaluation occurs after a branch in a ray traversal, so
+// the reflected footprint uses explicit LODs instead of screen derivatives.
+function coat(bent){
+  const code=`
+    vec3 enamel(vec3 p,vec3 geoWorld,vec3 incident,float glaze,float rim,
+                out float roughnessFactor,out vec3 bump){
       vec3 d,d2,undulation;
       vec2 tide=mineral(glazeField,p/181.7+vec3(.1,.1,.31),geoWorld,d2);
-      float glaze=smoothstep(.028,.936,craftUV.x);
       float wheel=1.-smoothstep(44.,50.,length(p.xz));
       float trail=wheel*(.38*sin(2.4*p.y+.6*tide.g+.09*p.x)+.45*sin(p.y*.87+.13*p.z));
       // Keep the glossy surface fixed. Only the inclusions in the body
@@ -20,9 +20,9 @@ export function kilnShader(s,component){
         1.85*cos(.088*p.z+.083*p.x)+.81*sin(.19*p.x-.038*p.y),
         1.46*sin(.133*p.x-.064*p.y)+.64*sin(.226*p.y+.069*p.z));
       vec2 flakes=mineral(glazeField,warp/47.3,geoWorld,d);
-      float pool=craftUV.y+.27*(tide.g-.5)+.162*(flakes.g-.5)+.038*trail;
+      float pool=rim+.27*(tide.g-.5)+.162*(flakes.g-.5)+.038*trail;
       float sheet=clamp(.175+.125*pool,.04,.31)*glaze;
-      vec3 transmitted=refract(normalize(vRoom-cameraPosition),geoWorld,1./1.51);
+      vec3 transmitted=refract(incident,geoWorld,1./1.51);
       vec3 tangentRay=transmitted-geoWorld*dot(transmitted,geoWorld);
       vec3 inclusion=mix(p,warp+sheet*tangentRay/max(.68,-dot(transmitted,geoWorld)),inclusionDepth);
       vec2 speck=mineral(glazeField,inclusion/47.3,geoWorld,undulation);
@@ -37,10 +37,47 @@ export function kilnShader(s,component){
       milky=mix(milky,vec3(.394,.202,.091),breakage*.753);
       milky=mix(milky,vec3(.217,.09,.036),.78*iron);
       vec3 colour=mix(biscuit,milky,glaze);
-      diffuseColor.rgb=mix(vec3(.61,.63,.51),mix(colour,vec3(.043,.014,.006),fire),surface);
+      vec3 result=mix(vec3(.61,.63,.51),mix(colour,vec3(.043,.014,.006),fire),surface);
       float filmWear=smoothstep(.089,.415,.5-flakes.r);
       roughnessFactor=mix(.811,.192+.092*(tide.g-.5)+.082*(flakes.g-.5)+.082*filmWear,glaze);
-      normal=normalize(normal+mat3(viewMatrix)*(d*mix(.757,.128,glaze)+d2*.129)*detail);
+      bump=(d*mix(.757,.128,glaze)+d2*.129)*detail;
+      return result;
+    }
+  `;
+  if(!bent)return code;
+  return `
+    vec2 filtered(sampler2D tex,vec3 p,vec3 ng,out vec3 slope,float level){
+      vec3 a=ng*ng;
+      a*=a;
+      a/=max(.00001,a.x+a.y+a.z);
+      vec4 x=textureLod(tex,p.zy+vec2(.013,.28),level);
+      vec4 y=textureLod(tex,p.xz+vec2(.472,.08),level);
+      vec4 z=textureLod(tex,p.xy+vec2(.19,.28),level);
+      vec3 m=a.x*vec3(0.,x.b-.502,x.g-.502)+a.y*vec3(y.g-.502,0.,y.b-.502)+a.z*vec3(z.g-.502,z.b-.502,0.);
+      slope=m-ng*dot(m,ng);
+      return x.ra*a.x+y.ra*a.y+z.ra*a.z;
+    }
+  `+code.replaceAll('mineral(','filtered(')
+    .replace('geoWorld,d2);','geoWorld,d2,.41);')
+    .replace('geoWorld,d);','geoWorld,d,1.38);')
+    .replace('geoWorld,undulation);','geoWorld,undulation,1.38);');
+}
+
+export function kilnShader(s,component){
+  if(!['stoneware','cork','brew','bubble'].includes(component))return;
+  craft(s);
+  if(component==='stoneware'||component==='brew'){
+    const bent=component==='brew';
+    s.fragmentShader='uniform float inclusionDepth;uniform sampler2D glazeField;\n'+
+      s.fragmentShader.replace('void main() {',coat(bent)+'\nvoid main() {');
+  }
+  if(component==='stoneware'){
+    brdf(s,`
+      vec3 p=(vRoom-vec3(.15,.77,-1.39))*1000.;
+      float glaze=smoothstep(.028,.936,craftUV.x);
+      vec3 reliefGlaze;
+      diffuseColor.rgb=enamel(p,geoWorld,normalize(vRoom-cameraPosition),glaze,craftUV.y,roughnessFactor,reliefGlaze);
+      normal=normalize(normal+mat3(viewMatrix)*reliefGlaze);
     `);
     finish(s,`
       float vis=smoothstep(.005,.26,received.g);
@@ -85,6 +122,8 @@ export function kilnShader(s,component){
   }
   if(component==='brew'||component==='bubble'){
     s.fragmentShader=`
+    ${porcelain}
+    uniform float lip;
     uniform sampler2D cremaField;
     uniform float optics;
     // Unpolarised Fresnel between air and a water-based solution.
@@ -160,6 +199,42 @@ export function kilnShader(s,component){
       float proj=coffeeValid*mix(1.,good,projectRay);
       vec3 outside=totalSpecular*f/max(.04,fresnel.r)+gables(vRoom,R,.072)*f*.11;
       vec3 dry=vec3(.118,.14,.105)*(.21+.66*clamp(reach*.1,.0,1.));
+      if(lip*optics>0.&&projectRay>.0){
+        vec3 origin=vec3(p.x,airHeight,p.y);
+        float t;
+        float gap=lipTrace(origin,R,t);
+        border=smoothstep(-.121,.121,gap);
+        if(R.y<=0.)dry=volume;
+        else if(gap<.121){
+          vec3 point=origin+t*R;
+          float ir=length(point.xz);
+          vec4 at=cupLookup(point,ir);
+          vec3 light=mix(vec3(.4),4.*at.rgb,gi);
+          // Numerical gradient of the same chart. The tangential
+          // derivative matters for the potter's uneven upper lip.
+          vec3 b=vec3(0.,.244,0.);
+          float a=(cupLookup(point+b,ir).a-cupLookup(point-b,ir).a)/.488;
+          vec2 axisR=point.xz/max(.0001,ir);
+          vec3 along=.606*vec3(-axisR.y,0.,axisR.x);
+          float around=(cupLookup(point+along,ir).a-cupLookup(point-along,ir).a)/1.212;
+          vec3 inner=normalize(vec3((a-1.)*axisR.x,a,(a-1.)*axisR.y)+along*(around/.606));
+          vec3 location=point+vec3(0.,79.53,0.);
+          vec3 slopeIn;
+          float glossIn;
+          float roll=-smoothstep(.025,.95,inner.y);
+          vec3 ceramic=enamel(location,inner,R,1.,roll,glossIn,slopeIn);
+          vec3 sideN=normalize(inner+slopeIn);
+          vec3 other=reflect(R,sideN);
+          float nv=clamp(-dot(sideN,R),0.,1.);
+          float fres=.04+.96*pow(1.-nv,5.);
+          vec3 specIn=.24*gables(vRoom+.001*t*R,other,glossIn);
+          #ifdef USE_ENVMAP
+            specIn+=getIBLRadiance(mat3(viewMatrix)*(-R),mat3(viewMatrix)*sideN,glossIn);
+          #endif
+          dry=.96*ceramic*light+vec3(.038,.028,.018)*smoothstep(4.47,11.47,point.y)
+            +fres*specIn*smoothstep(.005,.26,light.g);
+        }
+      }
       vec3 spec=mix(dry*f,outside,border);
       spec=mix(spec,inside*f,proj*mix(1.,border,projectRay));
       outgoingLight+=(volume*(1.-f)-totalDiffuse)-totalSpecular;
@@ -181,6 +256,11 @@ export function kilnShader(s,component){
       float height=1000.*(vRoom.y-.84953);
       float side=height+across(p,40.6,R)*R.y;
       float apertureWeight=smoothstep(9.,12.,side);
+      if(lip*optics>0.){
+        float distanceIn;
+        float clearance=lipTrace(vec3(p.x,height,p.y),R,distanceIn);
+        apertureWeight=smoothstep(-.16,.16,clearance);
+      }
       vec3 angular=totalSpecular*firstSurface/max(.04,fresnel.r);
       vec3 reflectance=angular+firstSurface*gables(vRoom,R,.076)*.24;
       vec3 occluded=mix(vec3(.024,.006,.002),vec3(.18,.17,.13),smoothstep(.0,3.,side));

@@ -12,7 +12,7 @@ export async function studio(task,width=832,height=520,options={}){
      const path=new URL(req.url,'http://127.0.0.1').pathname;
      const file=resolve(root,'.'+path+(path.endsWith('/')?'index.html':''));
      if(!file.startsWith(root+'/')||req.method!=='GET')throw Error('wrong path');
-     const t={'.js':'text/javascript','.html':'text/html','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.bin':'application/octet-stream','.png':'image/png'}[extname(file)];
+     const t={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.bin':'application/octet-stream','.png':'image/png'}[extname(file)];
      if(!t)throw Error('unexpected extension '+path);
      const b=await readFile(file);res.writeHead(200,{'Content-Type':t,'Content-Length':b.length});res.end(b);
    }catch(e){console.error(e.message);res.writeHead(500).end()}
