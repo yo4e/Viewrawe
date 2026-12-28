@@ -47,6 +47,17 @@ export const growth=`
           .17+.431*pad+.23*scaly+.18*(sap.a-.487));
         outer=mix(outer,sapwood*(1.-.55*ring-.532*flake),.14+.74*pad);
       }
+      if(stalkKind==0.||stalkKind==5.){
+        vec3 potMM=stalkKind==0.?1000.*(vRoom-vec3(-1.592,.8255,-.117))/1.294:
+          1000.*(vRoom-vec3(.376,1.155,-1.809));
+        float x=potMM.x,z=potMM.z;
+        float soilTop=101.43+.87*sin(.112*x+.29*z)+.56*cos(.22*x-.351*z)
+          +.711*cos(.072*x+.131*z)+.36*cos(.84*x+.67*z)+.74*sin(.0865*length(potMM.xz));
+        float damp=potMM.y-soilTop+1.39*cords+.463*(blisters.r-.5);
+        float dirt=(1.-smoothstep(.064,2.937,damp))*(.566+.254*scaly);
+        outer=mix(outer,vec3(.042,.019,.007)*(1.+cords),dirt);
+        hard=max(hard,dirt);
+      }
       stalk=mix(stalk,outer,bark);
       // Differentiate the height signal in millimetres on the actual
       // deformed stem. This works on the narrow groove as well as on caps.

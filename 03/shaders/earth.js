@@ -15,6 +15,38 @@ const soil=`
       else if(type<2.5)grit=mix(vec3(.044,.019,.005),vec3(.306,.142,.044),depth);
       grit*=.54+.81*craftUV.y;
     }
+    vec3 pmm=1000.*vRoom;
+    vec4 clump=texture2D(areoleField,pmm.xz/76.23);
+    vec2 warpSoil=.83*vec2(bark.x-.533,granite.r-.495)+2.73*vec2(clump.b-.5,clump.a-.5);
+    vec4 fines=texture2D(areoleField,(pmm.xz+warpSoil)/21.81);
+    vec4 cells=texture2D(areoleField,(pmm.zx-.376*warpSoil)/48.93);
+    vec3 chips;
+    vec2 dust=mineral(corkField,pmm*.241,geoWorld,chips);
+    float vein=smoothstep(.206,.761,fines.r+.183*(cells.a-.5)+.42*(dust.r-.5));
+    float erosion=smoothstep(.31,.83,.69*clump.a+.411*cells.a+.31*(granite.g-.5));
+    float cover=1.-smoothstep(.108,.697,max(length(dFdx(pmm)),length(dFdy(pmm))));
+    vec3 crack=vec3(fines.g-.5,.0,fines.b-.5)+.59*vec3(cells.b-.5,0.,cells.g-.5);
+    crack-=dot(crack,geoWorld)*geoWorld;
+    if(type<.5){
+      float occluded=clamp(.45*vein+.43*cells.r+.496*(dust.r-.5),0.,.791);
+      grit*=1.-occluded*detail*erosion;
+      float layer=.69+1.57*(cells.a-.5)+.918*(fines.a-.5)+.864*(dust.r-.5);
+      grit*=max(.217,layer);
+      body+=cover*(1.542*chips-1.29*crack*erosion);
+    }else if(type>3.5){
+      float hue=craftUV.y;
+      float factor=clamp(.619*hue+.381*depth+.436*(fines.a-.5),.0,1.);
+      if(type<4.5)grit=mix(vec3(.015,.005,.002),vec3(.152,.069,.028),factor*factor);
+      else if(type<5.5)grit=mix(vec3(.077,.028,.01),vec3(.403,.203,.071),factor);
+      else if(type<6.5)grit=mix(vec3(.146,.092,.052),vec3(.654,.611,.464),factor);
+      else grit=mix(vec3(.046,.018,.005),vec3(.244,.098,.036),factor);
+      grit*=clamp(.624+.74*granite.r+.576*(sand.r-.5),.39,1.57);
+    }
+    float white=step(.5,type)*(1.-step(1.5,type))+step(5.5,type)*(1.-step(6.5,type));
+    float dry=clamp(.56+.81*(granite.g-.51)+.394*(dust.g-.52),.24,.931);
+    float pockets=smoothstep(.314,.792,dust.r+.251*(granite.r-.518));
+    grit*=mix(vec3(.879+.39*(dust.r-.5)),vec3(1.,.937,.836)*(.36+.93*dry-.42*pockets),white);
+    body+=chips*(.47+1.392*white)*cover;
     diffuseColor.rgb=mix(diffuseColor.rgb,grit,surface);
     normal=normalize(normal+mat3(viewMatrix)*(body*.38+fineDirt*.694+coarse*.419)*detail);
     roughnessFactor=clamp(.909-.154*granite.g+.078*moss,.541,.986);
@@ -83,10 +115,10 @@ const colour=`
     roughnessFactor=mix(roughnessFactor,.239+.086*dust+.104*iron+.071*loss,applied);
 `;
 export function earth(s,key){
-  if(!['clay','oxide','soil'].includes(key))return;
+  if(!['clay','oxide','soil','loam'].includes(key))return;
   craft(s);
-  s.fragmentShader='uniform sampler2D corkField,glazeField,patinaField;\n'+s.fragmentShader;
-  if(key==='soil'){
+  s.fragmentShader='uniform sampler2D corkField,glazeField,patinaField,areoleField;\n'+s.fragmentShader;
+  if(key==='soil'||key==='loam'){
     brdf(s,soil);
     finish(s,`outgoingLight-=.882*totalSpecular;`);
     return;
