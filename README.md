@@ -1,6 +1,6 @@
 # Viewrawe　屋根裏の光
 
-**[書斎に入る](https://yo4e.github.io/Viewrawe/)**　·　[19か所を見比べる](https://yo4e.github.io/Viewrawe/03/compare.html)　·　[スナップショット](docs/SNAPSHOTS.md)　·　[研究案内](docs/README.md)
+**[書斎に入る](https://yo4e.github.io/Viewrawe/)**　·　[19か所を見比べる](https://yo4e.github.io/Viewrawe/03/compare.html)　·　[スナップショット](docs/SNAPSHOTS.md)　·　[AI用リファレンス](docs/reference-03/)　·　[研究案内](docs/README.md)
 
 [![三角屋根の下、窓辺の机に鉛筆とノート、右手に毛布を掛けた椅子](docs/plates-03/03/attic.webp)](https://yo4e.github.io/Viewrawe/)
 
@@ -13,6 +13,12 @@ Viewrawe（ビューロー）は、部屋の入口から紙一枚の厚みまで
 | [![図鑑の表紙と、両側の耳当てが落とす影](docs/plates-03/stages/94-folded.webp)](https://yo4e.github.io/Viewrawe/?view=folded) | [![六角軸の削り面と芯の摩耗](docs/plates-03/03/tip.webp)](https://yo4e.github.io/Viewrawe/?view=tip) |
 | [窓の映る珈琲](https://yo4e.github.io/Viewrawe/?view=coffee) | [毛布の編み目](https://yo4e.github.io/Viewrawe/?view=loops) |
 | [![カップの内壁に沿って持ち上がる液面](docs/plates-03/03/coffee.webp)](https://yo4e.github.io/Viewrawe/?view=coffee) | [![重なった糸と毛羽](docs/plates-03/03/loops.webp)](https://yo4e.github.io/Viewrawe/?view=loops) |
+
+## 実験03を手本に、別の場所をつくる
+
+[AIに渡す依頼文](docs/reference-03/Viewrawe-03-Reference.md)の空欄に、作りたい場所を入れてください。[使い方と作例](docs/reference-03/)では、カップの持ち手やコーヒーに映る窓が実験02からどう変わったかを、同じ構図で見比べられます。
+
+**[画像8枚と依頼文をダウンロード（ZIP・1.9 MB）](https://yo4e.github.io/Viewrawe/docs/reference-03/Viewrawe-03-Reference.zip)**
 
 ## 書斎での操作
 

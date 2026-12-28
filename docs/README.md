@@ -1,6 +1,6 @@
 # Viewrawe　研究案内
 
-[書斎に入る](https://yo4e.github.io/Viewrawe/)　·　[スナップショット](SNAPSHOTS.md)　·　[リポジトリの入口](../README.md)
+[書斎に入る](https://yo4e.github.io/Viewrawe/)　·　[スナップショット](SNAPSHOTS.md)　·　[実験03のリファレンスパック](reference-03/)　·　[リポジトリの入口](../README.md)
 
 ## 何を調べているのか
 
