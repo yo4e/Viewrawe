@@ -31,7 +31,8 @@ export async function studio(task,width=832,height=520,options={}){
     const route=options.route??'/03/?lab';
     page.on('response',r=>{if(!r.ok()&&r.status()>=400)errors.push([r.status(),r.url()].join(' '))});
     await page.goto(origin+route,{timeout:90000,waitUntil:'domcontentloaded'});
-    if(route.includes('lab'))await page.waitForFunction(()=>window.lab?.stats.done,null,{timeout:70000});
+    if(options.ready)await page.locator(options.ready).first().waitFor({state:'attached',timeout:70000});
+    else if(route.includes('lab'))await page.waitForFunction(()=>window.lab?.stats.done,null,{timeout:70000});
     else await page.locator('#loading.done').waitFor({state:'attached',timeout:70000});
     await task(page,origin);
     if(errors.length)throw Error(errors[0]);

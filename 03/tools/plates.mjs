@@ -1,7 +1,7 @@
 // Real renderer output for the public comparison page. Render just one
 // experiment at a time, through its own main.js, lights, lens and display.
 // Arguments: 02|03  output-folder  [optional space-separated view ids].
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,rename} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -13,12 +13,22 @@ const [version,directory,...pick]=process.argv.slice(2);
 const order=Object.values(sections).flat();
 assert.ok(['02','03'].includes(version)&&directory);
 for(const [key,index] of plates)assert.equal(order[index],key);
-const keys=pick.length?pick:plates.map(v=>v[0]);
+const extras=pick[0]==='--extras';
+if(extras)assert.ok(version==='03'&&pick.length===1);
+const main=plates.map(v=>v[0]);
+const keys=extras?order.filter(k=>!main.includes(k)):pick.length?pick:main;
+assert.equal(new Set(keys).size,keys.length);
 for(const k of keys)assert.ok(Object.hasOwn(views,k),k);
-const width=1440,height=900;
+const [width,height]=extras?[960,600]:[1440,900];
 const dest=join(directory,version);
 await mkdir(dest,{recursive:true});
 const log=[];
+const suffix=pick.length?(extras?'-extras':'-'+pick.join('-')):'';
+const file=join(directory,'capture-'+version+suffix+'.json');
+const save=async(path,data)=>{
+  await writeFile(path+'.new',data);
+  await rename(path+'.new',path);
+};
 await studio(async page=>{
   for(const key of keys){
     const pose=views[key][1];
@@ -59,11 +69,11 @@ await studio(async page=>{
     assert.equal(shot.samples,key==='attic'?24:48);
     const bytes=Buffer.from(shot.image,'base64');
     delete shot.image;
-    assert.ok(bytes.length>6500,key);
-    await writeFile(join(dest,key+'.webp'),bytes);
+    assert.ok(bytes.length>(extras?2400:6500),key);
+    await save(join(dest,key+'.webp'),bytes);
     log.push({version,key,pose,...shot,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
+    await save(file+'.partial',JSON.stringify(log,null,1)+'\n');
     console.log(version,key,bytes.length,shot.samples,Math.round(shot.time)+' ms',shot.tiles?.join(',')||'');
   }
 },width,height,{route:'/'+version+'/?lab',live:process.env.LIVE==='1'});
-const suffix=pick.length?'-'+pick.join('-'):'';
-await writeFile(join(directory,'capture-'+version+suffix+'.json'),JSON.stringify(log,null,1)+'\n');
+await rename(file+'.partial',file);
