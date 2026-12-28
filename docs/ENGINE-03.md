@@ -1,6 +1,6 @@
 # 実験03　描画の流れと追試
 
-[画像と実測](REPORT-03.md)　·　[段階別の制作記録](../03/tools/README.md)　·　[計算用の入力と照合](../03/tools/BAKE-512.md)　·　[素材](../SOURCES.md)
+[画像と実測](REPORT-03.md)　·　[FPSとデータ量](MEASURE-03.md)　·　[段階別の制作記録](../03/tools/README.md)　·　[計算用の入力と照合](../03/tools/BAKE-512.md)　·　[素材](../SOURCES.md)
 
 **作業中。** 03の各部品と試作結果を再検討するための案内。高密度の照明と公開用の比較画像はまだ揃っていない。
 
@@ -30,6 +30,16 @@
 3. 表示時は集約した頂点に光を渡してから、葉の縁を細分する。面積を増やす鉢土などを組み込む場合は、書き出し前のモデルを変更して照明を再計算する。遮蔽用の板や反射の収録地点も見直す。
 4. 反射用の撮影は検証用ツリーで行う。`node 03/tools/probe.mjs` はそのツリーの `03/light/` に書き込む。元の計算場所や公開版を上書きしない。対応する照明を揃えた後で、カメラを回して撮影地点の切り替わりを確認する。
 
+### 配信したデータをブラウザで照合する
+
+[512-R の復元と局所の照明計算](../03/tools/RECOVERY.md) で形状を確定し、書き出した `augmented.dat` を照合の基準にする。図鑑の表紙と鉢の変更点だけを計算した場合でも、配信ファイルの位置は更新する必要がある。
+
+[edition.py](../03/tools/edition.py) は公開済みの [03 プレビュー](https://github.com/yo4e/Viewrawe/commit/1819b4b7041385c4ff14266868a350a8915f2b5b) との差分から、変更がある JS の [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap) と、照明などのファイル名に追加する版を生成する。新しいモジュールは先に Git の管理対象にする。`03/index.html` を正本にして、同じ内容の `03-preview/index.html` も書く。Git 履歴が必要なのは版を作り直す時だけで、試遊は静的な HTTP 配信で動作する。
+
+1. CPU で用意した 13 個のファイルを `03/light/` に入れた後、`python3 -B 03/tools/edition.py --write` で版を更新する。反射を再撮影した後と視点一覧を更新した後にも行う。書き込みなしなら `python3 -B 03/tools/edition.py`。
+2. `node 03/tools/alignment.mjs "$D/augmented.dat" "$D/local.json"` を実行する。公開後は別のファイル名で `--live` を追加する。[照合プログラム](../03/tools/alignment.mjs) が `03-preview/` で実際の HTML と JS を開き、位置、法線、全インデックス、頂点照明、展開した日射を描画の組ごとに比較する。配信する照明 26 ファイルの URL の版も照合する。
+3. この検査では `?lab&retain&facets&view=eye` を指定し、CPU 側の配列を解放せず、葉の縁を細分する直前の対応を調べる。通常の描画での見え方や速度は別途調べる。`node 03/tools/journey.mjs --preview --live` は検査用のパラメータを付けずに Chrome で書斎に入り、視点一覧や移動、ズーム、計測欄などを操作する。縦長画面とタッチの模擬には `--touch` を追加する。
+
 ## 画像比較の手順
 
 比較の入口は [compare.html](../03/compare.html)。読み込むのは表示用のJS、一覧のサムネイルと選択した場所の2枚。左を02、右を03とし、ドラッグ、矢印キー、単独表示で切り替える。失敗した組はやり直せる。URLの `?view=tip` などの値は[19地点の表](../03/plates.js)から選ぶ。比較画面の画像を3D空間の背景には使わない。
@@ -41,6 +51,7 @@
 ```sh
 python3 -B 03/tools/test_bake.py
 python3 -B 03/tools/check_bake.py
+node 03/tools/instruments.mjs
 node 03/tools/compare.mjs
 ```
 
@@ -56,11 +67,13 @@ set -eu
 mkdir "$CAPTURE"
 node 03/tools/plates.mjs 02 "$CAPTURE"
 node 03/tools/plates.mjs 03 "$CAPTURE"
+node 03/tools/plates.mjs 03 "$CAPTURE" --extras
 node 03/tools/matchplates.mjs "$CAPTURE" > "$CAPTURE/verified.csv"
 ```
 
 - [撮影](../03/tools/plates.mjs) は両版の実装に同一のカメラ指定を渡す。1440 × 900、DPR 1、高精細。対象の視点で積算が完了してから、UIを重ねていないキャンバスから WebP を記録する。撮影ごとにカメラと画角、カメラから合焦面までの距離、光線数、ファイルのSHA-256などを残す。
 - [照合](../03/tools/matchplates.mjs) は全地点の順序、カメラの位置と向き、縦画角、縦横比、画素数、積算回数、ファイルの大きさとハッシュを検査する。手前の切断面は02で9 mm、03で5.5 mm。合焦距離と露出は形状・測光の結果で異なり得る。単一手法の差を測るときは同じ版で条件を一つずつ切り替える。
+- `--extras` は視点一覧の残り 23 地点を 960 × 600 で記録する。全 42 地点が揃ったら Pillow のある環境で `python3 -B 03/tools/gallery.py "$CAPTURE"` を実行する。[一覧用の生成処理](../03/tools/gallery.py) は 03 の撮影記録を照合し、`03/views.webp` を更新する。比較に使う 19 組だけを高解像度で配信する。
 - 別に目視で構図が遮られていないか、材質が白く飛んでいないかを確認する。圧縮前の測定値を画像から逆算しない。現時点でこの撮影と比較ページの実ブラウザ検査は未完了。
 
 ## 次の検証
