@@ -5,6 +5,10 @@ export function lampFinish(s,key){
   craft(s);
   s.fragmentShader='uniform sampler2D patinaField,glazeField;\n'+s.fragmentShader;
   if(key==='cased'){
+    const varying='varying vec4 vLining;varying vec3 vSpread;\n';
+    s.vertexShader='attribute vec4 diffuser;attribute vec3 diffuserSlope;\n'+varying+
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLining=diffuser;vSpread=diffuserSlope;');
+    s.fragmentShader='uniform float opal;\n'+varying+s.fragmentShader;
     brdf(s,`
       vec3 p=(vRoom-vec3(-.83,1.103,-1.417))*1000.;
       float h=craftUV.y,x=p.x;
@@ -30,12 +34,46 @@ export function lampFinish(s,key){
       diffuseColor.rgb=mix(vec3(.062,.042,.029),seedColour,emerald);
       normal=normalize(normal+mat3(viewMatrix)*(ripple*.028+vec3(.0029*stria,.0016*sin(h*.37+x*.069),0.))*detail);
       roughnessFactor=mix(.334,.122+.019*seed.g,emerald)+.084*bubble;
+      // Cased glass. The opal lining spreads the incident light. Through
+      // the outer glaze we see a slightly shifted point on that lining.
+      // Follow the transmitted direction and use the first derivative of
+      // the spread field to approximate the change in incident energy.
+      vec3 eyeGlass=inverseTransformDirection(normalize(vViewPosition),viewMatrix);
+      float mu=clamp(dot(geoWorld,eyeGlass),0.,1.);
+      float eta=1.52;
+      float ct=sqrt(max(.001,1.-(1.-mu*mu)/(eta*eta)));
+      float rs=(mu-eta*ct)/(mu+eta*ct);
+      float rp=(ct-eta*mu)/(ct+eta*mu);
+      float escapeGlass=1.-.5*(rs*rs+rp*rp);
+      vec3 tangentV=eyeGlass-geoWorld*mu;
+      float gauge=vLining.w;
+      vec3 lateral=-(.71*gauge/(eta*ct))*tangentV;
+      float fluxShift=exp(clamp(dot(vSpread,lateral),-.34,.34));
+      vec3 whiteOpal=vLining.rgb*vec3(.146,.171,.194);
+      // The optical depths refer to the whole wall in mm. The physical
+      // split between the clear coat and opal is an assumed fraction.
+      float cord=.60*stria+.37*sin(.08*x-.24*h+1.91*seed.g);
+      float wall=gauge+.812*rolled+.30*edge+detail*(.109*cord+.207*(seed.g-.5));
+      vec3 beer=exp(-vec3(1.145,.507,.676)*wall/ct);
+      vec3 throughGlass=vec3(.613,.782,1.18)*beer*fluxShift*whiteOpal;
+      vec3 opalGlow=mix(whiteOpal,throughGlass,emerald)*escapeGlass;
+      totalEmissiveRadiance=mix(totalEmissiveRadiance,opalGlow,opal);
+      // Gentle draw streaks in the coloured layer, with smooth turnoff
+      // as their projected frequency exceeds the pixel footprint.
+      float weavePhase=.873*x-.078*h+.18*sin(.207*h)+.11*cord;
+      float sampleGlass=1.-smoothstep(1.2,3.7,fwidth(weavePhase));
+      vec3 shear=vec3(.0016*cord+sampleGlass*.00186*cos(weavePhase),.00142*sin(.148*h+.7*cord),0.);
+      normal=normalize(normal+opal*detail*emerald*mat3(viewMatrix)*shear);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.072,.048,.031),
+        vec3(.0045,.072,.036)*(.941+.058*cord+.128*(seed.r-.5)),emerald),opal);
+      roughnessFactor=mix(roughnessFactor,mix(.33,.099+.037*seed.g+.059*bubble,emerald),opal);
+
     `);
     finish(s,`
       vec3 reflection=(totalSpecular*1.215)*finish;
       // The integrated inner light replaces diffuse transport from the
       // nearby bulb. It is not added on top of the saturated direct term.
-      outgoingLight=totalEmissiveRadiance+totalDiffuse*mix(.18,.86,emerald)+reflection*mix(.26,1.,emerald);
+      outgoingLight=totalEmissiveRadiance+totalDiffuse*mix(.18,.86,emerald)+reflection*mix(.26,1.,emerald)*mix(1.,.913,opal);
     `);
   }else if(key==='bulb'){
     brdf(s,`

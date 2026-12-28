@@ -1,4 +1,5 @@
 import {horizon} from './horizon.js';
+import {casing} from './casing.js';
 import {growth} from './growth.js';
 import {margin} from './margin.js';
 import {section} from './leaf.js';
@@ -110,6 +111,8 @@ export async function build(renderer,makeScene,progress) {
     for(const mesh of groups)if(mesh.geometry.attributes.bladeMM)margin(mesh.geometry);
   }
   const vertices=groups.reduce((n,o)=>n+o.geometry.attributes.position.count,0);
+  for(const o of groups)if(o.material.userData.finish==='cased')casing(o.geometry);
+  state.opal={value:1};
   state.shoulder={value:shoulder(groups)};
   state.lip={value:1};
   state.tissue={value:1};
