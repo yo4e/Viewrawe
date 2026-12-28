@@ -125,7 +125,7 @@ vector<Pixel> illuminate(const vector<V>& field,const fs::path& out,const string
 struct Pose {const char *name;int side;V from,aim;float degrees;};
 const Pose views[]={
     {"sunlit",0,{.378f,1.332f,-1.758f},{.392f,1.256f,-1.79f},29},
-    {"pot_rim",0,{.321f,1.307f,-1.767f},{.357f,1.256f,-1.792f},27},
+    {"pot_rim",0,{.340f,1.316f,-1.801f},{.357f,1.256f,-1.795f},27},
     {"leaf_litter",0,{.403f,1.314f,-1.843f},{.402f,1.257f,-1.82f},31},
     {"shelf",1,{-1.519f,1.069f,-.056f},{-1.554f,.957f,-.113f},34},
     {"under_stem",1,{-1.546f,1.035f,-.105f},{-1.587f,.958f,-.084f},29},
