@@ -13,7 +13,7 @@ export function storage(groups,state,active){
   const textures=new Set();
   for(const {geometry:g,material:m} of groups){
     if(!m.userData.fuzz){
-      for(const key of ['normal','color','uv','pithCentre','insideFlux','opposite','fingertip','bladeMM']){
+      for(const key of ['normal','color','uv','pithCentre','insideFlux','opposite','fingertip','bladeMM','cane']){
         const attr=g.attributes[key];
         if(attr&&!attr.isInterleavedBufferAttribute)attr.onUpload(uploaded);
       }

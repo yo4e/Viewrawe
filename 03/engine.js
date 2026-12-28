@@ -1,3 +1,4 @@
+import {growth} from './growth.js';
 import {margin} from './margin.js';
 import {section} from './leaf.js';
 import {shoulder} from './shoulder.js';
@@ -93,6 +94,8 @@ export async function build(renderer,makeScene,progress) {
   const groups=compile(model);
   flitches(model,groups);
   fingering(groups);
+  for(const mesh of groups)if(mesh.material.userData.finish==='rib')growth(mesh.geometry);
+  state.bark={value:1};
   state.handling={value:1};
   state.monitor={value:1};
   state.displayLayer={value:1};

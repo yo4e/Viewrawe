@@ -1,3 +1,4 @@
+import {growth} from './growth.js';
 import {slab} from './tissue.js';
 import {heart} from './cordate.js';
 import {craft,brdf,finish} from './shared.js';
@@ -95,6 +96,9 @@ export function leaves(s,key){
   craft(s);
   s.fragmentShader='uniform sampler2D heartField,ribsField,areoleField,patinaField,glazeField;\n'+s.fragmentShader;
   if(key==='rib'){
+    s.vertexShader='attribute vec4 cane;varying vec4 vCane;\n'+
+      s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCane=cane;');
+    s.fragmentShader='uniform float bark; varying vec4 vCane;\n'+s.fragmentShader;
     brdf(s,`
       vec3 ribsBump;
       vec2 freckle=mineral(glazeField,vRoom*73.56,geoWorld,ribsBump);
@@ -102,9 +106,9 @@ export function leaves(s,key){
       float serial=craftUV.x;
       float stroke=mod(craftUV.y,1.)/.82;
       vec3 stalk=mix(vec3(.091,.196,.016),vec3(.257,.326,.047),.67*serial+.193*stroke);
-      float bark=1.-smoothstep(.0,.839,craftUV.y);
+      float stemBase=1.-smoothstep(.0,.839,craftUV.y);
       float seams=1.-smoothstep(.11,.203,abs(fract(stroke*19.+serial+sap.a*.13)-.5));
-      stalk=mix(stalk,vec3(.147,.073,.032),bark*(.423+.456*seams));
+      stalk=mix(stalk,vec3(.147,.073,.032),stemBase*(.423+.456*seams));
       if(craftUV.y>=3.&&craftUV.y<5.){
         float dry=clamp(.69*stroke+.53*serial+.117*sap.a,.0,.961);
         if(craftUV.y>=4.)dry=.64+.18*sap.r;
@@ -131,6 +135,7 @@ export function leaves(s,key){
         stalk=mix(stalk,vec3(.311,.328,.046),sheath*.743);
       }
       stalk*=1.+detail*(.518*(sap.a-.5)+.49*(freckle.x-.481));
+      ${growth}
       diffuseColor.rgb=mix(diffuseColor.rgb,stalk,surface);
       normal=normalize(normal+.236*detail*mat3(viewMatrix)*ribsBump);
     `);
