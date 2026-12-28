@@ -1,0 +1,78 @@
+{
+  "removed": [
+    {
+      "pot": "pothos",
+      "material": "soil",
+      "n": 10074,
+      "triangles": 19024,
+      "sha256": "3d97d94dd3d45f469825b60f73c01603e7b1672464c18372a79ab1271f3989ca",
+      "top": [
+        225,
+        3250
+      ]
+    },
+    {
+      "pot": "pilea",
+      "material": "soil",
+      "n": 10696,
+      "triangles": 20176,
+      "sha256": "48f5d0f58d27e3f56daabf92b8456ecf4dbe23b57b76a52062ad406dea0cea89",
+      "top": [
+        225,
+        3250
+      ]
+    },
+    {
+      "pot": "pilea",
+      "material": "rib",
+      "n": 9996,
+      "triangles": 19788,
+      "sha256": "7916835011a01cb7e6cf0fb549ba94f57af4b4629cc9019f7b75d12f9ce21c75"
+    }
+  ],
+  "inserted": [
+    {
+      "pot": "pothos",
+      "material": "soil",
+      "n": 28866,
+      "triangles": 56608,
+      "sha256": "ad9d11f4dea475509576eb7d1245029a8e36c822cebd6f997ae87a945d6b3dfe",
+      "top": [
+        225,
+        3250
+      ]
+    },
+    {
+      "pot": "pilea",
+      "material": "soil",
+      "n": 31216,
+      "triangles": 61216,
+      "sha256": "cbe8e49477f843fef16e5862c8b8e55916572cebaf4605e7315a2fb32f0a8973",
+      "top": [
+        225,
+        3250
+      ]
+    },
+    {
+      "pot": "pilea",
+      "material": "rib",
+      "n": 26580,
+      "triangles": 52956,
+      "sha256": "8a05ddeb9e136448af4856adfbeaa8eb43583386322e6387dd1ae77aac4b9762"
+    },
+    {
+      "pot": "pothos",
+      "material": "loam",
+      "n": 22924,
+      "triangles": 39188,
+      "sha256": "31c076e8d319320fe8c34498e5f0ba9a65df38e0a48370f3c3a90f506f0b675b"
+    },
+    {
+      "pot": "pilea",
+      "material": "loam",
+      "n": 23902,
+      "triangles": 40844,
+      "sha256": "e90c6803b9fffa7daa62cc502f378fdc0342bba03c4c9c740fe69ffc7d509643"
+    }
+  ]
+}

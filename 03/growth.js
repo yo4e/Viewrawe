@@ -11,7 +11,7 @@ export function growth(g){
     const v=uv.getY(i),start=i;
     let n=1;
     while(i+n<p.count&&uv.getY(i+n)===v)n++;
-    if(n<7||n>16)throw Error('Stem ring count');
+    if(n<7||n>48)throw Error('Stem ring count');
     let length=0;
     while(i+n<=p.count&&(i===start||uv.getY(i)>uv.getY(i-1))){
       axis.set(0,0,0);

@@ -93,7 +93,16 @@ function terrain(x,z){
   const b=.711*cos(.072*x+.131*z)+.36*cos(.84*x+.67*z);
   return soilY+(1.-smooth((r-33)/17))*(a+b)+.74*sin(r*.0865)-1.21*smooth((r-44)/7);
 }
-function compost(g,m){
+// A broken collar where the compacted soil meets the lower stem.
+// Keep the support lookup on the final triangle mesh, including grit.
+function collar(x,z,r){
+  if(r>9.5)return 0;
+  const a=Math.atan2(z-.26,x);
+  const foot=5.55+.39*sin(3*a+.72)+.31*cos(5*a);
+  const weight=1.-smooth((r-foot+.22)*.31);
+  return weight*(.868+.344*sin(4*a+.22)+.267*cos(7*a-.26)+.121*cos(x*3.17+z*1.29));
+}
+function compost(g,m,roots){
   const n=112,s=new Skin();
   let low=Array(n).fill(s.add(0,92,0));
   function strip(row){s.bridge(low,row);low=row}
@@ -104,11 +113,11 @@ function compost(g,m){
     const ring=repeat(n,(_,t)=>{
       const a=t*tau+.0027*sin(j*2.58+t*43.982);
       const x=r*cos(a),z=r*sin(a);
-      return s.add(x,terrain(x,z),z,0,.54);
+      return s.add(x,terrain(x,z)+(roots?collar(x,z,r):0),z,0,.54);
     });
     strip(ring);
   }
-  strip(Array(n).fill(s.add(0,terrain(0,0),0,0,.5)));
+  strip(Array(n).fill(s.add(0,terrain(0,0)+(roots?.868:0),0,0,.5)));
   const ground=mesh(g,m,soften(s.geometry()));
   ground.name='Soil bed';return ground;
 }
@@ -165,14 +174,14 @@ function grit(g,m,seed,ground){
   pieces.name='Perlite and bark';pieces.userData.grains=stones;
   return pieces;
 }
-export function containers(root,mat){
+export function containers(root,mat,roots=true){
   const dirt=material(mat,'soil','plain',0x402514,{roughness:.865});
   return supports.map(({p,scale,salt,kind},i)=>{
     const g=group(root,kind,...p);
     g.scale.setScalar(scale);
     const m=material(mat,salt?'clay':'oxide','ceramic',salt?0xc57347:0xd8c194,{roughness:salt?.772:.251});
     lathe(g,m,saucer,true,salt);lathe(g,m,salt?tuscan:glazed,false,salt);
-    const bed=compost(g,dirt);grit(g,dirt,821623+i*123,bed);
+    const bed=compost(g,dirt,roots&&kind==='Pilea');grit(g,dirt,821623+i*123,bed);
     return g;
   });
 }

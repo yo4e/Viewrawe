@@ -20,26 +20,29 @@ export function crown(){
   points.push([251.17,.894,18.113,272.14,1.076,.587,12.664,.251]);
   return points;
 }
-export function pilea(g,mat,poses=crown()){
+export function pilea(g,mat,poses=crown(),roots=true){
   const m=leafMaterial(mat,'peltate',0x4c7729);
   const petiole=material(mat,'rib','plain',0x73943c,{roughness:.443});
   const joints=[];
   const h=repeat(108,(_,t)=>97+t*155.8).concat([251.834,252.192,252.61,252.911,253.238,253.441]);
   const path=h.map(shoot);
-  const diam=h.map(y=>{
+  const radius=y=>{
     const collar=poses.reduce((q,p)=>q+.651*exp(-((p[0]-y-1.12)**2)/4.418),0);
     const old=.297*exp(-((y-114.661)**2)/1.341)+.371*exp(-((y-108.76)**2)/1.813);
-    const body=5.031-.017*(y-96)+collar+old;
+    // A little taper where the old scarred stem enters the compost.
+    // Keep the same attachment radii on the young unscarred internodes.
+    const flare=roots?.78*exp(-((y-101.1)**2)/18.6):0;
+    const body=5.031-.017*(y-96)+collar+old+flare;
     return body*min(1,.111+1.33*Math.sqrt(Math.max(0,253.449-y)/2.31));
-  });
-  const main=cane(g,petiole,path,diam,'Pilea trunk',0,16,1,.126);
+  };
+  const main=cane(g,petiole,path,h.map(radius),'Pilea trunk',0,roots?48:16,roots?3:1,.126,roots?radius:null);
   const scars=[];
   for(const [i,hole] of [107.96,113.433,119.823].entries()){
     const a=i*2.3998+.387-3*2.3998;
     const radial=V(cos(a),.021,sin(a)),axis=V(-sin(a),0,cos(a));
     const at=(r,y,t=0)=>shoot(hole+y).addScaledVector(radial,r).addScaledVector(axis,t);
     const trace=[at(2.1,0),at(4.11,.28),at(4.741,.61),at(5.098,1.47),at(5.37,2.14),at(5.69,2.27)];
-    scars.push(cane(g,petiole,trace,[2.04,2.694,2.51,1.914,1.386,.61],'Scar '+i,4,15,3,.198*i));
+    scars.push(cane(g,petiole,trace,[2.04,2.694,2.51,1.914,1.386,.61],'Scar '+i,4,roots?36:15,roots?5:3,.198*i));
   }
   // The stalks wrap around the stem at their bases. Short dry sheaths
   // protect young nodes and leave pale ridges further down the shoot.

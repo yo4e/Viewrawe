@@ -80,7 +80,7 @@ export function coin(g,m,idx,centre,yaw,tilt,roll,r,seed){
 
 // Transport a rib across each station without spinning it when the
 // tangent happens to be vertical. Control point spacings need not match.
-export function cane(g,m,path,radii,name,kind=0,n=11,per=4,seed=0){
+export function cane(g,m,path,radii,name,kind=0,n=11,per=4,seed=0,profile=null){
   const s=new Skin();
   const curve=new T.CatmullRomCurve3(path);
   const count=(path.length-1)*per;
@@ -91,7 +91,7 @@ export function cane(g,m,path,radii,name,kind=0,n=11,per=4,seed=0){
     if(!across)across=V().crossVectors(dir,abs(dir.y)>.89?V(1,0,0):V(0,1,0)).normalize();
     else across.addScaledVector(dir,-dir.dot(across)).normalize();
     const axis=V().crossVectors(across,dir);
-    const q=i/per,k=min(path.length-2,floor(q)),r=mix(radii[k],radii[k+1],q-k);
+    const q=i/per,k=min(path.length-2,floor(q)),r=profile?profile(p.y):mix(radii[k],radii[k+1],q-k);
     const v=kind===5?kind+q/16:kind+t*.82;
     const cue=kind===5?exp(-((min(1.,abs(q-Math.round(q)))*8)**2)):0;
     rings.push(repeat(n,(_,j)=>{

@@ -1,3 +1,4 @@
+import {augment} from './augment.js';
 import {fitPads} from './objects/load.js';
 import {scraps} from './objects/curls.js';
 import {harvest} from './objects/wheat.js';
@@ -45,7 +46,8 @@ function station(root,mat,landscape){
   flora(group(top,'Alpine flora',-831,0,-1136,.158),mat);
 }
 
-export function room(mat,pattern,solved,pages={}){
+export const finishedRoots=false;
+export function room(mat,pattern,solved,pages={},roots=finishedRoots){
   const root=new T.Group();
   const lib=bindery(mat);
   library(root,mat,lib);
@@ -64,12 +66,13 @@ export function room(mat,pattern,solved,pages={}){
   plaster(root,mat);skirting(root,mat);
   timbers(root,mat);
   pictures(root,mat,pages);
-  const [vine,coinPlant]=containers(root,mat);
-  pilea(coinPlant,mat);pothos(vine,mat);
+  const [vine,coinPlant]=containers(root,mat,roots);
+  pilea(coinPlant,mat,undefined,roots);pothos(vine,mat);
   harvest(vessel(root,mat).g,mat);
   boards(root,mat);
   fitPads(root);
   carpet(root,mat,pages.dyestuff??new T.Texture(),solved);
+  if(roots)augment(root,mat);
   root.updateMatrixWorld(true);
   const seal=root.getObjectByName('seal');
   const markCentre=seal.position.clone().set(0,0,0).applyMatrix4(seal.matrixWorld);

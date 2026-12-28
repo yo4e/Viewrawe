@@ -5,7 +5,12 @@ import * as T from '../../vendor/three.module.js';
 import {compile} from '../../src/cluster.js';
 import {model as assembled} from './model.mjs';
 import fs from 'node:fs';
-const model=assembled();
+import {createHash} from 'node:crypto';
+const args=process.argv.slice(2);
+const base=args.includes('--base'),revised=args.includes('--roots');
+const output=args.filter(a=>!['--base','--roots'].includes(a));
+if((base&&revised)||output.length!==1)throw Error('export.mjs PATH|--hash [--base|--roots]');
+const model=assembled(base?false:revised?true:undefined);
 model.traverse(o=>{
   if(!o.isMesh)return;
   for(const k of ['position','normal','uv']){
@@ -14,9 +19,21 @@ model.traverse(o=>{
   }
 });
 const groups=compile(model);
-const file=fs.openSync(process.argv[2],'w');
+const file=output[0]==='--hash'?null:fs.openSync(output[0],'wx');
+const hash=createHash('sha256');
 let count=0,tri=0;
-function put(a){fs.writeSync(file,a)}
+function put(a){
+  hash.update(a);
+  if(file!==null){
+    const b=Buffer.from(a.buffer,a.byteOffset,a.byteLength);
+    let written=0;
+    while(written<b.length){
+      const n=fs.writeSync(file,b,written,b.length-written);
+      if(!n)throw Error('Short write');
+      written+=n;
+    }
+  }
+}
 put(new Uint32Array([groups.length]));
 const labels={};
 for(const {geometry:g,material:m} of groups){
@@ -35,5 +52,6 @@ for(const {geometry:g,material:m} of groups){
   put(g.attributes.position.array);put(g.attributes.normal.array);
   put(new Uint32Array(g.index.array));
 }
-writePatches(put);writeCharts(put);fs.closeSync(file);
-console.log({batches:groups.length,vertices:count,triangles:tri,labels});
+writePatches(put);writeCharts(put);
+if(file!==null)fs.closeSync(file);
+console.log({sha256:hash.digest('hex'),batches:groups.length,vertices:count,triangles:tri,labels});
