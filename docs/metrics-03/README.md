@@ -6,8 +6,9 @@
 
 | 対象 | ファイル | 読み方 |
 | --- | --- | --- |
+| 新しいトップの自動画質 | [7 視点の集計](home/summary.csv)・[1,008 フレーム](home/frames.csv)・[通信](home/totals.csv) | [791b1a0](https://github.com/yo4e/Viewrawe/tree/791b1a0dae99b8c59468ce61ccbc4f97cd532719) を全景から測定。眼鏡への [直接入室](home/entry.json) は別試行 |
 | 入口、紙、カップなどの比較画像 | [comparison.csv](comparison.csv) | 02 と 03 の19組。視点、画角、ピント、画素数、画像の SHA-256 |
-| 窓の左右にある植物画 | [局所の更新](hanging-residual.csv)・[形状照合](hanging-local.json) | [掛け直し](../../03/tools/README.md#stage-95) の各反復で、照明値が前回からどれだけ変わったか |
+| 窓の左右にある植物画 | [局所の更新](hanging-residual.csv)・[反射](hanging-reflections.csv)・[手元](hanging-local.json) と [公開トップ](hanging-pages.json) の形状照合 | [掛け直し](../../03/tools/README.md#stage-95) の各反復で、照明値が前回からどれだけ変わったか |
 | 移動中の FPS と解像度 | [横](desktop/)・[縦模擬](portrait/)・[計測表示なし](hidden/)・[接写](objects/) | [測定時のプレイヤー](https://github.com/yo4e/Viewrawe/tree/bbb234002daa4bb1d8a27f7bf32edd2fb51bd76e)。各回の `frames.csv` は描画時刻、`requests.csv` は初回・拡大後・再読込を分けた累計 |
 | 画面外の形状と描画回数 | [横](occlusion.csv)・[縦](occlusion-touch.csv)・[WebGL との照合](draws.csv) | [可視性と精度](../REPORT-03.md) の条件で撮った記録 |
 | 描画と記憶領域 | [確保要求](footprint.csv) | API に要求したサイズ。OS が報告するアプリ全体のメモリと区別する |
@@ -20,6 +21,8 @@
 同じ書斎でも HTML、画像やコードが変わればファイルサイズは変わります。以下はリポジトリのルートで実行し、当時のファイルサイズを Git 履歴から読み取る方法です。追加の作業ツリーは不要です。
 
 ```sh
+python3 -B 03/tools/check_trials.py docs/metrics-03/home
+python3 -B 03/tools/check_traffic.py docs/metrics-03/home --revision 791b1a0dae99b8c59468ce61ccbc4f97cd532719
 for name in desktop portrait hidden objects
 do
   python3 -B 03/tools/check_trials.py "docs/metrics-03/$name"

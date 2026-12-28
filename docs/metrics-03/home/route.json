@@ -1,0 +1,185 @@
+{
+  "paths": {
+    "data": {
+      "requests": 243,
+      "transfer": 25113714,
+      "encoded": 25041364,
+      "decoded": 35798424,
+      "zero": 1,
+      "unknown": 0,
+      "overflow": false,
+      "groups": {
+        "code": {
+          "requests": 186,
+          "transfer": 655715,
+          "encoded": 599915,
+          "decoded": 1680165
+        },
+        "light": {
+          "requests": 27,
+          "transfer": 11428543,
+          "encoded": 11420443,
+          "decoded": 21020501
+        },
+        "art": {
+          "requests": 28,
+          "transfer": 12907738,
+          "encoded": 12899888,
+          "decoded": 12976640
+        },
+        "tiles": {
+          "requests": 2,
+          "transfer": 121718,
+          "encoded": 121118,
+          "decoded": 121118
+        }
+      }
+    },
+    "active": [],
+    "requested": 2,
+    "received": 2,
+    "aborted": 0,
+    "failed": 0,
+    "totalBlobBytes": 121118
+  },
+  "atlas": {
+    "data": {
+      "requests": 244,
+      "transfer": 25536370,
+      "encoded": 25463720,
+      "decoded": 36220780,
+      "zero": 1,
+      "unknown": 0,
+      "overflow": false,
+      "groups": {
+        "code": {
+          "requests": 186,
+          "transfer": 655715,
+          "encoded": 599915,
+          "decoded": 1680165
+        },
+        "light": {
+          "requests": 27,
+          "transfer": 11428543,
+          "encoded": 11420443,
+          "decoded": 21020501
+        },
+        "art": {
+          "requests": 29,
+          "transfer": 13330394,
+          "encoded": 13322244,
+          "decoded": 13398996
+        },
+        "tiles": {
+          "requests": 2,
+          "transfer": 121718,
+          "encoded": 121118,
+          "decoded": 121118
+        }
+      }
+    },
+    "active": [],
+    "requested": 2,
+    "received": 2,
+    "aborted": 0,
+    "failed": 0,
+    "totalBlobBytes": 121118
+  },
+  "pane": {
+    "data": {
+      "requests": 247,
+      "transfer": 26145658,
+      "encoded": 26072108,
+      "decoded": 36829168,
+      "zero": 1,
+      "unknown": 0,
+      "overflow": false,
+      "groups": {
+        "code": {
+          "requests": 186,
+          "transfer": 655715,
+          "encoded": 599915,
+          "decoded": 1680165
+        },
+        "light": {
+          "requests": 27,
+          "transfer": 11428543,
+          "encoded": 11420443,
+          "decoded": 21020501
+        },
+        "art": {
+          "requests": 29,
+          "transfer": 13330394,
+          "encoded": 13322244,
+          "decoded": 13398996
+        },
+        "tiles": {
+          "requests": 5,
+          "transfer": 731006,
+          "encoded": 729506,
+          "decoded": 729506
+        }
+      }
+    },
+    "active": [
+      58,
+      59,
+      74,
+      75,
+      76
+    ],
+    "requested": 5,
+    "received": 5,
+    "aborted": 0,
+    "failed": 0,
+    "totalBlobBytes": 729506
+  },
+  "zoom": {
+    "data": {
+      "requests": 247,
+      "transfer": 26145658,
+      "encoded": 26072108,
+      "decoded": 36829168,
+      "zero": 1,
+      "unknown": 0,
+      "overflow": false,
+      "groups": {
+        "code": {
+          "requests": 186,
+          "transfer": 655715,
+          "encoded": 599915,
+          "decoded": 1680165
+        },
+        "light": {
+          "requests": 27,
+          "transfer": 11428543,
+          "encoded": 11420443,
+          "decoded": 21020501
+        },
+        "art": {
+          "requests": 29,
+          "transfer": 13330394,
+          "encoded": 13322244,
+          "decoded": 13398996
+        },
+        "tiles": {
+          "requests": 5,
+          "transfer": 731006,
+          "encoded": 729506,
+          "decoded": 729506
+        }
+      }
+    },
+    "active": [
+      58,
+      59,
+      74,
+      75
+    ],
+    "requested": 5,
+    "received": 5,
+    "aborted": 0,
+    "failed": 0,
+    "totalBlobBytes": 729506
+  }
+}
