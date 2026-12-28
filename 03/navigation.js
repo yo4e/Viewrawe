@@ -2,7 +2,7 @@ import * as T from '../vendor/three.module.js';
 import {advance} from '../src/navigation.js';
 import {anchor,clamp,pitchLimit,pivot,swing,lensRadius} from './swing.js';
 import {Navigation as Inspect} from '../02/navigation.js';
-import {views} from './views.js';
+import {views,framing} from './views.js';
 export {views};
 export class Navigation extends Inspect {
   constructor(...args){
@@ -16,8 +16,7 @@ export class Navigation extends Inspect {
   }
   select(key) {
     if(!Object.hasOwn(views,key))return;
-    const view=views[key];
-    this.apply(view[innerWidth/innerHeight<.88?2:1],key);
+    this.apply(framing(key,innerWidth/innerHeight),key);
   }
   look(dx,dy){
     this.changed=true;

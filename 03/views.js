@@ -62,4 +62,20 @@ function angle(name,a,fov){
 
 export const short={attic:'全景',bureau:'机上',pages:'ノート',tip:'鉛筆',cup:'珈琲',eye:'眼鏡',lamp:'灯り',reading:'ソファ'};
 const quick=Object.fromEntries(Object.keys(short).map(k=>[k,card[k]]));
-export const views={...quick,...paper,...card};
+// Leave the lens close-up intact. A second viewpoint includes the full
+// folded frame. Move the portrait camera back so its field can stay below
+// the player's 82 degree zoom limit while keeping the ends in view.
+const folded=['折り畳んだ眼鏡',
+  [-.837,.961,-1.033,-.826,.806,-1.125,32],
+  [-.84052,1.0106,-1.00356,-.826,.806,-1.125,76]];
+export const views={...quick,...paper,...card,folded};
+export function framing(key,aspect){
+  const view=views[key],portrait=aspect<.88;
+  const pose=view[portrait?2:1];
+  if(key!=='folded'||aspect>=1.6)return pose;
+  const halfWidth=Math.tan(16*Math.PI/180)*1.6;
+  const distance=portrait?1.32:1;
+  const result=pose.slice();
+  result[6]=Math.min(82,360/Math.PI*Math.atan(halfWidth/(aspect*distance)));
+  return result;
+}

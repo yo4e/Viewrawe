@@ -1,6 +1,6 @@
 # 実験03　書斎の描画と通信を測る
 
-[数値を表示して書斎に入る](https://yo4e.github.io/Viewrawe/03-preview/?meter=1)　·　[眼鏡の接写で開く](https://yo4e.github.io/Viewrawe/03-preview/?view=eye&meter=1)　·　[実験の記録](REPORT-03.md)
+[数値を表示して書斎に入る](https://yo4e.github.io/Viewrawe/03-preview/?meter=1)　·　[眼鏡の両側を見る](https://yo4e.github.io/Viewrawe/03-preview/?view=folded&meter=1)　·　[レンズの接写](https://yo4e.github.io/Viewrawe/03-preview/?view=eye&meter=1)　·　[実験の記録](REPORT-03.md)
 
 右上の **FPS** または **M** で計測欄を表示する。しばらくドラッグするか、W で歩くと、左上に FPS と転送量が出る。手を止めると、移動中に最後に測った FPS を残し、絵を仕上げるまでの時間に表示が切り替わる。数値の欄を押すと、画質、解像度、描いた三角形数、読み込んだファイルの種類ごとの集計を開ける。計測値の送信や保存は行わない。
 

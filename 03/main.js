@@ -122,7 +122,7 @@ async function open(){
   let portrait=innerWidth/innerHeight<.88;
   addEventListener('resize',()=>{
     const next=innerWidth/innerHeight<.88;
-    if(next!==portrait&&nav.preset&&!nav.changed)nav.select(nav.preset);
+    if((next!==portrait||nav.preset==='folded')&&nav.preset&&!nav.changed)nav.select(nav.preset);
     else wake();
     portrait=next;
   });

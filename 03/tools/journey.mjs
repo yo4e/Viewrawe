@@ -72,6 +72,9 @@ await studio(async(p,origin)=>{
   const rect=await p.locator('#close').boundingBox();
   assert.ok(rect.y>=0&&rect.y+rect.height<=height);
   await click('#close');
+  await click('#info');
+  await click('[data-pose="folded"]');view('folded');
+  await settle('folded');
   await click('#view-attic');view('attic');
   await settle('room');
   if(touch){
