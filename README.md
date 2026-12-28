@@ -26,7 +26,7 @@ Viewrawe はこの問いを、4der 本体から独立したリポジトリで研
 
 | [読書用の眼鏡](https://yo4e.github.io/Viewrawe/03-preview/?view=folded) | [カップの縁と液面](https://yo4e.github.io/Viewrawe/03-preview/?view=coffee) |
 | --- | --- |
-| ![図鑑の上に折り畳んだ眼鏡](docs/plates-03/stages/89-folded.webp) | ![縁に沿って持ち上がった珈琲](docs/plates-03/03/coffee.webp) |
+| ![図鑑の上に折り畳んだ眼鏡](docs/plates-03/stages/94-folded.webp) | ![縁に沿って持ち上がった珈琲](docs/plates-03/03/coffee.webp) |
 | [指先で磨かれたキー](https://yo4e.github.io/Viewrawe/03-preview/?view=keys) | [毛布の編み目](https://yo4e.github.io/Viewrawe/03-preview/?view=loops) |
 | ![キーの表面の艶](docs/plates-03/03/keys.webp) | ![重なり合う糸と毛羽](docs/plates-03/03/loops.webp) |
 

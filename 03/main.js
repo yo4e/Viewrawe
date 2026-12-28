@@ -185,7 +185,7 @@ async function open(){
   // Opt-in instrumentation used for the reproducible trials in docs/REPORT-03.md.
   if(new URLSearchParams(location.search).has('lab')){
     window.lab={world,nav,film,quality,wake,get measurement(){return counters.read()},get stats(){return {...status,readyMs}},
-      configure({bedDetail=1,combing=1,turning=1,opal=1,valleyDetail=1,adapt=1,paneOptics=1,bark=1,tissue=1,lip=1,displayLayer=1,monitor=1,handling=1,gi=1,sourceScale=1,sunGloss=1,coating=1,detail=1,contact=1,horizon=1,pile=1,fibres=1,yarn=1,knots=1,cull=true,occlusion=16,quadrature=1,precision=1,motion=film.recommended,refresh=2,ground=1,meadowDetail=1,lens=true,receiver=1,closeLight=1,optics=1,varnish=1,aggregate=1,inclusionDepth=1,relief=1,finish=1,curve=1,stock=1,flare=1,surface=1,mirror=1,autoEV=1,bend=1,glazeArt=1,crazing=1,translucent=1,kernels=1,figure=1,solidGrain=1,letter=1,slots=1,variegated=1,resin=1,secondaryGlass=1,recurrence=1,dispersion=1}={}){
+      configure({bedDetail=1,combing=1,turning=1,opal=1,valleyDetail=1,adapt=1,paneOptics=1,bark=1,tissue=1,lip=1,displayLayer=1,monitor=1,handling=1,gi=1,sourceScale=1,sunGloss=1,coating=1,detail=1,contact=1,horizon=1,pathContact=1,pile=1,fibres=1,yarn=1,knots=1,cull=true,occlusion=16,quadrature=1,precision=1,motion=film.recommended,refresh=2,ground=1,meadowDetail=1,lens=true,receiver=1,closeLight=1,optics=1,varnish=1,aggregate=1,inclusionDepth=1,relief=1,finish=1,curve=1,stock=1,flare=1,surface=1,mirror=1,autoEV=1,bend=1,glazeArt=1,crazing=1,translucent=1,kernels=1,figure=1,solidGrain=1,letter=1,slots=1,variegated=1,resin=1,secondaryGlass=1,recurrence=1,dispersion=1}={}){
         world.state.bedDetail.value=bedDetail;
         world.state.combing.value=combing;
         world.state.opal.value=opal;world.state.turning.value=turning;
@@ -197,7 +197,7 @@ async function open(){
         world.state.kernels.value=kernels;world.state.crazing.value=crazing;world.state.translucent.value=translucent;world.state.glazeArt.value=glazeArt;world.state.bend.value=bend;world.state.figure.value=figure;world.state.slots.value=slots;world.state.variegated.value=variegated;world.state.letter.value=letter;world.state.solidGrain.value=solidGrain;world.state.resin.value=resin;
         world.state.secondaryGlass.value=secondaryGlass;world.state.recurrence.value=recurrence;world.state.dispersion.value=dispersion;world.state.mirror.value=mirror;world.state.surface.value=surface;
         world.state.finish.value=finish;film.U.curve.value=curve;film.U.stock.value=stock;film.U.flare.value=flare;film.U.autoEV.value=autoEV;
-        film.U.contact.value=contact;film.U.horizon.value=horizon;world.masks.limit=occlusion;world.state.ground.value=ground;world.state.meadowDetail.value=meadowDetail;world.state.freshEye.value=refresh;film.precision=precision;film.motion=motion;film.quadrature=quadrature;film.cull=cull;film.lens=lens;wake();
+        film.U.contact.value=contact;film.U.horizon.value=horizon;film.U.pathContact.value=pathContact;world.masks.limit=occlusion;world.state.ground.value=ground;world.state.meadowDetail.value=meadowDetail;world.state.freshEye.value=refresh;film.precision=precision;film.motion=motion;film.quadrature=quadrature;film.cull=cull;film.lens=lens;wake();
       }
     };
   }

@@ -65,6 +65,22 @@ def update(write):
     for file in ['atlas.css','compare.css']:
         p=site/file
         stamp(p,replace_version(p.read_text(),'views.webp','views.webp'),write)
+    # Refresh only those comparison pictures which were recaptured.
+    # Nothing in 02 or its fixed reference plates is rewritten.
+    pictures=root/'docs/plates-03/03'
+    tags={p.stem:code(p) for p in sorted(pictures.glob('*.webp'))}
+    p=site/'plates.js'
+    source=p.read_text()
+    if len(tags)!=19 or set(tags)!=set(re.findall(r"^  \['([a-zA-Z0-9]+)',",source,re.M)):
+        raise ValueError('Missing or unexpected comparison view')
+    source,count=re.subn(r'const editions=\{.*?\};','const editions='+json.dumps(tags,indent=2)+';',source,flags=re.S)
+    if count!=1:
+        raise ValueError('Missing comparison version block')
+    stamp(p,source,write)
+    p=site/'compare.html'
+    compare=replace_version(p.read_text(),'compare.css','compare.css')
+    compare=replace_version(compare,'":"./plates.js','plates.js')
+    stamp(p,compare,write)
     html=(site/'index.html').read_text()
     for name in ['atlas.css','readings.css']:
         html=replace_version(html,'./03/'+name,name)

@@ -24,6 +24,8 @@ for(const [i,[key,slot,title,note]] of plates.entries()){
   for(const [j,image] of item.images.entries()){
     const url=link(image);
     assert.equal(url.origin,base.origin);
+    if(j===0)assert.equal(url.search,'');
+    else assert.match(url.search,/^\?v=[\da-f]{14}$/);
     assert.equal(url.pathname,'/Viewrawe/docs/plates-03/0'+(j+2)+'/'+key+'.webp');
   }
 }

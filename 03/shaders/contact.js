@@ -3,7 +3,7 @@
 // At rest the angle and sample radii change with each physical lens ray.
 // The longer-range, off-frame visibility is solved in the offline bake.
 const contact=`
-  uniform float horizon;
+  uniform float horizon,pathContact;
   uniform mat4 fromEye;
   uniform bool quick;
   vec3 closerEdge(vec3 p,vec2 dv){
@@ -66,18 +66,22 @@ const contact=`
 export function horizons(film){
   const mat=film.integrate.material;
   const U=film.U;
-  U.horizon={value:1};U.fromEye={value:film.world.camera.matrixWorld};
+  U.pathContact={value:1};U.horizon={value:1};U.fromEye={value:film.world.camera.matrixWorld};
   U.quick=film.world.state.travel;
   U.rayShift={value:U.span.value.clone()};
   // Keep the previous estimator as an A/B control for the same camera.
   mat.fragmentShader=mat.fragmentShader
     .replace('uniform vec2 span,pixel,clip;','uniform vec2 span,pixel,clip,rayShift;')
     .replace('(2.*uv-1.)*span','(2.*uv-1.+rayShift)*span')
+    .replace('vec3 L=texture2D(image,v).rgb;', 'vec4 sceneSample=texture2D(image,v); vec3 L=sceneSample.rgb;')
     .replace('void main(){',contact+'\nvoid main(){')
     .replace('float occ=0.;','float legacy=0.; if(horizon<1.){ float occ=0.;')
     .replace('L*=1.-contact*min(.55,occ*amount/7.);',`
        legacy=min(.55,occ*amount/7.);
      }
-     if(contact>0.)L*=1.-contact*mix(legacy,horizon>0.?obscured(p,r):0.,horizon);
+     // The depth under a lens follows the straight camera ray. It can
+     // occlude that path, never the window reflection or the bent ray.
+     float samePath=mix(1.,clamp(sceneSample.a,0.,1.),pathContact);
+     if(contact>0.)L*=1.-contact*samePath*mix(legacy,horizon>0.?obscured(p,r):0.,horizon);
     `);
 }

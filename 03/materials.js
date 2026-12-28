@@ -51,6 +51,14 @@ export function illuminate(m,state){
   incoming(m,state);
   const u=m.userData;
   const component=u.finish;
+  // A lens resolves its own optical path. Its colour covers the scene
+  // while depth still belongs to the unrefracted ray behind it. Store
+  // the fraction that still follows that ray in the main target alpha.
+  // The RGB factors are identical to normal, non-premultiplied blending.
+  if(component==='reader')Object.assign(m,{
+    blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,
+    blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor
+  });
   const cache=m.customProgramCacheKey(),previous=m.onBeforeCompile;
   m.customProgramCacheKey=()=>cache+'v3'+(component||'')+!!u.cover+(u.receive||'')+':'+(u.seesTube!==false)+(component==='brass'&&u.probe==='lamp'?':spun':'');
   m.onBeforeCompile=s=>{

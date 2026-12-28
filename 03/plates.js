@@ -1,5 +1,27 @@
 // Index into the real 6 × 7 gallery. Keep this file free of the
 // renderer so a visitor can compare the two rooms without WebGL.
+// Version keys from tools/edition.py for the 03 comparison captures.
+const editions={
+  "attic": "705131c35655e3",
+  "bureau": "18006abc27bd7e",
+  "coffee": "a045abefe0e2b9",
+  "cup": "55dae5774f4f0b",
+  "ear": "a4c3107282aaf2",
+  "eye": "ef1498ebf0eab6",
+  "grains": "2f34006b8bda63",
+  "hinge": "a1a1dcde149262",
+  "keys": "9f84a065bac958",
+  "knobs": "3b435daea097d1",
+  "lamp": "9841364716735f",
+  "loops": "ccddf8f9c71550",
+  "pc": "54e86094940309",
+  "reading": "0f7fb9dd50a1c7",
+  "rubber": "096a68f16a8e6f",
+  "stitched": "46cc929bf0ede5",
+  "tassels": "9d601a7f3707e2",
+  "tip": "3a17ea275e7006",
+  "window": "f649fb2c3beda0"
+};
 export const plates=[
   ['attic',0,'屋根裏の書斎','窓から入る光をたどると、梁の下の壁から机の足元まで、明るさと色が少しずつ変わります。'],
   ['bureau',1,'机の上','手前の木目と窓の映り込み、奥の棚に差し込む光を見比べてください。'],
@@ -31,7 +53,8 @@ export function destination(index){
   const i=(index%plates.length+plates.length)%plates.length;
   const [key,slot,title,note]=plates[i];
   return {i,key,slot,title,note,compare:'?view='+key,enter:'./?view='+key,
-    images:['02','03'].map(version=>'../docs/plates-03/'+version+'/'+key+'.webp')};
+    images:['02','03'].map(version=>'../docs/plates-03/'+version+'/'+key+'.webp'+
+      (version==='03'?'?v='+editions[key]:''))};
 }
 export function splitAt(percent){
   const x=Math.max(0,Math.min(100,Math.round(percent)));

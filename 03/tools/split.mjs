@@ -14,7 +14,7 @@ const prepare=async page=>{
   if(!live){
     // A local response with a broken WebP payload must disable the
     // comparison until a successful retry. Never interfere with Pages.
-    await page.route('**/plates-03/03/hinge.webp',route=>route.fulfill({
+    await page.route(/\/plates-03\/03\/hinge\.webp\?v=[0-9a-f]{14}$/,route=>route.fulfill({
       status:200,contentType:'image/webp',body:Buffer.from('invalid')
     }),{times:1});
   }
@@ -28,7 +28,7 @@ await studio(async(p,origin)=>{
       return el('picture').getAttribute('aria-busy')==='false'&&
         el('title').textContent===title&&
         el('pair').children.length===2&&
-        [...el('pair').children].every(q=>q.complete&&q.src.endsWith('/'+key+'.webp'));
+        [...el('pair').children].every(q=>q.complete&&new URL(q.src).pathname.endsWith('/'+key+'.webp'));
     },item,{timeout:25000});
     const values=await p.evaluate(()=>{
       const attr=(id,name='href')=>document.getElementById(id).getAttribute(name);

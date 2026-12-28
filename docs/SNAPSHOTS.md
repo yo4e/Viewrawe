@@ -6,7 +6,7 @@
 
 ## 03　眼鏡のつると、カップの内側
 
-[![眼鏡の両端と、表紙の箔を横切る影](plates-03/stages/89-folded.webp)](https://yo4e.github.io/Viewrawe/03-preview/?view=folded)
+[![眼鏡の両端と、表紙の箔を横切る影](plates-03/stages/94-folded.webp)](https://yo4e.github.io/Viewrawe/03-preview/?view=folded)
 
 [同じ視点で数値も見る](https://yo4e.github.io/Viewrawe/03-preview/?view=folded&meter=1)。窓の反射を目印に、レンズの縁から真鍮の軸をたどると、べっ甲色の耳当てと、植物図鑑に触れるところが見えます。
 
