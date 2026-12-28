@@ -3,6 +3,7 @@ import {mat} from './model.mjs';
 import {containers} from '../objects/pots.js';
 import {pothos} from '../objects/pothos.js';
 import {casements} from '../objects/sash.js';
+import {margin} from '../margin.js';
 import {check} from './solid.mjs';
 import {hits,soup,inside} from './overlap.mjs';
 import assert from 'node:assert/strict';
@@ -12,6 +13,11 @@ const window=casements(root,mat)[0];
 const parts=[dish,pot,earth],fail=[];
 window.g.traverse(o=>{if(o.isMesh)parts.push(o)});
 const {stems,joints,roots}=pothos(g,mat);root.updateMatrixWorld(true);
+if(!process.argv.includes('--control'))for(const {blade} of joints){
+  blade.geometry.applyMatrix4(blade.matrixWorld);
+  margin(blade.geometry);
+  blade.geometry.applyMatrix4(blade.matrixWorld.clone().invert());
+}
 function solid(o){
   try{check(o.geometry,2,true)}
   catch(e){console.log(o.name,e.message);fail.push(o.name)}

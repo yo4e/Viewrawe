@@ -1,6 +1,7 @@
+import {supports} from './objects/pots.js';
 import {vines} from './objects/pothos.js';
-const widths=vines.flatMap(v=>v.leaves.map(a=>a[6]));
 import * as T from '../vendor/three.module.js';
+const widths=vines.flatMap(v=>v.leaves.map(a=>a[6]));
 // Front and back vertices travel together through the modelling tools.
 // Convert the displacement to a path along the mean blade normal. Stop
 // before it collapses on the closed, rounded edge of the lamina.
@@ -12,7 +13,7 @@ export function section(g,cordate){
     x.fromBufferAttribute(p,i).sub(tmp.fromBufferAttribute(p,i+1));
     v.fromBufferAttribute(n,i).sub(tmp.fromBufferAttribute(n,i+1)).normalize();
     const c=Math.abs(x.dot(v));
-    const width=cordate?widths[Math.round(g.attributes.color.getY(i)*widths.length)]:0;
+    const width=cordate?widths[Math.round(g.attributes.color.getY(i)*widths.length)]:supports[1].scale;
     for(let j=i;j<=i+1;j++){
       w[j*3]=1e3*x.length();
       w[j*3+1]=Math.max(.59,c/x.length());

@@ -13,8 +13,8 @@ const ducts=`
     float split=beam*.894;
     float narrow=smoothstep(.291,.873,depth);
     float dryEdge=smoothstep(.962,1.,depth);
-    float bladeBase=.323+.083*(1.-depth);
-    float bladeRib=.486*beam*(1.-depth)+1.081*exp(-depth*depth*78.);
+    float bladeBase=(.323+.083*(1.-depth))*vBlade.z;
+    float bladeRib=(.486*beam*(1.-depth)+1.081*exp(-depth*depth*78.))*vBlade.z;
     float ridge=.067*beam*(1.-.428*depth)-.113*node;
     float flap=sin(8.*angle+2.73*length(craftUV));
     ridge+=.022*flap*depth;
@@ -141,7 +141,7 @@ export function leaves(s,key){
   s.fragmentShader=slab+'varying vec3 reverseSide; varying vec3 vBlade; uniform float translucent,tissue;\n'+
     s.fragmentShader.replace('#include <color_fragment>','');
   brdf(s,`
-    const float referenceMM=${key==='cordate'?'.323':'.381'};
+    float referenceMM=${key==='cordate'?'.323':'.381*vBlade.z'};
     float serial=vColor.x;
     float age=vColor.y;
     float side=vColor.z;

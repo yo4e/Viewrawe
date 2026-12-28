@@ -68,4 +68,4 @@ await studio(async page=>{
   console.log(JSON.stringify({counts,n:width*width,min,max,peak,stack}));
   assert.ok(counts.cordate[0]>10000&&counts.peltate[0]>10000);
   assert.ok(min>=0&&max<1&&peak<2e-6&&stack<2e-6);
-},448,280,{route:'/03/?lab&retain',live:process.argv.includes('--live')});
+},448,280,{route:'/03/?lab&retain'+(process.argv.includes('--control')?'&facets':''),live:process.argv.includes('--live')});

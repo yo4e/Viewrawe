@@ -1,3 +1,4 @@
+import {margin} from './margin.js';
 import {section} from './leaf.js';
 import {shoulder} from './shoulder.js';
 import {fingering} from './fingering.js';
@@ -98,7 +99,11 @@ export async function build(renderer,makeScene,progress) {
   state.displayArt={value:pages.lakeshore};
   state.displayGain={value:groups.find(o=>o.material.userData.screen).material.emissiveIntensity};
   performance.mark('geometryReady');
-  const vertices=transport(groups,new Uint8Array(bytes),sun.samples);
+  const samples=transport(groups,new Uint8Array(bytes),sun.samples);
+  if(!(query.has('lab')&&query.has('facets'))){
+    for(const mesh of groups)if(mesh.geometry.attributes.bladeMM)margin(mesh.geometry);
+  }
+  const vertices=groups.reduce((n,o)=>n+o.geometry.attributes.position.count,0);
   state.shoulder={value:shoulder(groups)};
   state.lip={value:1};
   state.tissue={value:1};
@@ -179,7 +184,7 @@ export async function build(renderer,makeScene,progress) {
     tails.update(renderer.domElement.height,frustum);
     return strands.update(renderer.domElement.height,frustum);
   }
-  return {scene,camera,guide,masks,state,storage,extras,mirrors,varnish,weave,rugPile,tails,strands,total,vertices,batches:groups.length,visibility,type,small};
+  return {scene,camera,guide,masks,state,storage,extras,mirrors,varnish,weave,rugPile,tails,strands,total,vertices,samples,batches:groups.length,visibility,type,small};
 }
 
 export function webGL(canvas) {

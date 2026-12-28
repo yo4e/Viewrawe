@@ -2,13 +2,12 @@
 // with the independent full scan in Three.js. Then compact the render
 // indices until nothing is left and check that picks do not change.
 import * as T from '../../vendor/three.module.js';
-import {compile} from '../../src/cluster.js';
 import {cutList} from '../../src/visibility.js';
-import {model} from './model.mjs';
+import {visibleModel} from './model.mjs';
 import {survey} from '../survey.js';
 import assert from 'node:assert/strict';
 
-const groups=compile(model());
+const groups=visibleModel();
 const cut=cutList(groups);
 const start=performance.now();
 const guide=survey(groups);

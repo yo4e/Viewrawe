@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import * as T from '../../vendor/three.module.js';
-import {compile} from '../../src/cluster.js';
 import {survey} from '../survey.js';
 import {views,sections} from '../views.js';
-import {model} from './model.mjs';
+import {visibleModel} from './model.mjs';
 import {pivot,swing,lensRadius} from '../swing.js';
-const guide=survey(compile(model()));
+const guide=survey(visibleModel());
 let count=0,obstructed=0,minMove=1,checks=0,blocked=0;
 const stops=[];
 for(const [key,[,wide,phone]] of Object.entries(views)){

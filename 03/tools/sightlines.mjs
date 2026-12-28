@@ -4,12 +4,11 @@
 import * as T from '../../vendor/three.module.js';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import {model} from './model.mjs';
-import {compile} from '../../src/cluster.js';
+import {visibleModel} from './model.mjs';
 import {views,sections} from '../views.js';
 import {survey} from '../survey.js';
 import {screening} from '../screening.js';
-const groups=compile(model()),guide=survey(groups);
+const groups=visibleModel(),guide=survey(groups);
 const bytes=fs.readFileSync(new URL('../shields.bin',import.meta.url));
 const cut=screening(guide,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
 const c=new T.PerspectiveCamera(48,1.6,.0055,32),P=new T.Matrix4(),f=new T.Frustum();
