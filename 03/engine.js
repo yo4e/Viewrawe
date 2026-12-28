@@ -1,3 +1,4 @@
+import {section} from './leaf.js';
 import {shoulder} from './shoulder.js';
 import {fingering} from './fingering.js';
 import {storage as residency} from './storage.js';
@@ -43,6 +44,7 @@ function transport(groups,bytes,sun){
     if(m.userData.lamina){
       // The opposite vertex in each front/back pair was lit by the
       // other hemisphere. Reuse its three transport bytes as a varying.
+      if(['cordate','peltate'].includes(m.userData.finish))section(g,m.userData.finish==='cordate');
       const twin=new Uint8Array(3*size/4);
       for(let i=0;i<size/4;i++){
         if(g.attributes.color.getZ(i)!==1-(i%2))throw Error('Unpaired lamina');
@@ -99,6 +101,7 @@ export async function build(renderer,makeScene,progress) {
   const vertices=transport(groups,new Uint8Array(bytes),sun.samples);
   state.shoulder={value:shoulder(groups)};
   state.lip={value:1};
+  state.tissue={value:1};
   diffuseSeeds(groups);
   const total=groups.reduce((n,o)=>n+o.geometry.index.count/3,0);
   for(const material of new Set(groups.map(o=>o.material))){

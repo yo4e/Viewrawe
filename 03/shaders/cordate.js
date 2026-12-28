@@ -15,6 +15,10 @@ export const heart=`
     float margin=smoothstep(.961,1.,levelP);
     float macula=.613*exp(-.272*dot(mm-vec2(0.,2.7),mm-vec2(0.,2.7)));
     float ridge=.071*beam+.26*exp(-.649*mm.x*mm.x)*(1.-longitudinal);
+    float bladeBase=.222+.191*(1.-longitudinal);
+    float coordinate=craftUV.x*vBlade.z;
+    float bladeRib=.752*exp(-.23*coordinate*coordinate)*(1.-longitudinal)
+      +.643*exp(-levelP*levelP*6.-longitudinal*longitudinal*44.);
     float narrow=smoothstep(.141,.842,longitudinal);
     // Side veins slant towards the tip. Use coordinates measured across
     // them, then follow a handful of differently pigmented sectors.

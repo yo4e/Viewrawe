@@ -1217,3 +1217,13 @@ node 03/tools/monitor.mjs 480 --holdout
 |縁に沿う泡|[前](../../docs/plates-03/stages/75-liquid-a.webp)|[後](../../docs/plates-03/stages/75-liquid-b.webp)|
 |横から|[前](../../docs/plates-03/stages/75-rim-a.webp)|[後](../../docs/plates-03/stages/75-rim-b.webp)|
 |窓の映り込み|[前](../../docs/plates-03/stages/75-coffee-a.webp)|[後](../../docs/plates-03/stages/75-coffee-b.webp)|
+
+## 76 葉肉と葉脈の厚み
+
+[葉の表面反射と内部散乱を扱う研究](https://graphics.cs.yale.edu/sites/default/files/leaf2005.pdf) と [ポトスを含む葉の角度別反射の測定](https://eprints.lib.hokudai.ac.jp/dspace/bitstream/2115/74299/1/Begzsuren_Tumendemberel.pdf#page=72) を参照した。内部は [Kubelka–Munk の有限厚の2光束モデル](https://www.sciencedirect.com/science/article/pii/S0143816623000283) による独自の RGB 近似。表面の艶は GGX で分ける。品種別に測った光学係数や分光シミュレーションではない。
+
+- ポトス17,088組とピレア14,161組の表裏の頂点を対応させた。接続方向を平均法線に射影し、縁で法線が横を向くときには元の長さの59%を下限とした。中央値はそれぞれ .317 mm と .481 mm。斑、細脈、葉肉の位置から、基準厚 .323 mm と .381 mm での反射率・透過率を与え、厚みに応じた両方の係数を計算する。
+- [旧透過](../../docs/plates-03/stages/76-a.webp) → [頂点の厚みを直接補間](../../docs/plates-03/stages/76-b.webp) → [中心脈の幅を復元](../../docs/plates-03/stages/76-c.webp)。中間案は太い脈が広がっていた。葉の作図曲線と同じ局所幅を与え、維管束の追加厚には葉肉より小さい吸収を仮定した。同時に色むらと透過の強さも調整。静止24回、928 × 580、画面左上から x=430〜480、y=100〜103 の4画素縦平均で L が75未満の列はそれぞれ3、50、12。これは帯の見え方を測った目安。
+- [斑の旧表示](../../docs/plates-03/stages/76-d.webp) と [同じ葉](../../docs/plates-03/stages/76-e.webp)、[棚の鉢](../../docs/plates-03/stages/76-f.webp) と [逆光](../../docs/plates-03/stages/76-g.webp)。`lab.configure({tissue:0})` で旧表示。
+
+`node 03/tools/tissue.mjs` で GPU に20,736組の反射率、透過率、厚さ比を入力。CPU の双曲線関数を使った式、および厚さ34.1%・65.9%の2枚の内部反射を足した式の両方に対し係数差の最大値は 4.97 × 10⁻⁷ 未満。反射率と透過率の和の最大値は .986 未満。この検証は均質層の数式の比較で、品種との一致や空間全体でのエネルギー保存の検証ではない。

@@ -1,3 +1,4 @@
+import {slab} from './tissue.js';
 import {heart} from './cordate.js';
 import {craft,brdf,finish} from './shared.js';
 
@@ -12,6 +13,8 @@ const ducts=`
     float split=beam*.894;
     float narrow=smoothstep(.291,.873,depth);
     float dryEdge=smoothstep(.962,1.,depth);
+    float bladeBase=.323+.083*(1.-depth);
+    float bladeRib=.486*beam*(1.-depth)+1.081*exp(-depth*depth*78.);
     float ridge=.067*beam*(1.-.428*depth)-.113*node;
     float flap=sin(8.*angle+2.73*length(craftUV));
     ridge+=.022*flap*depth;
@@ -30,11 +33,38 @@ const common=`
     float structure=clamp(core+.61*middle+.109*little,0.,1.)*detail;
     float crossSection=clamp(core*.917+middle+.984*macula+.271*little,.0,1.);
     float tone=.61*(pulp.a-.502)+.328*(sap.a-.5)+.289*(wax.a-.5)+.031*(little-.5);
+    vec3 leafPigment=hue;
     float pale=(1.-side)*.154+structure*.532+margin*.251+macula*.91;
     hue=mix(hue,vec3(.398,.489,.157),clamp(pale,.01,1.));
     float spot=smoothstep(.771,.874,sap.a+.313*(wax.a-.5));
     hue=mix(hue,vec3(.299,.133,.034),spot*detail*clamp(margin+.191*serial,.0,1.));
     diffuseColor.rgb=mix(diffuseColor.rgb,hue*(1.+tone*detail),surface);
+    // Use the same scattering layer for both viewing hemispheres.
+    // Contrast within vascular tissue comes from both its pigment and
+    // the longer path measured between the paired vertices.
+    float vascular=clamp(.714*structure+.428*macula,.0,1.);
+    vec3 face=mix(leafPigment,vec3(.433,.51,.161),vascular);
+    face*=vec3(.958,1.,.91)*clamp(1.+tone*detail,.61,1.42);
+    face=mix(face,vec3(.318,.124,.025),spot*detail*clamp(margin+.191*serial,.0,1.));
+    vec3 r0=clamp(face,.009,.727);
+    vec3 t0=vec3(.021,.078,.006)+r0*vec3(.439,.351,.397);
+    t0*=clamp(1.+1.09*tone,.54,1.64)*(1.-.759*vascular);
+    t0*=.824+.326*serial;
+    t0=clamp(t0,vec3(.004),.934-r0);
+    float vessel=1.+detail*(.149*(little-.094)+.224*middle+.079*(wax.a-.493));
+    // A coarse triangle interpolates the midrib far into a thin blade.
+    // Reconstruct its width from the same longitudinal station as the
+    // model. The nearly clear vascular bundle has less absorbing pigment
+    // than an equal thickness of the surrounding tissue.
+    float bulk=min(max(.0,vBlade.x-bladeBase),max(.0,bladeRib));
+    float pathMM=(bladeBase+.386*bulk)*mix(.722+.278*vBlade.y,vBlade.y,.441);
+    float thickness=mix(referenceMM,max(.12,pathMM),.64)*vessel;
+    vec3 reflectedLayer,transmittedLayer;
+    twoFlux(r0,t0,thickness/referenceMM,reflectedLayer,transmittedLayer);
+    float tissueWeight=surface*tissue;
+    float cuticle=.056-.043*side;
+    vec3 bodyColour=reflectedLayer*(1.-cuticle)+cuticle*vec3(.428,.625,.193);
+    diffuseColor.rgb=mix(diffuseColor.rgb,bodyColour,tissueWeight);
     float heightMM=(.761-1.06*side)*ridge+side*.0042*(sap.x-.5)+.019*(pulp.a-.5);
     vec3 vx=dFdx(vRoom)*1.e3,vy=dFdy(vRoom)*1.e3;
     vec3 bx=cross(vy,geoWorld),by=cross(geoWorld,vx);
@@ -50,8 +80,14 @@ const back=`
     float visibility=smoothstep(.00043,.083,received.g+.19*indirect.g);
     vec3 flux=diffuseColor.rgb*vec3(.261,.629,.173);
     flux*=.913-.823*crossSection;
+    // At grazing angles more of the incident light is reflected at the
+    // outer cuticle. Only the remaining share can see the leaf interior.
+    float escape=1.-pow(1.-facing,5.);
+    flux=mix(flux,transmittedLayer*(.968-cuticle)*escape,tissueWeight);
     outgoingLight+=translucent*indirect*flux;
-    outgoingLight-=(1.-finish*visibility)*totalSpecular;
+    float glossWeight=mix(1.,.691+.289*pow(1.-facing,5.),tissueWeight);
+    outgoingLight-=(1.-glossWeight*finish*visibility)*totalSpecular;
+    outgoingLight-=tissueWeight*(1.-escape)*totalDiffuse;
     outgoingLight+=finish*visibility*fresnel*.313*gables(vRoom,R,material.roughness);
 `;
 export function leaves(s,key){
@@ -100,11 +136,12 @@ export function leaves(s,key){
     `);
     return;
   }
-  s.vertexShader='attribute vec3 opposite; varying vec3 reverseSide;\n'+
-    s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n reverseSide=opposite*opposite*4.;');
-  s.fragmentShader='varying vec3 reverseSide;uniform float translucent;\n'+
+  s.vertexShader='attribute vec3 opposite; varying vec3 reverseSide; attribute vec3 bladeMM; varying vec3 vBlade;\n'+
+    s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n reverseSide=opposite*opposite*4.;vBlade=bladeMM;');
+  s.fragmentShader=slab+'varying vec3 reverseSide; varying vec3 vBlade; uniform float translucent,tissue;\n'+
     s.fragmentShader.replace('#include <color_fragment>','');
   brdf(s,`
+    const float referenceMM=${key==='cordate'?'.323':'.381'};
     float serial=vColor.x;
     float age=vColor.y;
     float side=vColor.z;
