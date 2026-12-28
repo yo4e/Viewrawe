@@ -1,5 +1,11 @@
 # Viewrawe　屋根裏の書斎
 
+**[実験03　屋根裏の光・制作中の書斎に入る](https://yo4e.github.io/Viewrawe/03-preview/)**　·　[机の上](https://yo4e.github.io/Viewrawe/03-preview/?view=bureau)　·　[珈琲](https://yo4e.github.io/Viewrawe/03-preview/?view=cup)　·　[編み目](https://yo4e.github.io/Viewrawe/03-preview/?view=loops)　·　[研究記録](docs/REPORT-03.md)
+
+[![実験03の制作過程。WebGL 2で記録した机と棚](docs/plates-03/stages/81-desktop.webp)](https://yo4e.github.io/Viewrawe/03-preview/?view=bureau)
+
+実験03の途中版を公開しています。右上の「視点一覧」から42か所に移動できます。天板・紙・鉛筆・表紙・床板・ラグには高密度の光を使用。引き出し、棚、窓台、カップの下、キーボードや封筒などの局所照明と反射用のデータは暫定値です。鉢土の細部と比較写真の更新も進めています。
+
 **[実験02　紙と鉛筆を手元で見る](https://yo4e.github.io/Viewrawe/02/)　·　[実験01　書斎に入る](https://yo4e.github.io/Viewrawe/)　·　[新旧を見比べる](https://yo4e.github.io/Viewrawe/02/compare.html)**
 
 三角屋根の下にある小さな書斎。部屋の入口から机に近づき、紙の上の鉛筆を横からのぞき込めます。Viewrawe（ビューロー）は、遠くの景色から手元の紙の繊維まで、見ている範囲に合わせて描き分けるための独立した3D描画実験です。

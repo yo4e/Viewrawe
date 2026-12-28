@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<base href="../">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#211c17">
+<title>Viewrawe 03　屋根裏の光・プレビュー</title>
+<meta name="description" content="Viewrawe 実験03。鉛筆の削り跡から毛布の編み目まで。木の梁が架かる小さな書斎を歩いて、光と手触りを観察できる3D空間。">
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./style.css">
+<style>
+.extras{display:flex;gap:8px}
+.extras button{border:1px solid #f3dfbe44;font-size:12px;border-radius:18px;padding:5px 11px}
+.clean #orbit{display:none}
+#orbit[hidden]{display:none}
+#orbit[aria-pressed=true]{background:#f3dfbe;color:#392615}
+#focus{pointer-events:none;opacity:0;position:fixed;width:44px;height:44px;border-radius:50%;margin:-22px;border:1.5px solid #fff6df;box-shadow:0 1px 6px #30180875,inset 0 1px 6px #30180852}
+#veil{background:linear-gradient(#120d0795,transparent 16%,transparent 78%,#10090691)}
+nav button{padding:0 13px}
+@media(max-width:740px),(pointer:coarse){nav button{padding:0 1.5px;font-size:clamp(10px,2.72vw,13px);flex:auto}nav{width:min(540px,calc(100% - 16px))}}
+@media(max-width:360px){
+ .tools{gap:5px}.round{width:35px;height:35px}
+ nav button{font-size:10px}
+}
+@media(max-height:520px) and (min-width:610px){nav button{padding:0 2px;font-size:10px;flex:auto}}
+</style>
+<link rel="stylesheet" href="./03/atlas.css">
+</head>
+<body>
+<canvas aria-label="屋根裏の書斎。ドラッグで見回し、WASDで移動。操作案内は右上のはてなボタン。"></canvas>
+<i id="focus"></i>
+<div id="veil"></div>
+<header>
+ <div class="word"><img src="./mark.svg" width="35" height="35" alt=""><span>Viewrawe</span><small>03　プレビュー</small></div>
+ <div class="tools">
+  <button class="round" id="gallery" aria-haspopup="dialog" aria-controls="atlas" title="視点一覧（V）"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>視点一覧</button>
+  <button class="round" id="orbit" aria-label="つかんだ場所を中心に回り込む" aria-pressed="false" title="つかんだ場所を中心に回り込む"><svg viewBox="0 0 24 24"><path d="M12 18c-5.5 0-10-2.2-10-5s4.5-5 10-5 10 2.2 10 5c0 1.7-1.6 3.1-4 4M9 15.5l3 2.5-3 2.5M12 4v8"/></svg></button>
+  <button class="round" id="info" aria-label="操作と画質" title="操作と画質（?）"><svg viewBox="0 0 24 24"><path d="M8.1 8a4 4 0 1 1 6.1 3.15Q12 12.4 12 14.5M12 18v.2"/></svg></button>
+  <button class="round" id="clean" aria-label="操作表示を隠す" title="表示を隠す（H）"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/></svg></button>
+ </div>
+</header>
+<div id="hud">
+ <nav aria-label="観察する場所"></nav>
+ <div id="magnify"><button aria-label="拡大" id="closer">＋</button><button title="倍率を戻す" id="times" aria-label="倍率を戻す">1×</button><button aria-label="縮小" id="wider">−</button></div>
+ <div id="pad" aria-label="ドラッグして歩く"><i></i></div>
+ <div id="intro">クリックでピント　 ·　 ダブルクリックで接近　 ·　 WASD で歩く</div>
+ <output id="meter" hidden></output>
+</div>
+<dialog id="help" aria-labelledby="dialog-title">
+ <div class="help-top">
+ <button class="round" id="close" aria-label="閉じる">×</button>
+ <small>VIEWRAWE　 /　 03　プレビュー</small><h1 id="dialog-title">屋根裏の光</h1>
+ </div>
+ <div class="explain">
+ <p class="note">制作途中の書斎です。棚・引き出し・キーボード・カップの下などの光と映り込みは仮の状態です。</p>
+ <p>カップの縁や鉛筆の先を一度押すと、そこにピントが合います。止まって少し待つと、光と輪郭が鮮明になります。</p>
+ <dl>
+  <dt>見回す</dt><dd>ドラッグ、2本指スクロール、矢印キー</dd>
+  <dt>回り込む</dt><dd>全景以外で回転ボタンを押し、見たい物からドラッグ。Shift＋ドラッグでも回れます。</dd>
+  <dt>歩く</dt><dd>W A S D、タッチは左下の丸をドラッグ</dd>
+  <dt>高さ</dt><dd>Q で下げる、E で上げる</dd>
+  <dt>拡大・縮小</dt><dd>ピンチ、＋ −、Option ＋ ホイール</dd>
+  <dt>近づく</dt><dd>ダブルクリック・ダブルタップ</dd>
+  <dt>視点</dt><dd>V で視点一覧、1 〜 8 で切り替え、Esc で全景へ</dd>
+  <dt>表示</dt><dd>H で切り替え、? でこの案内を開く</dd>
+ </dl>
+ <div class="extras"><button data-pose="spread">見開き</button><button data-pose="side">接点を横から</button><button data-pose="cap">軸の末端</button></div>
+ <p class="note">接写中に歩き始めると通路に戻ります。机上の道具は観察用です。</p>
+ <div class="setting"><label for="quality">描画品質</label><select id="quality"><option value="auto">自動</option><option value="high">高精細</option><option value="light">軽量</option></select></div>
+ <div class="setting"><label for="lens">被写界深度</label><select id="lens"><option value=".327">標準</option><option value=".92">浅く</option><option value="0">全体にピント</option></select></div>
+ <div class="setting"><label for="axisX">2本指の左右を実験01と同じにする</label><input id="axisX" type="checkbox"></div>
+ <div class="setting"><label for="axisY">2本指の上下を実験01と同じにする</label><input id="axisY" type="checkbox"></div>
+ <div class="setting"><label for="measure">描画情報を表示</label><input id="measure" type="checkbox"></div>
+ <a id="compare" href="03/compare.html" target="_blank" rel="noopener">制作途中の写真帖 ↗</a>　 <a href="https://github.com/yo4e/Viewrawe/blob/main/docs/REPORT-03.md" target="_blank" rel="noopener">研究記録・出典 ↗</a>
+ </div>
+</dialog>
+<dialog id="atlas" aria-labelledby="atlas-title">
+ <div class="title"><h1 id="atlas-title">視点一覧<small>Viewrawe 03</small></h1><button class="round" aria-label="視点一覧を閉じる" autofocus>×</button></div>
+ <div class="collection"></div>
+</dialog>
+<div id="loading">
+ <img src="./mark.svg" width="57" height="57" alt="">
+ <strong>Viewrawe</strong>
+ <span style="font-size:13px;letter-spacing:.14em;color:#eddbbb">03　屋根裏の光　·　プレビュー</span>
+ <div aria-live="polite" id="stage">書斎を開いています</div>
+ <div class="track"><i></i></div>
+ <button id="retry" hidden>もう一度試す</button>
+ <noscript>この書斎には JavaScript と WebGL 2 が必要です。</noscript>
+</div>
+<script type="module">
+// A failed dependency prevents main.js from running at all. Keep recovery in
+// this document and reload once, since a rejected module stays in the module
+// map for this document. history.state survives reload without cookies.
+const retry=document.getElementById('retry');
+const stage=document.getElementById('stage');
+const loading=document.getElementById('loading');
+const again=()=>location.reload();
+const mark=value=>history.replaceState({...history.state,viewraweReload:value},'');
+retry.onclick=()=>{try{mark(false)}catch{}again()};
+const timeout=setTimeout(()=>{
+  if(!loading.classList.contains('done'))retry.hidden=false;
+},20000);
+try{
+  const entry=await import('./03/main.js');
+  await entry.started;
+  clearTimeout(timeout);
+  try{if(history.state?.viewraweReload)mark(false)}catch{}
+}catch(error){
+  console.error(error);
+  clearTimeout(timeout);
+  let attempt=false;
+  try{
+    if(!history.state?.viewraweReload&&navigator.onLine){
+      mark(true);
+      attempt=true;
+    }
+  }catch{}
+  if(attempt){
+    stage.textContent='読み込めなかったため、もう一度開きます';
+    setTimeout(again,1250);
+  }else{
+    stage.textContent='書斎を開けませんでした。通信環境と WebGL 2 をご確認ください。';
+    document.querySelector('.track').hidden=true;
+    retry.hidden=false;
+  }
+}
+</script>
+</body>
+</html>
