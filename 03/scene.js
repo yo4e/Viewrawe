@@ -46,8 +46,8 @@ function station(root,mat,landscape,fold){
   flora(group(top,'Alpine flora',-831,0,-1136,.158),mat,fold);
 }
 
-export const finishedRoots=false;
-export const finishedFold=false;
+export const finishedRoots=true;
+export const finishedFold=true;
 export function room(mat,pattern,solved,pages={},roots=finishedRoots,fold=finishedFold){
   const root=new T.Group();
   const lib=bindery(mat);

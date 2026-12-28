@@ -54,11 +54,31 @@ await studio(async(p,origin)=>{
   // Anchor a zoom on one arm and rotate around the book. The normal
   // touch and wheel paths are also covered in journey.mjs.
   const x=Math.round(width*.64),y=Math.round(height*.56);
+  const wheel=[];
   if(touch)await click('#closer');
   else{
     await p.mouse.move(x,y);
     await p.keyboard.down('Alt');
-    await p.mouse.wheel(0,-84);await p.keyboard.up('Alt');
+    // Chromium can scale wheel deltas by the device scale factor. Count
+    // the deltas actually delivered to the canvas and check the zoom.
+    for(let i=0;i<3;i++){
+      const received=p.evaluate(()=>new Promise(resolve=>{
+        setTimeout(()=>resolve(null),5000);
+        window.addEventListener('wheel',e=>resolve({delta:e.deltaY,mode:e.deltaMode,
+          alt:e.altKey,target:e.target.tagName}),{once:true,capture:true});
+      }));
+      await p.mouse.wheel(0,-84);
+      const event=await received;
+      assert(event&&event.alt&&event.target==='CANVAS'&&event.mode===0&&event.delta<0);
+      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const shown=await p.textContent('#times');
+      wheel.push({...event,shown});
+      console.log('Wheel',event,shown);
+      if(parseFloat(shown)>1.25)break;
+    }
+    await p.keyboard.up('Alt');
+    const predicted=wheel.reduce((m,w)=>m*Math.exp(-Math.max(w.delta,-95)*.0038),1);
+    assert.ok(Math.abs(parseFloat(wheel.at(-1).shown)-predicted)<=.051);
   }
   await p.waitForFunction(()=>parseFloat(document.querySelector('#times').textContent)>1.25);
   const zoom=await p.textContent('#times');
@@ -84,7 +104,7 @@ await studio(async(p,origin)=>{
   assert.match(moved[0],/[\d.]+ FPS/);assert.match(moved[2],/ms|秒/);
   await shot('detail');
   await click('#dismiss');
-  const report={route,live,touchEmulation:touch,width,height,dpr,opened,zoom,moved};
+  const report={route,live,touchEmulation:touch,width,height,dpr,opened,zoom,wheel,moved};
   if(out)writeFileSync(join(out,'entry.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'});
   console.log(JSON.stringify(report));
 },width,height,{live,touch,dpr,route});

@@ -114,11 +114,34 @@ const colour=`
     grain=mix(grain,pit*.147+lump*.131+potV*(.017*broad+.008*spin),applied);
     roughnessFactor=mix(roughnessFactor,.239+.086*dust+.104*iron+.071*loss,applied);
 `;
+// Upper and lower halves follow the original triangulation of the two
+// beds. Only their exposed soil receives this light. The perlite and
+// bark share this program but carry their own three-dimensional values.
+function illuminateSoil(s){
+  const spot='vec3 received=vBounce;';
+  if(!s.fragmentShader.includes(spot))throw Error('Missing soil input');
+  s.fragmentShader='uniform sampler2D bedLight;\nuniform float bedDetail;\n'+
+    s.fragmentShader.replace(spot,`
+      vec3 received=vBounce;
+      float shelfPlant=step(vRoom.x,0.);
+      vec3 plantOrigin=mix(vec3(.376,1.155,-1.809),vec3(-1.592,.8255,-.117),shelfPlant);
+      vec3 planting=(vRoom-plantOrigin)/mix(1.,1.294,shelfPlant);
+      vec2 bedUV=planting.xz/.104+.5;
+      bedUV.y=(bedUV.y+shelfPlant)*.5;
+      vec3 bedCode=texture2D(bedLight,bedUV).rgb;
+      float bedPixel=max(length(dFdx(planting.xz)),length(dFdy(planting.xz)));
+      float topSoil=step(.096,planting.y)*(1.-step(.5,craftUV.x));
+      float innerSoil=1.-smoothstep(.0478,.0501,length(planting.xz));
+      float localBed=(1.-smoothstep(.002,.006,bedPixel))*innerSoil*topSoil;
+      received=mix(received,4.*bedCode*bedCode,receiver*bedDetail*localBed);
+    `);
+}
 export function earth(s,key){
   if(!['clay','oxide','soil','loam'].includes(key))return;
   craft(s);
   s.fragmentShader='uniform sampler2D corkField,glazeField,patinaField,areoleField;\n'+s.fragmentShader;
   if(key==='soil'||key==='loam'){
+    if(key==='soil')illuminateSoil(s);
     brdf(s,soil);
     finish(s,`outgoingLight-=.882*totalSpecular;`);
     return;

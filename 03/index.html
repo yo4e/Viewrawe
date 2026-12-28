@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#211c17">
-<title>Viewrawe 03　屋根裏の光・プレビュー</title>
+<title>Viewrawe 03　屋根裏の光</title>
 <meta name="description" content="Viewrawe 実験03。鉛筆の削り跡から毛布の編み目まで。木の梁が架かる小さな書斎を歩いて、光と手触りを観察できる3D空間。">
 <script>performance.setResourceTimingBufferSize?.(4096)</script>
 <link rel="icon" href="./mark.svg">
@@ -32,20 +32,21 @@ nav button{padding:0 13px}
 {
   "imports": {
     "./03/brush.js": "./03/brush.js?v=f1c267e0cec9ea",
-    "./03/edition.js": "./03/edition.js?v=6daf3430372285",
+    "./03/edition.js": "./03/edition.js?v=ad049138012317",
     "./03/engine.js": "./03/engine.js?v=bbef7e3448a0ad",
     "./03/fuzz.js": "./03/fuzz.js?v=736920175cdeb8",
-    "./03/instruments.js": "./03/instruments.js?v=56c6fbccab8b3c",
-    "./03/main.js": "./03/main.js?v=f8ea193dfb07e3",
-    "./03/materials.js": "./03/materials.js?v=ebc49e393134f3",
+    "./03/instruments.js": "./03/instruments.js?v=113bbd002e60ff",
+    "./03/main.js": "./03/main.js?v=ace19599242730",
+    "./03/materials.js": "./03/materials.js?v=014534fa9fd477",
     "./03/navigation.js": "./03/navigation.js?v=75e73c134fe7c5",
     "./03/objects/eyejoint.js": "./03/objects/eyejoint.js?v=8a716b751a7ba6",
     "./03/objects/flora.js": "./03/objects/flora.js?v=31ed76c7681568",
     "./03/objects/optic.js": "./03/objects/optic.js?v=5cfe0b5fa1809d",
     "./03/objects/temple.js": "./03/objects/temple.js?v=52f2d42e0ecf38",
     "./03/probe.js": "./03/probe.js?v=37998afb79b0d5",
-    "./03/readings.js": "./03/readings.js?v=9f3299e923977e",
-    "./03/scene.js": "./03/scene.js?v=e4bc62d0fbef11",
+    "./03/readings.js": "./03/readings.js?v=58c663e7cf5f37",
+    "./03/scene.js": "./03/scene.js?v=eafcb8d053f566",
+    "./03/shaders/earth.js": "./03/shaders/earth.js?v=8192a73e6df595",
     "./03/shaders/nap.js": "./03/shaders/nap.js?v=11f6266ea4fbe7",
     "./03/views.js": "./03/views.js?v=e3ddcb9e6b7e8d"
   }
@@ -57,7 +58,7 @@ nav button{padding:0 13px}
 <i id="focus"></i>
 <div id="veil"></div>
 <header>
- <div class="word"><img src="./mark.svg" width="35" height="35" alt=""><span>Viewrawe</span><small>03　プレビュー</small></div>
+ <div class="word"><img src="./mark.svg" width="35" height="35" alt=""><span>Viewrawe</span><small>03　屋根裏の光</small></div>
  <div class="tools">
   <button class="round" id="gallery" aria-haspopup="dialog" aria-controls="atlas" title="視点一覧（V）"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>視点一覧</button>
   <button class="round" id="orbit" aria-label="つかんだ場所を中心に回り込む" aria-pressed="false" title="つかんだ場所を中心に回り込む"><svg viewBox="0 0 24 24"><path d="M12 18c-5.5 0-10-2.2-10-5s4.5-5 10-5 10 2.2 10 5c0 1.7-1.6 3.1-4 4M9 15.5l3 2.5-3 2.5M12 4v8"/></svg></button>
@@ -85,6 +86,7 @@ nav button{padding:0 13px}
  <div class="explain">
   <h2>描画</h2>
   <dl>
+   <dt>環境の目安</dt><dd id="environment"></dd>
    <dt>画質</dt><dd id="render-mode"></dd>
    <dt>表示領域</dt><dd id="viewport"></dd>
    <dt>描画解像度</dt><dd id="pixels"></dd>
@@ -126,10 +128,9 @@ nav button{padding:0 13px}
 <dialog id="help" aria-labelledby="dialog-title">
  <div class="help-top">
  <button class="round" id="close" aria-label="閉じる">×</button>
- <small>VIEWRAWE　 /　 03　プレビュー</small><h1 id="dialog-title">屋根裏の光</h1>
+ <small>VIEWRAWE　 /　 03</small><h1 id="dialog-title">屋根裏の光</h1>
  </div>
  <div class="explain">
- <p class="note">制作途中の書斎です。棚・引き出し・キーボード・カップの下などの光と映り込みは仮の状態です。</p>
  <p>カップの縁や鉛筆の先を一度押すと、そこにピントが合います。止まって少し待つと、光と輪郭が鮮明になります。</p>
  <dl>
   <dt>見回す</dt><dd>ドラッグ、2本指スクロール、矢印キー</dd>
@@ -149,7 +150,7 @@ nav button{padding:0 13px}
  <div class="setting"><label for="axisX">2本指の左右を実験01と同じにする</label><input id="axisX" type="checkbox"></div>
  <div class="setting"><label for="axisY">2本指の上下を実験01と同じにする</label><input id="axisY" type="checkbox"></div>
  <div class="setting"><label for="measure">FPS と読み込み量を表示</label><input id="measure" type="checkbox"></div>
- <a id="compare" href="03/compare.html" target="_blank" rel="noopener">制作途中の写真帖 ↗</a>　 <a href="https://github.com/yo4e/Viewrawe/blob/main/docs/REPORT-03.md" target="_blank" rel="noopener">研究記録・出典 ↗</a>
+ <a id="compare" href="03/compare.html" target="_blank" rel="noopener">実験 02 と 03 を見比べる ↗</a>　 <a href="https://github.com/yo4e/Viewrawe/blob/main/docs/REPORT-03.md" target="_blank" rel="noopener">研究記録・出典 ↗</a>
  </div>
 </dialog>
 <dialog id="atlas" aria-labelledby="atlas-title">
@@ -159,7 +160,7 @@ nav button{padding:0 13px}
 <div id="loading">
  <img src="./mark.svg" width="57" height="57" alt="">
  <strong>Viewrawe</strong>
- <span style="font-size:13px;letter-spacing:.14em;color:#eddbbb">03　屋根裏の光　·　プレビュー</span>
+ <span style="font-size:13px;letter-spacing:.14em;color:#eddbbb">03　屋根裏の光</span>
  <div aria-live="polite" id="stage">書斎を開いています</div>
  <div class="track"><i></i></div>
  <button id="retry" hidden>もう一度試す</button>

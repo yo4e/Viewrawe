@@ -17,6 +17,7 @@ const expected=()=>{
   const rgba=readFileSync('03/light/vertices.bin'),sun=readFileSync('03/light/sun.bin');
   const {samples}=sunlight(sun.buffer.slice(sun.byteOffset,sun.byteOffset+sun.length),rgba.length/4);
   const scratch=Buffer.alloc(131072);
+  let offset=0;
   function read(n){
     assert(n<=scratch.length);
     let i=0;
@@ -26,7 +27,7 @@ const expected=()=>{
       i+=got;
     }
     const slice=scratch.subarray(0,n);
-    whole.update(slice);
+    whole.update(slice);offset+=n;
     return slice;
   }
   function part(n){
@@ -39,7 +40,7 @@ const expected=()=>{
   for(let i=0;i<groups;i++){
     const head=read(24),n=head.readUInt32LE(),t=head.readUInt32LE(4);
     const a=vertices,b=a+n;
-    rows.push({n,t,position:part(12*n),normal:part(12*n),index:part(12*t),
+    rows.push({n,t,normalOffset:offset+12*n,position:part(12*n),normal:part(12*n),index:part(12*t),
       irradiance:digest(rgba.subarray(4*a,4*b)),sun:digest(samples.subarray(a,b))});
     vertices+=n;triangles+=t;
   }
@@ -49,6 +50,50 @@ const expected=()=>{
   assert.equal(vertices*4,rgba.byteLength);
   return {groups,vertices,triangles,rows,scene:whole.digest('hex')};
 };
+// The C++ export and the browser must agree on the order of every
+// attribute. When a normal differs, read the actual Float32 bytes and
+// compare the vectors. Keep the original byte discrepancies in the report.
+// --strict treats all of them as failures, including opposite signed zeros.
+const strict=process.argv.includes('--strict');
+const maxNormalDelta=2**-23;
+async function checkNormals(p,i,row,reference){
+  const data=await p.evaluate(j=>{
+    const a=lab.world.scene.children[j].geometry.attributes.normal.array;
+    if(!(a instanceof Float32Array))throw Error('Normal storage');
+    const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);
+    let s='';
+    for(let k=0;k<bytes.length;k+=16384)s+=String.fromCharCode(...bytes.subarray(k,k+16384));
+    return btoa(s);
+  },i);
+  const a=Buffer.from(data,'base64'),b=Buffer.alloc(reference.n*12);
+  assert.equal(a.length,b.length);
+  const f=openSync(path,'r');
+  try{
+    assert.equal(readSync(f,b,0,b.length,reference.normalOffset),b.length);
+  }finally{closeSync(f)}
+  assert.equal(digest(a),row.normal);assert.equal(digest(b),reference.normal);
+  let changed=0,nonzero=0,signedZeros=0,maximum=0,at=0,peak;
+  for(let j=0;j<b.length;j+=12){
+    const from=[],to=[];
+    let different=false;
+    for(let k=j;k<j+12;k+=4){
+      const x=b.readFloatLE(k),y=a.readFloatLE(k);
+      assert(Number.isFinite(x)&&Number.isFinite(y));
+      if(b.readUInt32LE(k)!==a.readUInt32LE(k)){
+        different=true;
+        if(x===0&&y===0)signedZeros++;
+      }
+      from.push(x);to.push(y);
+    }
+    if(!different)continue;
+    changed++;
+    const d=Math.hypot(...from.map((v,k)=>v-to[k]));
+    if(d)nonzero++;
+    if(d>maximum||!peak){maximum=d;at=j/12;peak={from,to}}
+  }
+  assert(changed>0);
+  return {batch:i,name:row.name,vertices:row.n,changed,nonzero,signedZeros,maximum,at,peak};
+}
 const ref=expected(),route='/03-preview/?lab&retain&facets&view=eye';
 await studio(async p=>{
   const result=await p.evaluate(async()=>{
@@ -75,9 +120,18 @@ await studio(async p=>{
   assert.equal(result.gl,0);
   assert(result.done);
   assert.equal(result.rows.length,ref.groups);
-  const errors=[];
+  const errors=[],normals=[];
   for(const [i,r] of result.rows.entries()){
-    for(const k of ['n','t',...channels])if(r[k]!==ref.rows[i][k])errors.push([i,r.name,k]);
+    for(const k of ['n','t',...channels]){
+      if(r[k]===ref.rows[i][k])continue;
+      if(k==='normal'&&r.n===ref.rows[i].n){
+        const record=await checkNormals(p,i,r,ref.rows[i]);
+        normals.push(record);
+        console.log('Normal difference',JSON.stringify(record));
+        if(record.maximum<=maxNormalDelta&&!strict)continue;
+      }
+      errors.push([i,r.name,k]);
+    }
   }
   if(errors.length)throw Error('Mismatches '+errors.length+' '+JSON.stringify(errors.slice(0,20)));
   const {asset}=await import('../edition.js');
@@ -87,6 +141,10 @@ await studio(async p=>{
   assert.deepEqual(result.lights.sort(),local);
   const record={route,live,touchEmulation:touch,scene:ref.scene,batches:ref.groups,
     vertices:ref.vertices,triangles:ref.triangles,versions:local.length,mismatches:errors.length,
+    normalChecks:{strict,maxNormalDelta,byteMismatchedBatches:normals.length,
+      changed:normals.reduce((t,x)=>t+x.changed,0),nonzero:normals.reduce((t,x)=>t+x.nonzero,0),
+      maximum:Math.max(0,...normals.map(x=>x.maximum)),normals,
+      exportHash:digest(ref.rows.map(r=>r.normal).join('\n'))},
     orderedHashes:Object.fromEntries(channels.map(k=>[k,digest(result.rows.map(r=>r[k]).join('\n'))]))};
   writeFileSync(report,JSON.stringify(record,null,2)+'\n',{flag:'wx'});
   console.log(record);

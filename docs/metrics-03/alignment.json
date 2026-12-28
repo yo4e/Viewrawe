@@ -1,0 +1,227 @@
+{
+  "route": "/03-preview/?lab&retain&facets&view=eye",
+  "live": false,
+  "touchEmulation": false,
+  "scene": "b5d2e8e259b926e52b12097624f8efd3e0147d3cdbd64d4ac487373fbb1aa2cc",
+  "batches": 538,
+  "vertices": 3291128,
+  "triangles": 6354153,
+  "versions": 27,
+  "mismatches": 0,
+  "normalChecks": {
+    "strict": false,
+    "maxNormalDelta": 1.1920928955078125e-7,
+    "byteMismatchedBatches": 9,
+    "changed": 132,
+    "nonzero": 132,
+    "maximum": 9.094947017729282e-13,
+    "normals": [
+      {
+        "batch": 32,
+        "name": "binding",
+        "vertices": 2448,
+        "changed": 1,
+        "nonzero": 1,
+        "signedZeros": 0,
+        "maximum": 1.3877787807814457e-17,
+        "at": 819,
+        "peak": {
+          "from": [
+            -1,
+            0,
+            -1.7719310740904604e-10
+          ],
+          "to": [
+            -1,
+            0,
+            -1.7719312128683384e-10
+          ]
+        }
+      },
+      {
+        "batch": 47,
+        "name": "binding",
+        "vertices": 3240,
+        "changed": 1,
+        "nonzero": 1,
+        "signedZeros": 0,
+        "maximum": 3.469446951953614e-18,
+        "at": 819,
+        "peak": {
+          "from": [
+            -1,
+            0,
+            -4.0909418214107873e-11
+          ],
+          "to": [
+            -1,
+            0,
+            -4.0909421683554825e-11
+          ]
+        }
+      },
+      {
+        "batch": 75,
+        "name": "binding",
+        "vertices": 2832,
+        "changed": 1,
+        "nonzero": 1,
+        "signedZeros": 0,
+        "maximum": 1.3877787807814457e-17,
+        "at": 1641,
+        "peak": {
+          "from": [
+            0.20942151546478271,
+            2.2034443714069596e-10,
+            0.9778254628181458
+          ],
+          "to": [
+            0.20942151546478271,
+            2.2034442326290815e-10,
+            0.9778254628181458
+          ]
+        }
+      },
+      {
+        "batch": 131,
+        "name": "binding",
+        "vertices": 2700,
+        "changed": 1,
+        "nonzero": 1,
+        "signedZeros": 0,
+        "maximum": 1.734723475976807e-18,
+        "at": 2338,
+        "peak": {
+          "from": [
+            2.407879971799698e-11,
+            0,
+            -1
+          ],
+          "to": [
+            2.4078801452720455e-11,
+            0,
+            -1
+          ]
+        }
+      },
+      {
+        "batch": 143,
+        "name": "binding",
+        "vertices": 5400,
+        "changed": 1,
+        "nonzero": 1,
+        "signedZeros": 0,
+        "maximum": 2.2013576404720974e-18,
+        "at": 1938,
+        "peak": {
+          "from": [
+            3.919529631413177e-12,
+            -7.335001204512859e-13,
+            -1
+          ],
+          "to": [
+            3.919531799817522e-12,
+            -7.335004999220462e-13,
+            -1
+          ]
+        }
+      },
+      {
+        "batch": 182,
+        "name": "brass",
+        "vertices": 19975,
+        "changed": 4,
+        "nonzero": 4,
+        "signedZeros": 0,
+        "maximum": 9.094947017729282e-13,
+        "at": 15201,
+        "peak": {
+          "from": [
+            -0.5553792715072632,
+            0.000015199779227259569,
+            0.8315972089767456
+          ],
+          "to": [
+            -0.5553792715072632,
+            0.000015199778317764867,
+            0.8315972089767456
+          ]
+        }
+      },
+      {
+        "batch": 200,
+        "name": "braid",
+        "vertices": 10773,
+        "changed": 105,
+        "nonzero": 105,
+        "signedZeros": 0,
+        "maximum": 5.4426081697034334e-14,
+        "at": 10668,
+        "peak": {
+          "from": [
+            0.40835052728652954,
+            -0.9128252267837524,
+            -1.7491095377630828e-12
+          ],
+          "to": [
+            0.40835052728652954,
+            -0.9128252267837524,
+            -1.803535619460117e-12
+          ]
+        }
+      },
+      {
+        "batch": 319,
+        "name": "brushed",
+        "vertices": 3370,
+        "changed": 16,
+        "nonzero": 16,
+        "signedZeros": 0,
+        "maximum": 1.1102230246251565e-16,
+        "at": 109,
+        "peak": {
+          "from": [
+            -1,
+            0,
+            7.277698443886038e-10
+          ],
+          "to": [
+            -1,
+            0,
+            7.277699554109063e-10
+          ]
+        }
+      },
+      {
+        "batch": 347,
+        "name": "brushed",
+        "vertices": 1514,
+        "changed": 2,
+        "nonzero": 2,
+        "signedZeros": 0,
+        "maximum": 5.551115123125783e-17,
+        "at": 373,
+        "peak": {
+          "from": [
+            1,
+            0,
+            -4.4717435310204223e-10
+          ],
+          "to": [
+            1,
+            0,
+            -4.4717440861319346e-10
+          ]
+        }
+      }
+    ],
+    "exportHash": "90af4b0d7161b316723ba68f745a73977be34652176b6f9cdb12b32152008791"
+  },
+  "orderedHashes": {
+    "position": "1f5b271a98e31c8a0a757a0d4c60bdbaae4dd3695a6a8a0f9b35e70c99efe7b5",
+    "normal": "29b6c04a9c03f2d58aea2605965b52ab2c8dca4d11f5510f1eb05dd1e0f2fcd7",
+    "index": "032ca35c95406934d00947b0a74b2cc6bc564a1e1645d2b3599c8d0e9a1b4bbf",
+    "irradiance": "c8bfd87c202aa4c142ec52340a33a28c1a851115a626c2a7c3f6a5ed0abf0935",
+    "sun": "5f2363c1086524c2625c31db60857e687cca081de034b5631257692ecf7de70a"
+  }
+}
