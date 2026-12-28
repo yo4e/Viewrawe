@@ -29,8 +29,15 @@
 
 静止時は[Halton 列](https://pbr-book.org/4ed/Sampling_and_Reconstruction/Halton_Sampler)で画素内の標本位置を少しずつずらし、同じ構図の描画を平均する。視点や画角が変われば積算をやり直す。細い輪郭のぎざつきを減らす処理で、光の反射回数は増えない。鉛筆と紙の接点などの陰は[画面空間の遮蔽](https://www.casual-effects.com/research/McGuire2011AlchemyAO/VV11AlchemyAO.pdf)を参考に、周辺の深度から補う。この補正が参照できるのは画面に現れた面に限られる。
 
+## 実験03で試したこと
+
+- [机や本の奥を省く](../03/tools/README.md#stage-66)。Wonka と Schmalstieg の遮蔽領域を参考に、家具の内部に収まる板を使う。反射や屈折の視点には主画面の省略結果を流用しない。
+- [明るいシェードを見落とさない](../03/tools/README.md#stage-59)。間接光を調べる方向の一部をランプの開口へ向け、通常の余弦重み付きの方向と組み合わせた。複数の確率分布から標本を取る場合の重み付けと、特に明るい点を再計算する効果を個別に調べた。
+- [近景の糸](../03/tools/README.md#stage-10)と[窓の遠景](../03/tools/README.md#stage-82)。糸の重なりは近づいたときの立体で、遠い山の細部は拡大された方向の画像区画で補う。タッチ設定では転送に失敗した場合の表示も試験した。
+- [操作中の輪郭](../03/tools/README.md#stage-70)と[静止した直後の像](../03/tools/README.md#stage-68)。前の表示をどこまで使うかと、新しく反射を計算する回数を別々に比較した。各項目から手法の出典と比較条件をたどれる。
+
 ## 次に比べること
 
-- **形状の詳細度と遮蔽。** 現在は毛羽の密度を変え、椅子や房の基本形状は固定している。[Hoppe の視点依存 LOD](https://hhoppe.com/proj/vdrpm/)に沿って、房の簡略化による輪郭のずれを画素単位で測る。家具の陰に隠れた物体の描画を省く場合は、[遮蔽判定の発行負荷と応答待ち](https://developer.nvidia.com/gpugems/gpugems2/part-i-geometric-complexity/chapter-6-hardware-occlusion-queries-made-useful)も比較に含める。
-- **情景の切り替え。** 書斎は起動時に素材を読み込む。[テクスチャストリーミング](https://dev.epicgames.com/documentation/unreal-engine/texture-streaming-overview-for-unreal-engine?lang=en-US)を導入するなら、見える面の投影サイズとメモリ予算から読み込む解像度を決め、急な振り向きで粗い画像が残る時間も測る。
+- **形状の詳細度と遮蔽。** 01では毛羽の密度を変え、椅子や房の基本形状は固定した。[Hoppe の視点依存 LOD](https://hhoppe.com/proj/vdrpm/)に沿って、房の簡略化による輪郭のずれを画素単位で測る。家具の陰に隠れた物体の描画を省く場合は、[遮蔽判定の発行負荷と応答待ち](https://developer.nvidia.com/gpugems/gpugems2/part-i-geometric-complexity/chapter-6-hardware-occlusion-queries-made-useful)も比較に含める。
+- **情景の切り替え。** 01と02では起動時に素材を読み込む。03で試した窓の区画読み込みを室内の素材へも広げたい。[テクスチャストリーミング](https://dev.epicgames.com/documentation/unreal-engine/texture-streaming-overview-for-unreal-engine?lang=en-US)を導入するなら、見える面の投影サイズとメモリ予算から読み込む解像度を決め、急な振り向きで粗い画像が残る時間も測る。
 - **視線に応じた描画。** [Guenter ら](https://www.microsoft.com/en-us/research/publication/foveated-3d-graphics/)は視線を追跡し、注視点から離れるほど標本を減らした。書斎に視線追跡はない。将来の VR では、両眼それぞれの視野、視線移動から高精細表示までの遅れ、周辺視野のちらつきを実機で評価したい。
