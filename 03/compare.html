@@ -1,23 +1,64 @@
 <!doctype html>
 <html lang="ja">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>制作途中の写真帖　|　Viewrawe 03</title>
-<link rel="icon" href="../mark.svg">
-<style>
-*{box-sizing:border-box}body{max-width:1040px;margin:0 auto;padding:5vh 5vw 10vh;background:#191917;color:#efe6d9;font:15px/1.7 system-ui,sans-serif}h1{font:normal clamp(22px,4vw,40px)/1.4 Georgia,"Yu Mincho",serif}a{color:#f2d5ae;text-underline-offset:.24em}small{letter-spacing:.11em}img{display:block;width:100%;aspect-ratio:8/5;object-fit:cover;border-radius:4px;margin:10px 0}article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px;margin:2em 0}p{color:#cdbfad;max-width:45em}.label{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:15px}
-</style></head>
-<body><div class="label"><small>Viewrawe　/　03　プレビュー</small><a id="back" href="./">書斎に入る →</a></div>
-<h1>制作途中の写真帖</h1>
-<p>書斎の中で撮った3D描画の記録です。画像を選ぶとその場所へ移動できます。試作時の光と形を含みます。実験02と03を同じ位置で見比べるページは準備中です。</p>
-<article>
-<a href="./?view=bureau"><img src="../docs/plates-03/stages/81-desktop.webp" alt="窓から光が差す机">机の上 →</a>
-<a href="./?view=cup"><img src="../docs/plates-03/stages/75-coffee-b.webp" alt="光を返すコーヒーの液面">コーヒーカップ →</a>
-<a href="./?view=keys"><img src="../docs/plates-03/stages/73-keys-1.webp" alt="細かな刻印のあるキー">キーボード →</a>
-<a href="./?view=lamp"><img src="../docs/plates-03/stages/81-light.webp" alt="緑のガラスの読書灯">読書灯 →</a>
-</article>
-<div class="label"><a href="../02/">実験02　紙と鉛筆</a><a href="https://github.com/yo4e/Viewrawe/blob/main/docs/REPORT-03.md">研究記録 ↗</a></div>
-<script type="module">
-import {plates} from './plates.js';
-const key=new URL(location.href).searchParams.get('view');
-if(plates.some(([name])=>name===key))document.getElementById('back').href='./?view='+key;
-</script></body></html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#191917">
+  <title>屋根裏の書斎を見比べる　|　Viewrawe 02・03</title>
+  <meta name="description" content="同じ位置、同じ画角で撮った二つの屋根裏。仕切りを動かして光や手触りの違いを見比べ、好きな場所から3Dの書斎に入れます。">
+  <link rel="icon" href="../mark.svg">
+  <link rel="stylesheet" href="compare.css">
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="jump" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+  </svg>
+  <header>
+    <a class="brand" href="./"><img src="../mark.svg" alt="" width="33" height="33">Viewrawe</a>
+    <h1>実験 02 と 03 を見比べる</h1>
+    <a class="report" href="https://github.com/yo4e/Viewrawe/blob/main/docs/REPORT-03.md">研究記録<svg aria-hidden="true"><use href="#jump"/></svg></a>
+    <a class="enter" id="enter" href="./">ここから03に入る<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+  </header>
+  <main>
+    <article aria-labelledby="title">
+      <figure id="picture" aria-busy="true" aria-labelledby="title" aria-describedby="text">
+        <div id="pair"></div>
+        <span class="badge old" aria-hidden="true">実験 02</span><span class="badge current" aria-hidden="true">実験 03</span>
+        <div id="seam" aria-hidden="true"><span><svg viewBox="0 0 32 24" aria-hidden="true"><path d="m11 7-5 5 5 5m10-10 5 5-5 5"/></svg></span></div>
+        <input type="range" id="split" disabled min="0" max="100" value="50" aria-label="実験02を表示する幅" aria-describedby="usage">
+        <div id="progress" role="status">場所を選んで見比べる</div>
+        <button id="retryPair" hidden>もう一度読み込む</button>
+      </figure>
+      <div class="bar">
+        <span id="count"></span>
+        <h2 id="title" aria-live="polite">屋根裏の書斎</h2>
+        <div class="mode" role="group" aria-label="表示方法">
+          <button disabled data-pos="100" aria-label="実験02だけ">02</button>
+          <button disabled data-pos="50" aria-label="両方を見比べる">比較</button>
+          <button disabled data-pos="0" aria-label="実験03だけ">03</button>
+        </div>
+      </div>
+      <p id="text"></p>
+      <div class="files"><span>原寸で開く</span>
+        <a id="large02" target="_blank" rel="noopener">02<svg aria-hidden="true"><use href="#jump"/></svg></a>
+        <a id="large03" target="_blank" rel="noopener">03<svg aria-hidden="true"><use href="#jump"/></svg></a>
+      </div>
+    </article>
+    <aside aria-labelledby="head">
+      <div class="cap">
+        <h2 id="head">観察する場所</h2><span id="mobileCount"></span>
+        <button class="prev" id="prev" aria-label="前の場所"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <button id="next" aria-label="次の場所"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+      <nav aria-label="比較する視点" id="list"></nav>
+    </aside>
+  </main>
+  <footer>
+    <p id="usage">仕切りを左右にドラッグするか、仕切りを選んで矢印キーを押してください。<br>両実験の3D描画を同じ位置・画角で記録しました。ピントと露出は各版の設定に従います。</p>
+    <div><a class="mobileReport" href="https://github.com/yo4e/Viewrawe/blob/main/docs/REPORT-03.md">研究記録</a><a href="../02/">実験02に入る</a><a href="https://github.com/yo4e/Viewrawe">GitHub<svg aria-hidden="true"><use href="#jump"/></svg></a></div>
+  </footer>
+  <noscript>比較にはJavaScriptが必要です。</noscript>
+  <script type="module" src="compare.js"></script>
+</body>
+</html>
