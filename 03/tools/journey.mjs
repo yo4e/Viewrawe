@@ -98,6 +98,23 @@ await studio(async(p,origin)=>{
   assert.match(await p.textContent('#settled'),/ms|秒/);
   assert.equal(await p.locator('#readings .explain').evaluate(el=>el.scrollWidth-el.clientWidth),0);
   await settle('metrics');
+  const scroller=p.locator('#readings .explain');
+  const panelBox=await scroller.boundingBox();
+  if(touch){
+    const x=panelBox.x+panelBox.width/2,y=panelBox.y+panelBox.height*.84;
+    await event('Start',[x,y]);
+    for(let i=1;i<=12;i++)await event('Move',[x,y-panelBox.height*.7*i/12]);
+    await event('End');
+  }else{
+    await p.mouse.move(panelBox.x+panelBox.width/2,panelBox.y+panelBox.height*.5);
+    await p.mouse.wheel(0,1540);
+  }
+  await p.waitForFunction(()=>{
+    const box=document.querySelector('#readings .explain'),last=document.querySelector('#data-tiles');
+    return last.getBoundingClientRect().bottom<=box.getBoundingClientRect().bottom+1;
+  },null,{timeout:6000});
+  assert.match(await p.textContent('#data-light td:nth-child(3)'),/MB|kB/);
+  if(folder)await p.screenshot({path:folder+'/'+(touch?'phone':'desk')+'-bytes.jpg',quality:95});
   await click('#dismiss');await p.waitForSelector('#readings',{state:'hidden'});
   if(!touch){
     await p.keyboard.press('m');assert(await p.locator('#meter').isHidden());
