@@ -114,5 +114,11 @@ export function varnishMirror(r,scene,groups,cut,state,type,small){
     count.passes++;
     count.triangles+=r.info.render.triangles;count.calls+=r.info.render.calls;
   }
-  return {capture,stats};
+  function trim(){
+    if(state.varnishValid.value||rt.width===1)return;
+    state.localReflection.value=null;windowHeight=0;
+    rt.setSize(1,1);
+    stats.width=stats.height=0;
+  }
+  return {capture,stats,trim};
 }

@@ -87,5 +87,12 @@ export function planar(renderer,scene,groups,cut,state,type,small){
     }
     if(changed)renderer.setRenderTarget(save);
   }
-  return {reflect,stats};
+  function trim(){
+    for(const o of planes){
+      if(state[o.key+'Valid'].value||o.rt.width===1)continue;
+      state[o.key+'Image'].value=null;
+      o.rt.setSize(1,1);
+    }
+  }
+  return {reflect,stats,trim};
 }

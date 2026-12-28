@@ -21,6 +21,7 @@ export async function studio(task,width=832,height=520,options={}){
   const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking','--mute-audio']});
   try{
     const page=await browser.newPage({viewport:{width,height},hasTouch:!!options.touch,isMobile:!!options.touch,deviceScaleFactor:options.dpr||1});
+    if(options.prepare)await options.prepare(page);
     const errors=[];
     page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
     page.on('console',e=>{

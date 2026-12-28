@@ -1,3 +1,4 @@
+import {storage as residency} from './storage.js';
 import {marbling} from './objects/resin.js';
 import {shells} from './boundary.js';
 import {flitches} from './flitches.js';
@@ -140,6 +141,8 @@ export async function build(renderer,makeScene,progress) {
       m.customProgramCacheKey=()=>key+'-centroid';
     }
   }
+  const trim=!bake&&!(query.has('lab')&&query.has('retain'));
+  const storage=residency(groups,state,trim);
   performance.mark('transportReady');
   const extras={passes:0,calls:0,triangles:0};
   function visibility(enabled=true){
@@ -151,6 +154,9 @@ export async function build(renderer,makeScene,progress) {
     mirrors.reflect(camera,frustum);
     varnish.capture(camera,frustum,mirrors.stats);
     transmit(camera,frustum,mirrors.stats);
+    // Only release inactive targets at the start of a new exposure.
+    // This avoids churn on either side of the frustum during movement.
+    if(trim&&state.firstRay.value){mirrors.trim();varnish.trim();transmit.trim()}
     extras.passes+=mirrors.stats.passes;
     extras.calls+=mirrors.stats.calls;
     extras.triangles+=mirrors.stats.triangles;
@@ -160,7 +166,7 @@ export async function build(renderer,makeScene,progress) {
     tails.update(renderer.domElement.height,frustum);
     return strands.update(renderer.domElement.height,frustum);
   }
-  return {scene,camera,guide,masks,state,extras,mirrors,varnish,weave,rugPile,tails,strands,total,vertices,batches:groups.length,visibility,type,small};
+  return {scene,camera,guide,masks,state,storage,extras,mirrors,varnish,weave,rugPile,tails,strands,total,vertices,batches:groups.length,visibility,type,small};
 }
 
 export function webGL(canvas) {

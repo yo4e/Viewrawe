@@ -22,7 +22,7 @@ export function through(renderer,scene,groups,cut,state,type,small){
   let angle=0,ratio=0,windowHeight=0,windowWidth=0,previousStill=false,previousShell=false;
   const crop=new T.Matrix4();
   const inv=state.readerVP.value,pv=state.readerPV.value;
-  return (main,field,stats)=>{
+  function capture(main,field,stats){
     state.readerReady.value=state.resinReady.value=0;
     if(box.isEmpty()||!field.intersectsBox(box))return;
     const pixels=renderer.domElement.height*.069*main.projectionMatrix.elements[5]/Math.max(.01,centre.distanceTo(main.position));
@@ -92,5 +92,16 @@ export function through(renderer,scene,groups,cut,state,type,small){
     stats.passes++;
     stats.calls+=renderer.info.render.calls;
     stats.triangles+=renderer.info.render.triangles;
+  }
+  capture.trim=()=>{
+    if(!state.resinReady.value&&blank.width!==1){
+      blank.setSize(1,1);state.resinBehind.value=state.resinDepth.value=null;
+      previousShell=false;
+    }
+    if(!state.readerReady.value&&target.width!==1){
+      target.setSize(1,1);state.readerBehind.value=state.readerDepth.value=null;
+      windowHeight=0;
+    }
   };
+  return capture;
 }
