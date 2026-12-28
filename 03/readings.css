@@ -1,0 +1,59 @@
+#fps{font-size:11px;font-weight:600;letter-spacing:.05em}
+#fps[aria-pressed=true]{background:#f3dfbe;color:#392615}
+.clean #fps,#meter[hidden]{display:none}
+#meter{
+  width:218px;top:calc(var(--top) + 55px);padding:12px 15px 9px;
+  pointer-events:auto;white-space:normal;color:var(--fg);text-align:left;
+  font:12px/1.4 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;
+  font-variant-numeric:tabular-nums;border-radius:16px;background:#1a150fda;
+}
+#meter:hover{background:#251c13f2}
+#meter>span{display:flex;justify-content:space-between;align-items:baseline}
+#meter .figures{font-size:11px;letter-spacing:.04em}
+#meter strong{font-size:20px;font-weight:500;letter-spacing:0}
+#amount{font-size:15px}
+#meter .metric-captions{font-size:11px;color:#dcc8ae}
+#meter .progress{margin-top:8px;padding-top:6px;border-top:var(--stroke);font-size:11px;gap:6px;color:#f6dfb9;align-items:center;white-space:nowrap}
+#phase{margin-left:auto}
+#meter .progress span:last-child{font:17px/1 Georgia}
+#readings{width:min(486px,93vw);padding:0;overflow:hidden}
+#readings[open]{display:flex;flex-direction:column}
+#readings .help-top{flex-shrink:0}
+#dismiss{position:absolute;right:18px;top:18px;font-size:22px}
+#readings .explain{font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text}
+#readings h2{font-size:13px;font-weight:550;color:#efc986;letter-spacing:.08em;margin:20px 0 10px}
+#readings dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;align-items:baseline}
+#readings dt{font-size:12px;color:#dfd0bb}
+#readings dd{font-size:13px;text-align:right;overflow-wrap:anywhere;color:var(--fg)}
+#readings .note{color:#d5c7b6;margin:11px 0 0}
+#readings table{border-collapse:collapse;width:100%;margin-top:13px;font-size:12px}
+#readings th,#readings td{padding:5px 0;text-align:right;border-top:var(--stroke)}
+#readings th{color:#dfd0bb;font-weight:400}
+#readings th:first-child{text-align:left}
+#limits:empty{display:none}
+#readings #limits{color:#ffcc8d}
+@media(max-width:445px){
+  #gallery svg,.word img{display:none}
+  #readings dd,#readings dt,#readings table{font-size:11.5px}
+  #readings dt{letter-spacing:-.015em}
+  #meter{width:188px;padding:8px 12px;top:calc(var(--top) + 47px)}
+  #meter strong{font-size:17px}
+  #meter .progress{font-size:10px;margin-top:5px;padding-top:5px}
+}
+@media(max-width:366px){
+  .word img{display:block}
+  .word span{display:none}
+  #gallery{padding:0 9px}
+  #readings table,#readings dt{font-size:10.5px}
+}
+@media(max-height:480px){
+  #dismiss{top:6px}
+  #meter{padding:8px 12px;top:calc(var(--top) + 45px)}
+  #meter .progress{margin-top:5px;padding-top:5px}
+}
+@media(max-height:365px) and (max-width:609px){
+  #meter{top:calc(var(--top) + 45px);width:176px}
+  #meter .metric-captions,#meter .progress{font-size:10px}
+  #meter strong,#amount{font-size:14px}
+  #meter .progress{margin-top:2px;padding-top:2px}
+}

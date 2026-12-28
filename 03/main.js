@@ -1,3 +1,4 @@
+import {readings} from './readings.js';
 import {webGL,build} from './engine.js';
 import {room} from './scene.js';
 import {Film} from './film.js';
@@ -28,7 +29,8 @@ async function open(){
   await next();
   const world=await build(r,room,stage);
   const film=new Film(r,world),quality=new Quality(world.small);
-  const dlg=$('#help'),atlas=$('#atlas'),buttons=new Map(),meter=$('#meter');
+  const dlg=$('#help'),atlas=$('#atlas'),buttons=new Map(),details=$('#readings');
+  const counters=readings(panel=>{nav.cancel();if(!ui.open())panel.showModal()});
   let loaded=false,selected='';
   for(const id of ['axisX','axisY']){
     const box=document.getElementById(id);
@@ -60,7 +62,14 @@ async function open(){
       const label=Number(mag.toFixed(1))+'×';
       if($('#times').textContent!==label)$('#times').textContent=label;
     },
-    open:()=>dlg.open||atlas.open,
+    open:()=>dlg.open||atlas.open||details.open,
+    metrics:()=>{
+      if(document.body.classList.contains('clean')){
+        ui.hide();
+        if(!$('#meter').hidden)return;
+      }
+      counters.toggle();
+    },
     help:()=>{
       nav.cancel();
       const item=plates.find(p=>p[0]===nav.preset);
@@ -105,12 +114,11 @@ async function open(){
   $('#wider').onclick=()=>nav.zoom(1/1.35);
   $('#times').onclick=()=>nav.zoom(1/nav.magnification);
   $('#info').onclick=ui.help;$('#clean').onclick=ui.hide;$('#close').onclick=()=>dlg.close();
-  for(const box of [dlg,atlas])box.onclick=e=>{if(e.target===box){
+  for(const box of [dlg,atlas,details])box.onclick=e=>{if(e.target===box){
     const a=box.getBoundingClientRect();
     if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)box.close();
   }};
   $('#quality').onchange=e=>{quality.mode=e.target.value;wake()};
-  $('#measure').onchange=e=>{meter.hidden=!e.target.checked;wake()};
   let portrait=innerWidth/innerHeight<.88;
   addEventListener('resize',()=>{
     const next=innerWidth/innerHeight<.88;
@@ -121,7 +129,10 @@ async function open(){
   addEventListener('online',()=>{
     if(world.landscape.stats.failed){world.landscape.retry();wake()}
   });
-  addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+  document.addEventListener('visibilitychange',()=>{
+    counters.clear();prevMotion=false;last=0;
+    if(!document.hidden)wake();
+  });
   function draw(now){
     requested=false;
     if(document.hidden||r.getContext().isContextLost())return;
@@ -131,7 +142,7 @@ async function open(){
     if(moving&&prevMotion)quality.observe(delta);
     prevMotion=moving;dirty=false;
     const still=!moving&&now>=deadline;
-    if(!moving&&!still){schedule();return}
+    if(!moving&&!still){counters.quiet();schedule();return}
     if(still&&!sample)stillStart=performance.now();
     const [w,h,count]=quality.limits(innerWidth,innerHeight,devicePixelRatio,still);
     const target=still&&film.aperture&&nav.inspection?
@@ -145,7 +156,7 @@ async function open(){
           // Never mix the base and the detailed panorama within a
           // single accumulation. Keep the base visible while loading.
           sample=0;status.done=false;schedule();
-        }else if(sample>=target)status.done=true;
+        }else if(sample>=target){status.done=true;counters.done()}
       });
     }
     if(first)performance.mark('firstDraw');
@@ -156,11 +167,7 @@ async function open(){
     if(still)sample++;
     status={...stats,knots:world.rugPile.stats.knots,ends:world.tails.stats.ends,rugHair:world.rugPile.stats.hairs,rugTriangles:world.rugPile.stats.triangles,fluff:world.weave.stats.hairs,loops:world.weave.stats.stitches,loopTriangles:world.weave.stats.triangles,run,target,scale:quality.scale,done:still&&sample>=target&&!world.landscape.pending,
       interval:delta,readyMs,accumulationMs:still?performance.now()-stillStart:0};
-    if(!meter.hidden)meter.textContent=
-      w+' × '+h+'   '+(still?sample+' / '+target:'移動中')+
-      '\n主画面　'+stats.calls+' 回　'+stats.triangles.toLocaleString('en-US')+' △'+
-      '\n反射・屈折　'+stats.sequence.passes+' 面　'+stats.sequence.triangles.toLocaleString('en-US')+' △'+
-      (moving&&delta<130?'\n'+delta.toFixed(1)+' ms / frame':'');
+    counters.frame(now,performance.now(),status,quality.mode);
     if(first){
       first=false;
       requestAnimationFrame(()=>{
@@ -174,7 +181,7 @@ async function open(){
   }
   // Opt-in instrumentation used for the reproducible trials in docs/REPORT-03.md.
   if(new URLSearchParams(location.search).has('lab')){
-    window.lab={world,nav,film,quality,wake,get stats(){return {...status,readyMs}},
+    window.lab={world,nav,film,quality,wake,get measurement(){return counters.read()},get stats(){return {...status,readyMs}},
       configure({turning=1,opal=1,valleyDetail=1,adapt=1,paneOptics=1,bark=1,tissue=1,lip=1,displayLayer=1,monitor=1,handling=1,gi=1,sourceScale=1,sunGloss=1,coating=1,detail=1,contact=1,horizon=1,pile=1,fibres=1,yarn=1,knots=1,cull=true,occlusion=16,quadrature=1,precision=1,motion=film.recommended,refresh=2,ground=1,meadowDetail=1,lens=true,receiver=1,closeLight=1,optics=1,varnish=1,aggregate=1,inclusionDepth=1,relief=1,finish=1,curve=1,stock=1,flare=1,surface=1,mirror=1,autoEV=1,bend=1,glazeArt=1,crazing=1,translucent=1,kernels=1,figure=1,solidGrain=1,letter=1,slots=1,variegated=1,resin=1,secondaryGlass=1,recurrence=1,dispersion=1}={}){
         world.state.opal.value=opal;world.state.turning.value=turning;
         world.state.valleyDetail.value=valleyDetail;film.U.adapt.value=adapt;world.state.paneOptics.value=paneOptics;world.state.displayLayer.value=displayLayer;

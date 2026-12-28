@@ -220,6 +220,7 @@ export class Navigation extends Inspect {
       if(/^Digit[1-8]$/.test(e.code))this.select(Object.keys(views)[Number(e.code.at(-1))-1]);
       else if(e.code==='Escape'||e.code==='Home'||e.code==='Digit0')this.select('attic');
       else if(e.code==='KeyH'&&!e.repeat)this.ui.hide();
+      else if(e.code==='KeyM'&&!e.repeat)this.ui.metrics?.();
       else if(e.code==='KeyV'&&!e.repeat)this.ui.catalog?.();
       else if(e.code==='Slash'&&!e.repeat)this.ui.help();
       else if(/^(Key[WASDQE]|ShiftLeft|ShiftRight|Arrow(Up|Right|Left|Down)|Equal|Minus|Numpad(Add|Subtract))$/.test(e.code)){
