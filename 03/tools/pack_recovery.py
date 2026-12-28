@@ -3,7 +3,8 @@
 Run from the repository root. The scratch target must be new. It will
 contain 13 verified CPU outputs in light/ and their provenance in cpu.json.
 No files are installed in the website. Never read the stale cabinet/deck
-files from the old work tree.
+files from the old work tree. --revised takes an export, the verified
+local vertex directory, and the new level 4 cover solve in that order.
 """
 from pathlib import Path
 import argparse
@@ -67,7 +68,7 @@ def check_pixels(image,source,size,mode):
     print('Verified every byte',image.name,size,flush=True)
 
 
-def pack(src,r,out,jobs):
+def pack(src,r,out,jobs,revised=None):
     require(out!=repo and repo not in out.parents and out not in [src,src/'hi',r] and
             r not in out.parents and src/'hi' not in out.parents,'Use a new directory outside the inputs and website')
     check_input(src)
@@ -77,9 +78,18 @@ def pack(src,r,out,jobs):
     target=out/'light'
     target.mkdir()
     record={'input':identity(),'job':fingerprint(identity()),'workers':jobs,'fields':{},'outputs':{}}
-    for name,spec in pin['completed_vertices'].items():
-        shutil.copyfile(src/'hi'/name,target/name)
-        require(digest(target/name)==spec['sha256'],'vertex copy')
+    scene,local,vertices=src/'scene.dat',src/'hi',{k:v['sha256'] for k,v in pin['completed_vertices'].items()}
+    if revised:
+        from cover import verified
+        scene,local,shade=revised
+        details,proof=verified(scene,local,shade)
+        record['details']=details
+        record['level4']=proof
+        vertices={k:details['vertices']['sha256'][k] for k in vertices}
+        frames['cover']=(shade/'cover.rgba',(512,672),'512 local cover',proof['sha256']['cover.rgba'])
+    for name,sig in vertices.items():
+        shutil.copyfile(local/name,target/name)
+        require(digest(target/name)==sig,'vertex copy')
     for key,(path,dims,origin,sha) in frames.items():
         subprocess.run([sys.executable,'-B','03/tools/fields.py',path.parent,target,key],
                        cwd=repo,check=True)
@@ -88,17 +98,21 @@ def pack(src,r,out,jobs):
     def launch(name,*args):
         build(name+'.cpp',out/name,jobs)
         subprocess.run([out/name,*args],cwd=repo,check=True)
-    launch('slots',src/'scene.dat',target/'vertices.bin',out/'slots.ppm','1536','check')
+    launch('slots',scene,target/'vertices.bin',out/'slots.ppm','1536','check')
     with Image.open(out/'slots.ppm') as im:
         im.save(target/'slots.webp',lossless=True,method=6)
     check_pixels(target/'slots.webp',out/'slots.ppm',(512,37),'RGB')
-    launch('envelope',src/'scene.dat',out/'envelope.rgba','2')
+    launch('envelope',scene,out/'envelope.rgba','2')
     launch('distance',out/'envelope.rgba',out/'volume.rgba')
     subprocess.run([sys.executable,'-B','03/tools/section.py',out/'volume.rgba',target/'envelope.webp'],
                    cwd=repo,check=True)
     check_pixels(target/'envelope.webp',out/'volume.rgba',(3072,2688),'RGBA')
     require(sorted(p.name for p in target.iterdir())==sorted(pin['outputs']),'CPU file set')
     check_input(src)
+    if revised:
+        require(verified(scene,local,shade)==(details,proof),'Local field changed while packing')
+        require(frames['cover'][3]==digest(shade/'cover.rgba'),'Changed level 4')
+        frames['cover']=inputs(src,r)['cover']
     require(frames==inputs(src,r),'Inputs changed while packing')
     for name in pin['outputs']:
         path=target/name
@@ -113,5 +127,7 @@ if __name__=='__main__':
     cli.add_argument('recovered',type=Path)
     cli.add_argument('destination',type=Path)
     cli.add_argument('--jobs',type=int,choices=(1,2),default=1)
+    cli.add_argument('--revised',type=Path,nargs=3,metavar=('SCENE','LOCAL','COVER'))
     args=cli.parse_args()
-    pack(args.source.resolve(),args.recovered.resolve(),args.destination.resolve(),args.jobs)
+    pack(args.source.resolve(),args.recovered.resolve(),args.destination.resolve(),args.jobs,
+         tuple(p.resolve() for p in args.revised) if args.revised else None)

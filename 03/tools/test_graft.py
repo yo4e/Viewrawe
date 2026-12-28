@@ -4,7 +4,8 @@ import struct
 from tempfile import TemporaryDirectory
 import unittest
 
-from graft import Part, match, near_pot, parts, plan, unroll
+from graft import Part, label, match, near_pot, parts, plan, regions, unroll
+from cover import summary
 
 
 class LocalTest(unittest.TestCase):
@@ -66,6 +67,32 @@ class LocalTest(unittest.TestCase):
             self.file.write_bytes(header+bad+sky)
             with self.assertRaises(ValueError):
                 unroll(self.file,len(samples))
+
+    def test_glasses(self):
+        table=regions(True)
+        a,b=({label(k):k for k in table[key] if k.get('object')=='glasses'}
+             for key in ('removed','inserted'))
+        self.assertEqual(a.keys(),b.keys())
+        self.assertEqual(len(b),9)
+        self.assertEqual(sum(row['n'] for row in b.values()),43350)
+        self.assertEqual(sum(a[key]!=b[key] for key in b),4)
+        for key in a:
+            for field in ['n','triangles']:
+                self.assertEqual(a[key][field],b[key][field])
+        self.assertFalse(any(label(k).startswith('glasses-') for k in regions(False)['inserted']))
+
+    def test_score(self):
+        header='x,y,old_r,old_g,old_b,old_a,new_r,new_g,new_b,new_a,ref1_r,ref1_g,ref1_b,ref1_a,ref2_r,ref2_g,ref2_b,ref2_a\n'
+        samples=''.join(f'{j%48},{j//48},0,0,0,128,255,255,255,255,4,4,4,1,4,4,4,1\n' for j in range(1440))
+        self.file.write_text(header+samples)
+        scores=summary(self.file)
+        self.assertEqual(scores['rgb']['old'],255.)
+        self.assertEqual(scores['fixture']['old'],127.)
+        self.assertEqual(scores['rgb']['new'],0.)
+        self.assertEqual(scores['fixture']['new'],0.)
+        self.file.write_text(header+samples+samples)
+        with self.assertRaises(ValueError):
+            summary(self.file)
 
     def test_limits(self):
         self.assertTrue(near_pot((.376,1.256,-1.809)))

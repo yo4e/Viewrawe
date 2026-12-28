@@ -1,0 +1,99 @@
+{
+  "removed": [
+    {
+      "object": "glasses",
+      "material": "temple_core",
+      "n": 9444,
+      "triangles": 18872,
+      "sha256": "b2566d5496e125493dd1305016d57e223eb223376a6a7070bf35eaae0041c759"
+    },
+    {
+      "object": "glasses",
+      "material": "tongue",
+      "n": 1568,
+      "triangles": 3136,
+      "sha256": "f5b8f44ebe31c7c29eacc32e7dd61a89173778d00e35b30bda9e509436c4e65c"
+    },
+    {
+      "object": "glasses",
+      "material": "ferrule",
+      "n": 3760,
+      "triangles": 7504,
+      "sha256": "1da7374e2d43c2d4ed9de3863591c945ff7eaa28886a96329441cb0059e67a6b"
+    },
+    {
+      "object": "glasses",
+      "material": "acetate",
+      "n": 6020,
+      "triangles": 12032,
+      "sha256": "77dedc6057bfd6587ae932fc1dd1238c454e0e1f47a4cb933255065c6b840397"
+    }
+  ],
+  "inserted": [
+    {
+      "object": "glasses",
+      "material": "temple_core",
+      "n": 9444,
+      "triangles": 18872,
+      "sha256": "e39e99a841ce4db1016f1996357e75f3ac5a0a92129799233b23011c87ae345d"
+    },
+    {
+      "object": "glasses",
+      "material": "tongue",
+      "n": 1568,
+      "triangles": 3136,
+      "sha256": "d2b7bcb1fa3e6a1e96da02e30ef14e14d02dd058ec192af859054b8423a84ac1"
+    },
+    {
+      "object": "glasses",
+      "material": "ferrule",
+      "n": 3760,
+      "triangles": 7504,
+      "sha256": "1bf67ecc768335492677a220d775e4c340d83e26f935796bb78b545b49920ce1"
+    },
+    {
+      "object": "glasses",
+      "material": "acetate",
+      "n": 6020,
+      "triangles": 12032,
+      "sha256": "ad2201d4d7a03ba01ac6cee7eccf11621a2c1771076fadcb872f2e8e99e7d944"
+    }
+  ],
+  "relit": [
+    {
+      "object": "glasses",
+      "material": "optical",
+      "n": 15742,
+      "triangles": 31488,
+      "sha256": "c809ac9d4d498ff05aed887debb1e840b49c69e56383de284d60413dbca2245a"
+    },
+    {
+      "object": "glasses",
+      "material": "pad",
+      "n": 2404,
+      "triangles": 4800,
+      "sha256": "606992e5a64b88ba5c40c4b8d4dcc7ab81bc246c48122e39b31d124d8d2b41e1"
+    },
+    {
+      "object": "glasses",
+      "material": "plaquette",
+      "n": 580,
+      "triangles": 1152,
+      "sha256": "5440663e9c132e09afc9549389d00eba8e3bef4cd47919e2dd2c25d11d0ab1d9"
+    },
+    {
+      "object": "glasses",
+      "material": "pad_socket",
+      "n": 836,
+      "triangles": 1664,
+      "sha256": "28d927e99f372f69e00ed9d9dfade35a0f528bc1d84c9e0b62977a684ec3a2b0"
+    },
+    {
+      "object": "glasses",
+      "material": "pad_arm",
+      "n": 2996,
+      "triangles": 5984,
+      "sha256": "252730fa6a0c67e5641b44eda0ca24a04dd8ce0ec94e77bdb666c8bfec2acece"
+    }
+  ]
+}

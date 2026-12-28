@@ -1,4 +1,4 @@
-"""Relight the two revised planters against a fixed 512-A boundary.
+"""Relight two revised planters and optionally the glasses against a fixed 512-A boundary.
 
 Run from the repository root. This does not overwrite or regenerate the
 nine receiver images. Plan by exact per-group identities rather than by
@@ -71,7 +71,16 @@ def parts(path,only=None):
 
 
 def label(a):
-    return a['pot']+'-'+a['material']
+    return (a['object'] if 'object' in a else a['pot'])+'-'+a['material']
+
+
+def regions(revised):
+    if not revised:
+        return roots
+    frames=json.loads((here/'fold_groups.json').read_text())
+    # Verify the unchanged metal and pad groups on both sides too. They
+    # can be shadowed by the new arms, so recompute their vertex fields.
+    return {k:roots[k]+frames[k]+frames['relit'] for k in ('removed','inserted')}
 
 
 def match(groups,records):
@@ -163,7 +172,7 @@ def verify(base,scene,after,rows,out):
                 require(old_sun[old:old+size]==new_sun[a:b],'changed fixed sun')
                 counts['unchanged']+=size
                 continue
-            require(g.tag==6,'lighting changed beyond the planters')
+            require(g.tag==6,'lighting changed beyond the local regions')
             f.seek(g.position)
             p=read(f,12*size)
             for j in range(size):
@@ -178,7 +187,7 @@ def verify(base,scene,after,rows,out):
     return dict(counts)
 
 
-def run(base,scene,out,jobs):
+def run(base,scene,out,jobs,revised=False):
     require(out!=repo and repo not in out.parents and out not in [base,base/'hi']
             and base/'hi' not in out.parents,'use a new folder outside inputs and website')
     out.mkdir(exist_ok=True)
@@ -187,9 +196,13 @@ def run(base,scene,out,jobs):
         info=describe(scene,48)
         old=parts(base/'scene.dat')
         new=parts(scene)
-        rows=plan(old,new)
-        record={'base':identity(),'new_scene':info,'scheme':'two plant collars, fixed incident exterior',
-                'sources':{n:digest(here/n) for n in ('roots.json','graft.py','graft.cpp')},
+        rows=plan(old,new,regions(revised))
+        names=['roots.json','graft.py','graft.cpp']
+        if revised:
+            names.append('fold_groups.json')
+        record={'base':identity(),'new_scene':info,'scheme':'fixed incident exterior',
+                'revised_glasses':revised,
+                'sources':{n:digest(here/n) for n in names},
                 'groups':len(rows),'changed':[
                     dict(group=i,name=name,vertices=n,sha256=new[0][i].signature)
                     for i,(n,offset,name) in enumerate(rows) if offset<0]}
@@ -227,8 +240,9 @@ def run(base,scene,out,jobs):
 if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('source',type=Path)
-    cli.add_argument('scene',type=Path,help='export.mjs file generated with --roots')
+    cli.add_argument('scene',type=Path,help='export.mjs file generated with --roots or --revised')
     cli.add_argument('out',type=Path)
     cli.add_argument('--jobs',type=int,choices=[1,2],default=1)
+    cli.add_argument('--revised',action='store_true',help='include the new folded arms and their local shadows')
     args=cli.parse_args()
-    run(args.source.resolve(),args.scene.resolve(),args.out.resolve(),args.jobs)
+    run(args.source.resolve(),args.scene.resolve(),args.out.resolve(),args.jobs,args.revised)
