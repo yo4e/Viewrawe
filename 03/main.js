@@ -166,7 +166,7 @@ async function open(){
     if(first)performance.mark('firstSubmit');
     if(still)sample++;
     status={...stats,knots:world.rugPile.stats.knots,ends:world.tails.stats.ends,rugHair:world.rugPile.stats.hairs,rugTriangles:world.rugPile.stats.triangles,fluff:world.weave.stats.hairs,loops:world.weave.stats.stitches,loopTriangles:world.weave.stats.triangles,run,target,scale:quality.scale,done:still&&sample>=target&&!world.landscape.pending,
-      interval:delta,readyMs,accumulationMs:still?performance.now()-stillStart:0};
+      frameAt:now,interval:delta,readyMs,accumulationMs:still?performance.now()-stillStart:0};
     counters.frame(now,performance.now(),status,quality.mode);
     if(first){
       first=false;
