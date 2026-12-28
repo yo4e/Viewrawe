@@ -1,0 +1,89 @@
+{
+  "browser": "Chrome 159.0.8154.113",
+  "headless": true,
+  "route": "/03-preview/?lab&meter=1",
+  "live": true,
+  "steps": 48,
+  "repeats": 3,
+  "modes": [
+    "auto",
+    "high"
+  ],
+  "poses": [
+    "folded",
+    "tip",
+    "coffee",
+    "loops"
+  ],
+  "overlay": true,
+  "touchEmulation": false,
+  "gpu": "Apple M4",
+  "metal": true,
+  "webgl2": true,
+  "marksMs": {
+    "boot": 127.90000000037253,
+    "materialsReady": 742.5999999996275,
+    "modellingReady": 2490.0999999996275,
+    "geometryReady": 2923.5,
+    "lightingReady": 3291,
+    "transportReady": 3343.0999999996275,
+    "firstDraw": 3346.0999999996275,
+    "firstSubmit": 5371.5999999996275,
+    "previewReady": 5375.299999999814
+  },
+  "viewport": [
+    1280,
+    800
+  ],
+  "dpr": 2,
+  "mode": "auto",
+  "touch": false,
+  "pixels": [
+    2466,
+    1541
+  ],
+  "samples": 14,
+  "moveToStillMs": 580.1000000005588,
+  "responseEndMs": 31.40000000037253,
+  "firstPreviewMs": 5375.299999999814,
+  "observedReadyByMs": 6065.4000000003725,
+  "data": {
+    "requests": 241,
+    "transfer": 300,
+    "encoded": 25036235,
+    "decoded": 35783942,
+    "zero": 240,
+    "unknown": 0,
+    "overflow": false,
+    "groups": {
+      "code": {
+        "requests": 184,
+        "transfer": 300,
+        "encoded": 594814,
+        "decoded": 1665717
+      },
+      "light": {
+        "requests": 27,
+        "transfer": 0,
+        "encoded": 11420415,
+        "decoded": 21020467
+      },
+      "art": {
+        "requests": 28,
+        "transfer": 0,
+        "encoded": 12899888,
+        "decoded": 12976640
+      },
+      "tiles": {
+        "requests": 2,
+        "transfer": 0,
+        "encoded": 121118,
+        "decoded": 121118
+      }
+    }
+  },
+  "sources": {
+    "differentSizes": 189,
+    "noSizeChange": 52
+  }
+}

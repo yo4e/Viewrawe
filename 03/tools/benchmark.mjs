@@ -14,7 +14,7 @@ const dpr=+arg('dpr',touch?3:1),steps=+arg('steps',48),repeats=+arg('repeats',3)
 const out=arg('out','');
 const modes=arg('modes','auto,high').split(','),poses=arg('views','attic,bureau,eye').split(',');
 assert(out&&width>0&&height>0&&steps>=24&&dpr>0&&repeats>0&&Number.isInteger(steps)&&Number.isInteger(repeats));
-for(const pose of poses)assert(['attic','bureau','eye','tip','coffee','loops'].includes(pose));
+for(const pose of poses)assert(['attic','bureau','eye','folded','tip','coffee','loops'].includes(pose));
 for(const mode of modes)assert(['auto','high','light'].includes(mode));
 mkdirSync(out);
 function write(name,data){
@@ -50,7 +50,18 @@ await studio(async page=>{
     if(requests!==data.requests||encoded!==data.encoded||decoded!==data.decoded||transfer!==data.transfer)
       throw Error('The meter differs from the HTTP timeline');
     if(!f.done||!f.still||gl.isContextLost()||!lab.film.r.info.autoReset)throw Error('No settled frame');
-    return {gpu,metal:/Metal/.test(raw),webgl2:gl instanceof WebGL2RenderingContext,
+    // Only the nine public boot markers. Read these after the frame
+    // has settled and keep relative page times, never wall-clock time.
+    const stages=['boot','materialsReady','modellingReady','geometryReady','lightingReady',
+      'transportReady','firstDraw','firstSubmit','previewReady'];
+    let previous=0;
+    const marksMs=Object.fromEntries(stages.map(name=>{
+      const marks=performance.getEntriesByName(name,'mark');
+      if(marks.length!==1||marks[0].startTime<previous)throw Error('Invalid startup mark '+name);
+      previous=marks[0].startTime;
+      return [name,previous];
+    }));
+    return {gpu,metal:/Metal/.test(raw),webgl2:gl instanceof WebGL2RenderingContext,marksMs,
       viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,mode:f.mode,touch:matchMedia('(pointer:coarse)').matches,
       pixels:[f.w,f.h],samples:f.samples,moveToStillMs:stopMs,
       responseEndMs:performance.getEntriesByType('navigation')[0]?.responseEnd,
@@ -140,7 +151,7 @@ await studio(async page=>{
       nav.select(pose);await finish();
       const before=[...nav.c.position.toArray(),nav.yaw,nav.pitch,nav.c.fov];
       const list=[];
-      const orbit=['coffee','eye','tip'].includes(pose);
+      const orbit=['coffee','eye','tip','folded'].includes(pose);
       for(let j=0;j<steps;j++){
         const id=lab.stats.run;
         if(orbit)nav.turn(.005,-.00075);

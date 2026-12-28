@@ -9,6 +9,16 @@ import {views} from '../views.js';
 const args=process.argv.slice(2);
 const mobile=args.includes('--touch'),live=args.includes('--live');
 const W=mobile?234:512,H=mobile?506:320;
+// Select the actual lower-precision player path for one test tab. This
+// simulates missing renderable float textures, not a particular device.
+const bytes=args.includes('--rgba8');
+const prepare=bytes?p=>p.addInitScript(()=>{
+  const proto=WebGL2RenderingContext.prototype;
+  const get=proto.getExtension;
+  proto.getExtension=function(name){
+    return /^EXT_color_buffer_(?:half_)?float$/i.test(name)?null:get.call(this,name);
+  };
+}):null;
 const dest=args.find(a=>a.startsWith('--csv='))?.slice(6);
 const poses={
   across:[-.856,.835,-1.035,-.866,.805,-1.129,24],
@@ -23,22 +33,23 @@ for(const k of ['folded','eye','flora','attic','bureau','keys','tip','coffee','l
 const rows=[];
 await studio(async page=>{
   for(const [name,pose] of Object.entries(poses)){
-    const data=await page.evaluate(async({pose,W,H})=>{
+    const data=await page.evaluate(async({pose,W,H,bytes})=>{
       const T=await import('./vendor/three.module.js');
       const {world,film}=lab,{r,U}=film,c=world.camera,gl=r.getContext();
       const lenses=[...new Set(world.scene.children.map(o=>o.material).filter(m=>m?.userData.finish==='reader'))];
       if(lenses.length!==2||lenses.some(m=>m.premultipliedAlpha||m.depthWrite||m.blending!==T.CustomBlending))
         throw Error('Unexpected lens construction');
-      if(!film.hdr)throw Error('This readback needs FP16');
+      if(film.hdr===bytes)throw Error('Unexpected render precision');
       c.position.fromArray(pose);
       c.lookAt(...pose.slice(3,6));c.fov=pose[6];c.updateMatrixWorld();
       world.focusPoint=null;
       film.present.visible=false;
-      film.precision=0;  // single exposure, half floats, no history or residual
+      film.precision=0;  // one exposure, no history or residual
       film.motion=3;     // in motion, allow MSAA but never use the previous image
       const read=target=>{
-        if(target.texture.type!==T.HalfFloatType)throw Error('Expected half floats');
-        const buffer=new Uint16Array(W*H*4);
+        if(target.texture.type!==(bytes?T.UnsignedByteType:T.HalfFloatType))throw Error('Storage type');
+        const BufferType=bytes?Uint8Array:Uint16Array;
+        const buffer=new BufferType(W*H*4);
         r.readRenderTargetPixels(target,0,0,W,H,buffer);
         if(gl.isContextLost()||gl.getError())throw Error('Invalid read');
         return buffer;
@@ -55,7 +66,7 @@ await studio(async page=>{
         // Prime secondary views at this pose before comparing the controls.
         draw(1);
         const old=draw(0),now=draw(1),off=draw(2);
-        const one=0x3c00;
+        const one=bytes?255:0x3c00;
         let unmasked=0,masked=0,mixed=0,rgb=0,outside=0,inside=0,
           changed=0,lost=0,active=0,unexpected=0,background=0;
         for(let i=0;i<now.input.length;i+=4){
@@ -82,14 +93,14 @@ await studio(async page=>{
           unmasked,masked,mixed,rgb,outside,inside,changed,lost,active,unexpected,background});
       }
       return results;
-    },{pose,W,H});
+    },{pose,W,H,bytes});
     for(const r of data){
       console.log(name,r.phase,'opaque',r.unmasked,'lens',r.masked,'partial',r.mixed,'corrected',r.changed,
         'errors',r.rgb,r.outside,r.inside,r.unexpected,'old alpha below one',r.background);
       rows.push({name,...r});
     }
   }
-},W,H,{touch:mobile,dpr:1,live});
+},W,H,{touch:mobile,dpr:1,live,prepare});
 if(dest){
   const list=[Object.keys(rows[0]),...rows.map(Object.values)];
   writeFileSync(dest,list.map(row=>row.join(',')).join('\n')+'\n',{flag:'wx'});

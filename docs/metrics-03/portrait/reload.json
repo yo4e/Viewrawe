@@ -31,24 +31,24 @@
     1861
   ],
   "samples": 9,
-  "moveToStillMs": 288.20000000018626,
-  "responseEndMs": 423.70000000018626,
-  "firstPreviewMs": 5482,
-  "observedReadyByMs": 5850.200000000186,
+  "moveToStillMs": 286.80000000074506,
+  "responseEndMs": 219.5,
+  "firstPreviewMs": 5298.300000000745,
+  "observedReadyByMs": 5671.9000000003725,
   "data": {
     "requests": 241,
-    "transfer": 300,
-    "encoded": 25035347,
-    "decoded": 35782207,
+    "transfer": 5815,
+    "encoded": 25036235,
+    "decoded": 35783942,
     "zero": 240,
     "unknown": 0,
     "overflow": false,
     "groups": {
       "code": {
         "requests": 184,
-        "transfer": 300,
-        "encoded": 593926,
-        "decoded": 1663982
+        "transfer": 5815,
+        "encoded": 594814,
+        "decoded": 1665717
       },
       "light": {
         "requests": 27,

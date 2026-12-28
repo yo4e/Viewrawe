@@ -1724,3 +1724,12 @@ node 03/tools/glass_contact.mjs --touch --csv="$B/paths-touch.csv"
 ```
 
 空の出力先を `B` に指定する。ブラウザでの 3 試験は `--live` を付けると公開版を使う。[斜めから](../../docs/plates-03/stages/94-across.webp) · [両端の接写](../../docs/plates-03/stages/94-folded.webp) · [実際に回り込む](https://yo4e.github.io/Viewrawe/03-preview/?view=folded&meter=1)
+
+### 表示環境を変えた確認
+
+上記の半精度の試験を GitHub Pages でも繰り返した。接写の明るさ 108 行と、横・縦の 32 行ずつの CSV がローカル測定とバイト単位で一致した。比較に使ったのは公開プレイヤー [bbb2340](https://github.com/yo4e/Viewrawe/commit/bbb234002daa4bb1d8a27f7bf32edd2fb51bd76e) で、試験専用のタブで `?lab` を有効にした。
+
+`glass_contact.mjs` に `--rgba8` を付けたローカル試験も行った。試験中の Chrome タブで、浮動小数点数の描画先を使う 2 つの拡張を利用不可にして、WebGL 2 の各色 8 ビットの経路を選ばせる。この経路では移動時の MSAA と再投影を使わない。別の端末での速度や、半精度版との色の一致は検証していない。
+
+- [横](../../docs/metrics-03/ldr.csv) · [縦](../../docs/metrics-03/ldr-touch.csv)。同じ 16 視点、計 9,031,808 画素のうち、直進側だけの 8,028,337 画素で出力の変化は 0。レンズで覆われた 978,451 画素で、この接触影を切った場合との差は 0。部分的に重なる画素は 25,020。
+- 合成後で仕上げの影を加える前の RGB にも差はなかった。影を加えた後に旧方式と違ったのは 139,321 画素。値の刻みや輪郭のサンプリングが変わるため、差のある画素数を半精度版の画質と直接比較できない。

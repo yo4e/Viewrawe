@@ -2,18 +2,18 @@
   "paths": {
     "data": {
       "requests": 241,
-      "transfer": 25107097,
-      "encoded": 25035347,
-      "decoded": 35782207,
+      "transfer": 25107985,
+      "encoded": 25036235,
+      "decoded": 35783942,
       "zero": 1,
       "unknown": 0,
       "overflow": false,
       "groups": {
         "code": {
           "requests": 184,
-          "transfer": 649126,
-          "encoded": 593926,
-          "decoded": 1663982
+          "transfer": 650014,
+          "encoded": 594814,
+          "decoded": 1665717
         },
         "light": {
           "requests": 27,
@@ -45,18 +45,18 @@
   "atlas": {
     "data": {
       "requests": 242,
-      "transfer": 25526907,
-      "encoded": 25454857,
-      "decoded": 36201717,
+      "transfer": 25527887,
+      "encoded": 25455837,
+      "decoded": 36203544,
       "zero": 1,
       "unknown": 0,
       "overflow": false,
       "groups": {
         "code": {
           "requests": 184,
-          "transfer": 649126,
-          "encoded": 593926,
-          "decoded": 1663982
+          "transfer": 650014,
+          "encoded": 594814,
+          "decoded": 1665717
         },
         "light": {
           "requests": 27,
@@ -66,9 +66,9 @@
         },
         "art": {
           "requests": 29,
-          "transfer": 13327548,
-          "encoded": 13319398,
-          "decoded": 13396150
+          "transfer": 13327640,
+          "encoded": 13319490,
+          "decoded": 13396242
         },
         "tiles": {
           "requests": 2,
@@ -88,18 +88,18 @@
   "pane": {
     "data": {
       "requests": 245,
-      "transfer": 26136195,
-      "encoded": 26063245,
-      "decoded": 36810105,
+      "transfer": 26137175,
+      "encoded": 26064225,
+      "decoded": 36811932,
       "zero": 1,
       "unknown": 0,
       "overflow": false,
       "groups": {
         "code": {
           "requests": 184,
-          "transfer": 649126,
-          "encoded": 593926,
-          "decoded": 1663982
+          "transfer": 650014,
+          "encoded": 594814,
+          "decoded": 1665717
         },
         "light": {
           "requests": 27,
@@ -109,9 +109,9 @@
         },
         "art": {
           "requests": 29,
-          "transfer": 13327548,
-          "encoded": 13319398,
-          "decoded": 13396150
+          "transfer": 13327640,
+          "encoded": 13319490,
+          "decoded": 13396242
         },
         "tiles": {
           "requests": 5,
@@ -137,18 +137,18 @@
   "zoom": {
     "data": {
       "requests": 245,
-      "transfer": 26136195,
-      "encoded": 26063245,
-      "decoded": 36810105,
+      "transfer": 26137175,
+      "encoded": 26064225,
+      "decoded": 36811932,
       "zero": 1,
       "unknown": 0,
       "overflow": false,
       "groups": {
         "code": {
           "requests": 184,
-          "transfer": 649126,
-          "encoded": 593926,
-          "decoded": 1663982
+          "transfer": 650014,
+          "encoded": 594814,
+          "decoded": 1665717
         },
         "light": {
           "requests": 27,
@@ -158,9 +158,9 @@
         },
         "art": {
           "requests": 29,
-          "transfer": 13327548,
-          "encoded": 13319398,
-          "decoded": 13396150
+          "transfer": 13327640,
+          "encoded": 13319490,
+          "decoded": 13396242
         },
         "tiles": {
           "requests": 5,

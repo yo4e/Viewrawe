@@ -37,6 +37,15 @@ def check(root):
     for k in ('viewport', 'dpr', 'browser', 'webgl2', 'gpu', 'live', 'route', 'touchEmulation'):
         require(spec[k] == warm[k], 'Environment changed at reload: '+k)
     require(spec['webgl2'], 'Expected WebGL 2')
+    # Historical trials predate the individual startup marks.
+    if 'marksMs' in spec or 'marksMs' in warm:
+        names=['boot','materialsReady','modellingReady','geometryReady','lightingReady',
+               'transportReady','firstDraw','firstSubmit','previewReady']
+        for trial in (spec,warm):
+            require(list(trial['marksMs'])==names, 'Incomplete sequence of startup marks')
+            times=[0,*trial['marksMs'].values(),trial['observedReadyByMs']]
+            require(all(a<=b for a,b in zip(times,times[1:])), 'Startup order')
+            require(times[-2]==trial['firstPreviewMs'], 'Inconsistent preview time')
     sequential = [spec['data']]+[route[k]['data'] for k in ('paths', 'atlas', 'pane', 'zoom')]
     for d in sequential+[warm['data']]:
         require(not d['overflow'], 'Resource timing overflow')
