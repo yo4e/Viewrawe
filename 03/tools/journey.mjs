@@ -1,8 +1,9 @@
 // Exercise the actual links and browser controls with no lab parameter.
-// node 03/tools/journey.mjs [--touch] [--live] [--images=work]
+// node 03/tools/journey.mjs [--touch] [--live] [--preview] [--images=work]
 import assert from 'node:assert/strict';
 import {studio} from './studio.mjs';
 const touch=process.argv.includes('--touch'),live=process.argv.includes('--live');
+const route=process.argv.includes('--preview')?'/03-preview/':'/03/';
 const folder=process.argv.find(a=>a.startsWith('--images='))?.slice(9);
 const [width,height]=touch?[390,844]:[1200,750];
 await studio(async(p,origin)=>{
@@ -20,6 +21,10 @@ await studio(async(p,origin)=>{
   assert.equal(await assets(),false);
   await settle('first');
   assert.equal(await p.evaluate(()=>typeof window.lab),'undefined');
+  assert(await p.locator('#meter').isHidden());
+  await click('#fps');assert(await p.locator('#meter').isVisible());
+  assert.equal(await p.getAttribute('#fps','aria-pressed'),'true');
+  await click('#fps');assert(await p.locator('#meter').isHidden());
   await click('#gallery');
   assert.equal(await p.locator('#atlas a').count(),42);
   await p.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>new URL(r.name).pathname.endsWith('/03/views.webp')));
@@ -80,11 +85,28 @@ await studio(async(p,origin)=>{
     await p.mouse.move(cx,cy);await p.mouse.wheel(66,-34);
   }
   await settle('walk');
+  assert(await p.locator('#meter').isVisible());
+  if(!touch)assert(Number(await p.textContent('#rate'))>0);
+  await click('#meter');
+  await p.waitForSelector('#readings[open]');
+  assert.match(await p.textContent('#transfer'),/[0-9] B$/);
+  assert.match(await p.textContent('#triangles'),/△/);
+  assert.match(await p.textContent('#still-samples'),/回/);
+  assert.match(await p.textContent('#settled'),/ms|秒/);
+  assert.equal(await p.locator('#readings .explain').evaluate(el=>el.scrollWidth-el.clientWidth),0);
+  await settle('metrics');
+  await click('#dismiss');await p.waitForSelector('#readings',{state:'hidden'});
+  if(!touch){
+    await p.keyboard.press('m');assert(await p.locator('#meter').isHidden());
+    await p.keyboard.press('m');assert(await p.locator('#meter').isVisible());
+  }
   assert.equal(await p.locator('nav [aria-pressed=true]').count(),0);
   await click('#view-tip');view('tip');
   await settle('tip');
   await click('#clean');
   await settle('clean');
+  assert(await p.locator('#meter').isHidden());
+  assert(await p.locator('#fps').isHidden());
   await click('#clean');
   assert.equal(await p.locator('nav').isVisible(),true);
   if(!touch){
@@ -96,4 +118,4 @@ await studio(async(p,origin)=>{
     await p.waitForSelector('#atlas',{state:'hidden'});
   }
   console.log(origin,width,height,'42 views, walk, zoom, orbit, visibility',await p.textContent('#meter'));
-},width,height,{touch,dpr:touch?2:1,live,route:touch?'/03/?view=bureau':'/03/'});
+},width,height,{touch,dpr:touch?2:1,live,route:route+(touch?'?view=bureau':'')});
