@@ -3,7 +3,7 @@
 // index of the unculled triangles is immutable. No hair is baked twice.
 import * as T from '../vendor/three.module.js';
 import {rnd} from './forms.js';
-const stride=16;
+export const stride=19;
 const origin=new T.Vector3(),b=origin.clone(),c=origin.clone(),temp=origin.clone(),cross=origin.clone();
 const fuzzSize=.023;
 
@@ -37,7 +37,7 @@ export function binsOf(g){
 }
 
 export function populate(cell,count,finish){
-  const {g:{attributes:{position:p,normal,uv,bounce}},area,index,density,ids,seed}=cell;
+  const {g:{attributes:{position:p,normal,uv,bounce,napBias}},area,index,density,ids,seed}=cell;
   const random=rnd(seed),buf=new Float32Array(count*stride);
   const {hue,amp=.67,length=.00047,thickness=.000018,tilt=.612,paint}=finish;
   function interp(at,a,b,c,u,v,w,j){
@@ -62,6 +62,7 @@ export function populate(cell,count,finish){
       buf[offset+i]=interp(p,a,b,c,u,v,w,i);
       buf[offset+i+3]=interp(normal,a,b,c,u,v,w,i);
       buf[offset+i+6]=light*tint[i]*gain;
+      if(napBias)buf[offset+i+16]=interp(napBias,a,b,c,u,v,w,i);
     }
     const f=random();
     buf[offset+9]=length*(.57+.71*random()+f**17*1.43);
@@ -78,7 +79,7 @@ export function populate(cell,count,finish){
 // A bent strand, not a camera-facing card. The width vector alone faces
 // the observer and represents the infinitesimal cross section. Conserve
 // coverage of a sub-pixel silhouette by adjusting opacity at its tip.
-function field(scene,limit){
+function field(scene,limit,state){
   const g=new T.InstancedBufferGeometry();
   const buf=new T.InstancedInterleavedBuffer(new Float32Array(limit*stride),stride);
   buf.setUsage(T.DynamicDrawUsage);
@@ -88,10 +89,12 @@ function field(scene,limit){
   for(const [i,name] of ['root','normal','irradiated','style','turning'].entries()){
     g.setAttribute(name,new T.InterleavedBufferAttribute(buf,i===4?4:3,3*i));
   }
+  g.setAttribute('strandBias',new T.InterleavedBufferAttribute(buf,3,16));
   const focal={value:1};
   const shader=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,
-    uniforms:{focal},vertexShader:`
-      uniform float focal;
+    uniforms:{focal,combing:state.combing},vertexShader:`
+      uniform float focal,combing;
+      attribute vec3 strandBias;
       attribute vec3 root,irradiated,style;
       attribute vec4 turning;
       varying vec4 pigment;
@@ -107,6 +110,12 @@ function field(scene,limit){
         vec3 tip=lean*(U*.894+T*.287+B*(.946+.122*sin(62.*root.x+31.*root.z)));
         vec3 j=N*(.963-drag*.261)+tip*.643;
         vec3 k=U*.263+(T*turning.z-B*.42)*.363-N*drag*.667;
+        bool cloth=combing>.5&&dot(strandBias,strandBias)>.01;
+        if(cloth){
+          float height=length(strandBias);
+          j=strandBias*(.945-.174*drag)+lean*U*.531*height;
+          k=height*(U*.173+(T*turning.z-B*.098)*.211-N*drag*.311);
+        }
         vec3 direction=j+2.*t*k;
         vec3 blade=root+style.x*(t*(j+t*k)-N*.066);
         vec3 W=cross(direction,gaze);
@@ -117,6 +126,11 @@ function field(scene,limit){
         blade+=W*width*position.y;
         float edge=pow(1.-clamp(abs(dot(N,gaze)),0.,1.),1.874);
         float scattering=(.613+.493*t+.674*turning.w)+2.417*edge;
+        if(cloth){
+          // The exposed cylindrical sides scatter more than the cut ends.
+          float cosine=dot(normalize(direction),gaze);
+          scattering*=.69+.636*sqrt(max(0.,1.-cosine*cosine));
+        }
         pigment=vec4(irradiated*scattering,clamp(halfWidth/width,0.,1.)*.842);
         gl_Position=projectionMatrix*viewMatrix*vec4(blade,1.);
       }
@@ -186,7 +200,7 @@ export function fuzz(scene,groups,camera,small,state){
       cell.count=n;cell.offset=count;cell.age=stamp;count+=n;
     }
     if(!count)return empty();
-    if(!draw)draw=field(scene,limit);
+    if(!draw)draw=field(scene,limit,state);
     const {mesh,buf,focal:scale}=draw;
     scale.value=focal;mesh.visible=true;
     if(dirty||mesh.geometry.instanceCount!==count){

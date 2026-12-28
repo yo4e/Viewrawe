@@ -1,3 +1,4 @@
+import {brush} from './brush.js';
 import {asset} from './edition.js';
 import {horizon} from './horizon.js';
 import {casing} from './casing.js';
@@ -115,6 +116,8 @@ export async function build(renderer,makeScene,progress) {
   for(const o of groups)if(o.material.userData.finish==='cased')casing(o.geometry);
   state.opal={value:1};
   state.turning={value:1};
+  state.combing={value:1};
+  for(const o of groups)brush(o.geometry,o.material.userData.finish);
   state.shoulder={value:shoulder(groups)};
   state.lip={value:1};
   state.tissue={value:1};

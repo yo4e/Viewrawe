@@ -2,7 +2,17 @@ import {brdf,finish,craft} from './shared.js';
 
 const velvet=`
 uniform sampler2D napField,patinaField;
-uniform float pile;
+uniform float pile,combing;
+varying vec3 vNapBias;
+// Broad return toward a source seen on the same side of the pile.
+// Retroreflection is part of the lobe here, not an independent light.
+float velvetReturn(vec3 n,vec3 meanAxis,vec3 l,vec3 eye){
+  vec3 h=l+eye;
+  h*=inversesqrt(max(1.e-6,dot(h,h)));
+  float a=(dot(h,meanAxis)-.64279)*4.07;
+  float closeRay=max(0.,1.-dot(l,eye));
+  return max(0.,dot(n,l))*exp(-a*a-7.48*closeRay);
+}
 float velvetGlint(vec3 n,vec3 l,vec3 viewDir,float k){
   // Sine distribution after Estevez & Kulla. Use an inexpensive reciprocal
   // visibility factor and a broad source. This is not their full BSDF.
@@ -46,6 +56,16 @@ const surface=`
     float graze=clamp(1.-abs(dot(eyeW,geoWorld)),0.,1.);
     float brushed=dot(eyeW,leanN)*napDirection;
     float flatten=clamp(.4*reliefPile+.61*(velvetFiber.g-.5)+.264*bunch.g,0.,1.);
+    float napHeight=clamp(length(vNapBias),.59,1.);
+    vec3 biasDir=vNapBias/napHeight;
+    vec3 slope=biasDir-geoWorld*dot(biasDir,geoWorld);
+    float Wnap=pile*combing;
+    // The fine tilt follows local surface variations, while the average
+    // follows the same pressure gradient as the explicit strands.
+    vec3 woven=normalize(biasDir+tip*detail+napDirection*leanN*.73);
+    napN=normalize(mix(napN,woven,.86*Wnap));
+    brushed+=.71*Wnap*dot(eyeW,slope);
+    flatten=mix(flatten,.674*flatten+.326*(1.-napHeight)/.387,Wnap);
     vec3 velvetBase=diffuseColor.rgb*vec3(.682,.7,.607);
     vec3 castDye=mix(vec3(.76,.819,.671),vec3(1.06,1.021,1.118),smoothstep(-.45,.285,brushed));
     float factor=(1.+variation*detail)*(1.-.295*reliefPile)*dyeScale;
@@ -62,6 +82,8 @@ const soft=`
     float view=pow(graze,2.14);
     vec3 fibreReflectance=mix(sqrt(velvetBase)*1.47,vec3(.82,.855,.632),view);
     vec3 diffuseBounce=mix(vec3(dot(received,vec3(.232,.725,.043))),received,.64);
+    float retro=velvetReturn(geoWorld,biasDir,mainL,eyeW)+.914*velvetReturn(geoWorld,biasDir,backL,eyeW);
+    glint+=.097*Wnap*retro;
     vec3 sheen=fibreReflectance*diffuseBounce*(2.082*glint+.404*view)*
        (1.-.4*flatten)*clamp(factor,.173,1.681);
     float loss=clamp(.013+.132*view+.715*glint,.0,.45);
@@ -96,6 +118,8 @@ export function nap(s,key){
   if(key==='feltPad')return felt(s);
   if(!['velour','upholstered','piping'].includes(key))return;
   craft(s);
+  s.vertexShader='attribute vec3 napBias; varying vec3 vNapBias;\n'+s.vertexShader
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n vNapBias=napBias;');
   s.fragmentShader=velvet+s.fragmentShader
     .replace('#include <map_fragment>','').replace('#include <normal_fragment_maps>','')
     .replace('#include <color_fragment>','');
