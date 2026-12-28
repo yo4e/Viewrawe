@@ -1,3 +1,4 @@
+import {asset} from './edition.js';
 import {packing} from './objects/cork.js';
 import {stationery} from './shaders/eraser.js';
 import {solar} from './shaders/sun.js';
@@ -38,7 +39,7 @@ export async function fields(){
   const state={slots:{value:1},letter:{value:1},inclusionDepth:{value:1},granules:{value:packing()},aggregate:{value:1},optics:{value:1},closeLight:{value:1},areaShift:{value:new T.Vector2(.5,1/3)},kernels:{value:1},crackField:{value:crackMap()},crazing:{value:1},heartField:{value:tile(networkPixels(pinnate),768)},ribsField:{value:tile(networkPixels(),768)},areoleField:{value:areoles()},translucent:{value:1},focalRug:{value:0},rugDetail:{value:1},threadDetail:{value:1},focalThread:{value:0},vessels:{value:pores()},receiver:{value:1},relief:{value:1},finish:{value:1},sourceScale:{value:1},figure:{value:1}};
   const loader=new T.TextureLoader();
   await Promise.all(['book','desk','point','wide','cover','deck','cabinet','boards','rug','envelope','slots'].map(async key=>{
-    const t=await loader.loadAsync('03/light/'+key+'.webp');
+    const t=await loader.loadAsync(asset('light/'+key+'.webp'));
     t.flipY=false;t.anisotropy=8;
     if(key==='envelope'||key==='slots'){t.generateMipmaps=false;t.minFilter=t.magFilter=T.LinearFilter;t.anisotropy=1}
     state[key+'Light']={value:t};

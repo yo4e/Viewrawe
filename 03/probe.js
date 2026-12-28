@@ -1,6 +1,7 @@
 // Parallax corrected radiance probes. Capture once per region, in the same
 // WebGL scene, while every off-axis caster is still available. A close object
 // must not appear from the inside in its own reflected environment.
+import {asset} from './edition.js';
 import * as T from '../vendor/three.module.js';
 export const points={
   room:{p:[-.12,1.31,-.83]},
@@ -67,7 +68,7 @@ export function attachProbe(m,probes){
 export async function readProbes(){
   const probes={},loader=new T.TextureLoader();
   await Promise.all(Object.keys(points).map(async name=>{
-    const t=await loader.loadAsync('03/light/'+name+'.webp');
+    const t=await loader.loadAsync(asset('light/'+name+'.webp'));
     t.mapping=T.CubeUVReflectionMapping;
     t.flipY=t.generateMipmaps=false;
     t.minFilter=t.magFilter=T.LinearFilter;

@@ -16,13 +16,13 @@ await studio(async(p,origin)=>{
   const view=key=>{
     assert.equal(new URL(p.url()).searchParams.get('view'),key);
   };
-  const assets=()=>p.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/03/views.webp')));
+  const assets=()=>p.evaluate(()=>performance.getEntriesByType('resource').some(r=>new URL(r.name).pathname.endsWith('/03/views.webp')));
   assert.equal(await assets(),false);
   await settle('first');
   assert.equal(await p.evaluate(()=>typeof window.lab),'undefined');
   await click('#gallery');
   assert.equal(await p.locator('#atlas a').count(),42);
-  await p.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/03/views.webp')));
+  await p.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>new URL(r.name).pathname.endsWith('/03/views.webp')));
   await settle('picker');
   await click('[data-view="loops"]');view('loops');
   await settle('threads');

@@ -1,3 +1,4 @@
+import {asset} from './edition.js';
 import {horizon} from './horizon.js';
 import {casing} from './casing.js';
 import {growth} from './growth.js';
@@ -70,12 +71,12 @@ export async function build(renderer,makeScene,progress) {
   const query=new URLSearchParams(location.search);
   const bake=query.has('bake');
   const rest=async name=>{
-    const response=await fetch('03/'+name+'.bin');
+    const response=await fetch(asset(name+'.bin'));
     if(!response.ok)throw Error('Shape '+name+' HTTP '+response.status);
     return new Int16Array(await response.arrayBuffer());
   };
   const cache=async name=>{
-    const r=await fetch('03/light/'+name+'.bin');
+    const r=await fetch(asset('light/'+name+'.bin'));
     if(!r.ok)throw Error('Light data '+name+' HTTP '+r.status);
     return r.arrayBuffer();
   };
