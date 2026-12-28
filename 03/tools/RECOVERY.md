@@ -99,3 +99,21 @@ python3 -B -u 03/tools/receiver_score.py "$W" "$R" "$D/audit" --jobs 2
 | 図鑑の表紙 | 953 | 13.247525 | 91.209627 | 0.4913 |
 
 机・窓台・本棚はこの試験で変化が小さかったため、以前の受光面を再利用した。図鑑ではつるの移動による差が大きい。光沢用のランプ可視率も最大 127.5 段階変わるため、表紙全体を再計算した。標本の外での誤差は保証しない。
+
+## 表示用の照明を分けて評価する
+
+[頂点間の比較](README.md#stage-90) では、高密度のサンプルから一つの照明場だけを作り、周りの光を求める用途と、観察者に見える形の細かい陰影を描く用途で読み方を変える。作業に必要なのは上の `D/augmented.dat`、`D/details`（途中の `blocks` も含む）、`D/cover` と梱包先 `O`。出力の名前が既にある場合は新しい作業場所を使う。中断した鉢土の計算だけは同じ出力先で再開する。
+
+```sh
+set -eu
+: "${D:?}" "${O:?}"
+python3 -B 03/tools/test_display.py
+python3 -B -u 03/tools/reconstruction.py "$D/augmented.dat" "$D/details" "$D/reconstruction" --jobs 2
+python3 -B -u 03/tools/bed.py "$D/augmented.dat" "$D/details" "$D/reconstruction" "$D/bed" --jobs 2
+python3 -B 03/tools/display_light.py "$D/augmented.dat" "$D/details" "$D/cover" "$D/reconstruction" "$D/bed" "$O" --report "$D/display.json"
+```
+
+1. [reconstruction.py](reconstruction.py) は計算済みの区間から直射と最終回の間接光を取り出す。試す 14 組は頂点の通し番号、順序と各組の SHA-256 で指定する。`candidate.bin` はその順に RGB だけを並べたファイル。ライトの 4 バイト目と別ファイルの日射量はこの変更の対象外。
+2. [bed.py](bed.py) は二つの鉢の土台を専用の受光面にして、一つのファイルに上下に並べる。各位置で真上から最初に当たる面を選ぶと、葉の影を受ける土に葉自身の色がつく。そこで土の上面の三角形だけから位置と法線を求める。窓や灯具からの光や反射光を調べるときは、葉も茎も粒も含めた全体で遮りを調べる。`D/bed/PAUSE` で 4,096 点の区間ごとに中断できる。保存形式は再開する計算のチェックサムを含む。
+3. [display_light.py](display_light.py) は両試験と表紙、13 ファイルの CPU 出力を照合する。既定では計画の表示だけ。`--install` を加えたときだけ、検証用ツリーの `03/light/` で、公開途中版と同じ内容の旧ファイルを置き換え、土の照明を追加する。さらに `--check` を単独で指定すると、書き換えずに照合できる。計算結果や `O/light/` に書き戻す処理はない。
+4. 同じフォルダで [版を合わせ、反射を撮り直す](../../docs/ENGINE-03.md)。視点を決めた検証では `node 03/tools/studies.mjs "$D/rgb" --field="$D/details/vertices.bin"` で従来の平滑化と部位別の表示を比較する。差し替え用のデータを配信するのは試験中のループバックだけ。`node 03/tools/studies.mjs "$D/pairs" --pair` は表示を固定して各効果を切り替える。`python3 -B 03/tools/check_studies.py "$D/pairs"` で画像のハッシュと各比較の条件を検証する。
