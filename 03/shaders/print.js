@@ -1,4 +1,5 @@
-const plate=`
+import {grade} from '../adapt.js';
+const plate=grade+`
   uniform float stock,autoEV;
   uniform sampler2D reading;
   float scalePrint(){
@@ -29,6 +30,6 @@ export function display(shader){
   return shader.replace('void main(){',plate+'\nvoid main(){')
     .replace('E*=vec3(.969','E*=scalePrint();vec3 linear=max(E,0.); E*=vec3(.969')
     .replace('c=srgb(clamp(mix(old,c,curve)',`
-      if(stock>.5)c=printLight(linear);
+      if(stock>.5)c=printLight(localPrint(linear,scalePrint()*gain*(1.-.29*dot(uv,uv))));
       c=srgb(clamp(mix(old,c,curve)`);
 }

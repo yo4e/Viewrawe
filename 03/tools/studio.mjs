@@ -35,5 +35,11 @@ export async function studio(task,width=832,height=520,options={}){
     else await page.locator('#loading.done').waitFor({state:'attached',timeout:70000});
     await task(page,origin);
     if(errors.length)throw Error(errors[0]);
-  }finally{await browser.close();server.close();server.closeAllConnections()}
+    await page.close();
+  }finally{
+    // Do not keep the read-only preview or its idle HTTP sockets alive
+    // while waiting for the browser process to leave.
+    server.close();server.closeAllConnections();
+    await browser.close();
+  }
 }
