@@ -4,6 +4,7 @@
 #define TRIAL_HELPERS
 #include "retake.cpp"
 #include <array>
+#include <set>
 #include <fstream>
 #include <iomanip>
 #include <filesystem>
@@ -53,11 +54,18 @@ void audit(const Region& r,int id,const vector<Pixel>& image,const vector<V>& fi
     array<Attempt,n*n> list{};
     // Draw once in each of 121 cells. For incomplete cells (between
     // keycaps, outside a flap) try up to eight positions in that cell.
+    if(r.w<n||r.h<n)exit(11);
     parallel(n*n,[&](int j){
         for(int k=0;k<8;k++){
             const int seed=id*3001+j*13+k+932147;
-            int x=r.x+int(r.w*((j%n+scramble(seed))/n));
-            int y=r.y+int(r.h*((j/n+scramble(seed+198423))/n));
+            // Partition integer pixels first. Rounded continuous intervals
+            // can otherwise select the same pixel in two adjacent cells.
+            auto pick=[](int k,int size,int s){
+                int first=k*size/n,end=(k+1)*size/n;
+                return first+min(end-first-1,int((end-first)*scramble(s)));
+            };
+            int x=r.x+pick(j%n,r.w,seed);
+            int y=r.y+pick(j/n,r.h,seed+198423);
             int i=x+y*W;
             Surface s;float depth=-1;bool rim=false;
             if(!receiver(r.level,W,H,i,s,depth,rim))continue;
@@ -73,8 +81,10 @@ void audit(const Region& r,int id,const vector<Pixel>& image,const vector<V>& fi
     Measure small,unfiltered,final;
     int valid=0;
     double difference=0;
+    set<int> visited;
     for(auto& p:list){
         if(p.i<0)continue;
+        if(!visited.insert(p.i).second)exit(12);
         V rgb=(p.a.rgb+p.b.rgb)*.5f;
         float aux=.5f*(p.a.auxiliary+p.b.auxiliary);
         for(int k=0;k<3;k++){

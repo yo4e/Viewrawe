@@ -5,13 +5,26 @@ from pathlib import Path
 import math
 import subprocess
 
-from pack_recovery import build,check_input,inputs,repo,require
+def require(test, message):
+    if not test:
+        raise ValueError(message)
 
 
 def summary(report):
     with report.open() as f:
         rows=list(csv.DictReader(f))
-    require(len(rows)==len(set(r['patch'] for r in rows))==22,'incomplete patch set')
+    planes='coaster spunFoot deskCorner cordBend sill slide pedestal pigeonEast pigeonWest letterShelf letterLo letterHi tags bookcase1 bookcase2 bookcase3'.split()
+    charts='chassis keytop well touchpad envelope flap'.split()
+    expected={k:'6' for k in planes}
+    expected.update({k:'5' for k in charts})
+    require(len(rows)==22 and {r['patch']:r['level'] for r in rows}==expected,'incomplete patch set')
+    for r in rows:
+        for k,x in r.items():
+            if k in ('n','level','patch'):
+                continue
+            require(math.isfinite(float(x)) and ('_bias_' in k or float(x)>=0),'invalid value '+k)
+        for prefix in ('s22','s512','final'):
+            require(float(r[prefix+'_peak_codes'])>=float(r[prefix+'_p95_codes']),'invalid percentile')
     for level,names in [('6',16),('5',6),('all',22)]:
         samples=[r for r in rows if level in (r['level'],'all')]
         require(len(samples)==names,'missing chart')
@@ -29,11 +42,18 @@ def summary(report):
 
 if __name__=='__main__':
     cli=argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('base',type=Path)
-    cli.add_argument('restored',type=Path)
-    cli.add_argument('out',type=Path)
+    cli.add_argument('base',type=Path,help='input directory or CSV file with --summary')
+    cli.add_argument('restored',type=Path,nargs='?')
+    cli.add_argument('out',type=Path,nargs='?')
+    cli.add_argument('--summary',action='store_true',help='recompute a summary from the published CSV only')
     cli.add_argument('--jobs',type=int,choices=(1,2),default=1)
     args=cli.parse_args()
+    if args.summary:
+        if args.restored or args.out:cli.error('expected one CSV file')
+        summary(args.base)
+        raise SystemExit(0)
+    if not args.restored or not args.out:cli.error('expected base, restored, out')
+    from pack_recovery import build,check_input,inputs,repo
     base=args.base.resolve()
     restored=args.restored.resolve()
     dest=args.out.resolve()
