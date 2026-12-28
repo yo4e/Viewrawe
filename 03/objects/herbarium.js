@@ -6,10 +6,18 @@ import {block,soften,join} from '../mill.js';
 import {millwork} from './joinery.js';
 import {surround} from './mould.js';
 const Z=22.71;
+// The front pair used to line up almost exactly with the projecting sill
+// in the entrance camera. Recut both prints and their rails, retaining
+// the physical depth of the glazing and of the hooks behind them.
+const previous=[
+  ['polypody',865,1340,-1940,-.006741,1],
+  ['laurel',-1078,1344,-1940,.004471,1],
+  ['rowan',-971,1285,2160,-.004865,1]
+];
 const plates=[
-  ['polypody',865,1340,-1940,-.006741],
-  ['laurel',-1078,1344,-1940,.004471],
-  ['rowan',-971,1285,2160,-.004865]
+  ['polypody',813,1390,-1940,-.006741,.875],
+  ['laurel',-1048,1392,-1940,.004471,.875],
+  previous[2]
 ];
 export async function loadSheets(){
   const loader=new T.TextureLoader(),pages={};
@@ -26,9 +34,9 @@ export async function loadSheets(){
   return pages;
 }
 export function printPanes(){
-  return plates.map(([key,x,y,z,angle])=>{
+  return plates.map(([key,x,y,z,angle,k])=>{
     const sign=z<0?1:-1;
-    return {key,w:.292,h:.402,smallPane:true,
+    return {key,w:.292*k,h:.402*k,smallPane:true,
       origin:new T.Vector3(x*.001,y*.001,(z+sign*Z)*.001),
       normal:new T.Vector3(0,0,sign),
       axis:new T.Vector3(sign*Math.cos(angle),Math.sin(angle),0)};
@@ -86,7 +94,7 @@ function support(g,wall,m,name,u,v,w,h){
   }
   item.name=name;
 }
-export function pictures(root,mat,pages={}){
+export function pictures(root,mat,pages={},rehung=true){
   const w=millwork(mat);
   const lacquer=w.timber(0x452f23,.348);
   const leaf=material(mat,'chased','metal',0xddb56c,{roughness:.351,metalness:.79});
@@ -94,15 +102,20 @@ export function pictures(root,mat,pages={}){
   const ground=material(mat,'kraft','plain',0x69492c,{roughness:.913});
   const brace=material(mat,'plainRecess','plain',0x2a2119,{roughness:.842});
   const frames=[];
-  for(const [name,x,y,z,angle] of plates){
+  for(const [name,x,y,z,angle,k] of (rehung?plates:previous)){
     const g=group(root,'Herbarium '+name,x,y,z,z<0?0:Math.PI);
     g.rotation.z=angle;
+    g.scale.set(k,k,1);
     // Rails have an interior rabbet. The plate, glass and mat extend
     // through the sight edge but stay clear of the corner of the wood.
     surround(g,lacquer,w.mark,0,0,284.2,376.2,rail,{name:'Fluted frame',pitch:23});
     surround(g,leaf,null,0,0,276,368,gilt,{name:'Water gilt',pitch:21});
     cutMat(g,pulp);
-    block(g,ground,0,0,12.591,292.86,384.39,10.228,.417).name='Backing';
+    const back=block(g,ground,0,0,12.591,292.86,384.39,10.228,.417);
+    back.name='Backing';
+    // Follow the paper size so the backing has the same light addresses
+    // as the earlier full-size panel. Check actual indices in rehang.py.
+    back.userData.pitch=.092*k;
     for(const d of [-1,1]){
       const wall=root.getObjectByName(z<0?'North gable':'South gable');
       support(g,wall,brace,'Bumper',d*131,-176,10.73,12.292);

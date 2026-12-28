@@ -48,7 +48,7 @@ function station(root,mat,landscape,fold){
 
 export const finishedRoots=true;
 export const finishedFold=true;
-export function room(mat,pattern,solved,pages={},roots=finishedRoots,fold=finishedFold){
+export function room(mat,pattern,solved,pages={},roots=finishedRoots,fold=finishedFold,rehung=true){
   const root=new T.Group();
   const lib=bindery(mat);
   library(root,mat,lib);
@@ -66,7 +66,7 @@ export function room(mat,pattern,solved,pages={},roots=finishedRoots,fold=finish
   entry(root,mat);
   plaster(root,mat);skirting(root,mat);
   timbers(root,mat);
-  pictures(root,mat,pages);
+  pictures(root,mat,pages,rehung);
   const [vine,coinPlant]=containers(root,mat,roots);
   pilea(coinPlant,mat,undefined,roots);pothos(vine,mat);
   harvest(vessel(root,mat).g,mat);

@@ -10,7 +10,7 @@ const args=process.argv.slice(2);
 const modes=['--base','--roots','--revised'];
 const flags=args.filter(a=>modes.includes(a)),output=args.filter(a=>!modes.includes(a));
 if(flags.length>1||output.length!==1)throw Error('export.mjs PATH|--hash [--base|--roots|--revised]');
-const model=flags.length?assembled(flags[0]!=='--base',flags[0]==='--revised'):assembled();
+const model=flags.length?assembled(flags[0]!=='--base',flags[0]==='--revised',false):assembled();
 model.traverse(o=>{
   if(!o.isMesh)return;
   for(const k of ['position','normal','uv']){
