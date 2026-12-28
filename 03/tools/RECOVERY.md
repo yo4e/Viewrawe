@@ -41,3 +41,33 @@ python3 -B -u 03/tools/pack_recovery.py "$W" "$R" "$O" --jobs 2
 計算中の受光面で停止したい時は `R` の直下に空の `PAUSE` を置く。区間終了時に停止するので終了コード 75 を確認する。再開時はそのファイルを別名に移して `recover.py` を同じパスで再度実行する。`--jobs 1` に変えても処理済みの区間を使える。入力・対象コードが変わった場合は別の空の出力先でやり直す。この停止方法は後段の梱包やブラウザ撮影には作用しない。
 
 [pack_recovery.py](pack_recovery.py) は完了ログ、SHA-256 と画素数を確認し、ロスレス WebP を再度展開して元の全画素と照合する。9 面のほか、床の目地、机上の断面と距離、頂点の照明と日射を合わせた 13 ファイルが `O/light`、入力と出力の一覧が `O/cpu.json` に入る。書き出し先はサイトと分けてある。別途 13 地点の反射を WebGL で取り直して、実際の表示を確認する。
+
+## 鉢と眼鏡を更新した版
+
+上の `recover.py` が完了した後、初版の `pack_recovery.py` の代わりに以下を実行する。照明全体を二度梱包する必要はない。`D` は作業対象の新しい空のディレクトリ、`O` も未作成とする。計算機を兼用する場合は、一つずつ実行する。
+
+```sh
+set -eu
+: "${W:?}" "${R:?}" "${D:?}" "${O:?}"
+node 03/tools/export.mjs --hash --base
+node 03/tools/folding.mjs
+node 03/tools/eyewire.mjs
+node 03/tools/fold_groups.mjs
+node 03/tools/roots.mjs
+python3 -B 03/tools/test_graft.py
+node 03/tools/export.mjs "$D/augmented.dat" --revised
+python3 -B -u 03/tools/graft.py "$W" "$D/augmented.dat" "$D/details" --revised --jobs 2
+python3 -B 03/tools/root_error.py "$D/details/audit.csv"
+python3 -B -u 03/tools/boundary.py "$W" "$D/augmented.dat" "$D/details" "$D/boundary" --jobs 2
+python3 -B -u 03/tools/cover.py "$W" "$D/augmented.dat" "$D/details" "$D/cover" --jobs 2
+python3 -B -u 03/tools/pack_recovery.py "$W" "$R" "$O" --jobs 2 --revised "$D/augmented.dat" "$D/details" "$D/cover"
+python3 -B -u 03/tools/receiver_score.py "$W" "$R" "$D/audit" --jobs 2
+```
+
+- `--base` は 512-A、`--roots` は鉢だけの変更、`--revised` は鉢と眼鏡を合わせた変更を表す。現行の描画と同じジオメトリはフラグなしの `node 03/tools/export.mjs --hash` とも照合する。
+- `graft.py` は 512-A と新しいシーンを照合する。変更を許可する形状は [鉢の記録](roots.json) と [眼鏡の記録](fold_groups.json) に列挙した。移動した境界に近い鉢の周囲にも狭い移行帯を取る。新しい頂点、移行帯、元の値をそのまま使う頂点の別は `mask.bin` に残る。新しい頂点の直射は 1,024、間接光は 768 サンプルを使用。外部の入射光を固定して同じ方向で反復し、3 回目以降の符号値の変化が RMS 0.02 未満かつ最大 0.5 未満なら終了、上限は 6 回。`residual.csv` はこの反復中の差。別系列の `audit.csv` が鉢土の評価。
+- `boundary.py` は新旧に同じ向きの光線を使い、図鑑の周囲の天板と二つの鉢の周囲、影の変わる表紙の 4 領域で、受ける光の差を比較する。出発点から上へ 2 mm の間を両方のシーンで遮られない標本に限定。各点 768 サンプルの 2 系列。新しい室内全域を再計算した結果との差は測っていない。
+- `cover.py` は改訂後の頂点場から `level 4` だけを計算。最初に 512、影の境目などは 1,536 サンプルで再評価する。元のプログラムと共有している処理が一時ファイルを `cabinet` と呼ぶため、他と混ざらないよう `D/cover` に隔離した。`trace.log` で `receiver 4` と 512 × 672 を確認し、出力名を `cover.rgba` にする。`D/cover/holdout.csv` は両方のつるを含む範囲を 48 × 30 に分割し、一区画一点ずつ別の 4,096 サンプル 2 組と比較した記録。RGB は線形光の平方根、A はランプの可視率を符号化したときの誤差。
+- `graft.py` は `D/details/PAUSE`、`cover.py` は `D/cover/PAUSE` で区切りごとに止めて再開できる。最終検算中はその処理の終了を待つ。シーン、光源、プログラム、保存済みブロックの同一性を確認し、食い違えば中断する。
+- 組み上げる際に、元の 9 面を証拠として残しながら、実際に使う表紙だけを差し替える。`slots` と `envelope` は新しいシーンを入力にする。`check_bake.py` の元の頂点数とハッシュは 512-A 専用。改訂版の出力を比較するときは、`D/details/plan.json`、両方の `verified.json`、`O/cpu.json` が照合先になる。
+- `receiver_score.py` の 22 区画は引き出し等の 16 面とキーボード等の 6 面を 512-R の入力条件で検査する。鉢土とつるを動かしたことによる離れた面への微小な光の変化は、この指標からは分からない。
