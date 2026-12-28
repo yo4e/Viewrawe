@@ -1,3 +1,4 @@
+import {fingering} from './fingering.js';
 import {storage as residency} from './storage.js';
 import {marbling} from './objects/resin.js';
 import {shells} from './boundary.js';
@@ -87,6 +88,8 @@ export async function build(renderer,makeScene,progress) {
   Object.assign(state,shells(model),{laidPaper:{value:pages.laid},variegated:{value:1},pigment:{value:marbling()}});
   const groups=compile(model);
   flitches(model,groups);
+  fingering(groups);
+  state.handling={value:1};
   performance.mark('geometryReady');
   const vertices=transport(groups,new Uint8Array(bytes),sun.samples);
   diffuseSeeds(groups);

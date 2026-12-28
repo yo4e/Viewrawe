@@ -1,3 +1,4 @@
+import {handle,keyfinish,trackfinish} from './handling.js';
 import {optics,camera} from './camera.js';
 import {bit,drill} from './boring.js';
 import {craft,brdf,finish} from './shared.js';
@@ -103,7 +104,8 @@ export function machining(s,key){
   if(key==='screen')s.fragmentShader=optics+s.fragmentShader;
   if(key==='chassis')s.fragmentShader=bit+s.fragmentShader;
   if(key==='keytop')s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','');
-  const body=key==='keytop'?keyboard:key==='chassis'?metal+shell:key==='touchpad'?touch:key==='screen'?screen:metal;
+  handle(s,key);
+  const body=key==='keytop'?keyboard+keyfinish:key==='chassis'?metal+shell:key==='touchpad'?touch+trackfinish:key==='screen'?screen:metal;
   brdf(s,texture+body);
   if(key==='screen'){
     finish(s,`
