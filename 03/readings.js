@@ -1,4 +1,4 @@
-import {Motion,monitor} from './instruments.js';
+import {Motion,monitor,environment} from './instruments.js';
 
 const $=name=>document.getElementById(name);
 const put=(id,value)=>{
@@ -32,6 +32,7 @@ export function readings(openPanel){
     put('phase',f.still?(f.done?'完了 '+timing(stopMs??f.accumulationMs):
       f.samples===f.target?'追加読込中':f.samples+' / '+f.target):opt[f.mode]);
     if(!panel.open)return;
+    if(!$('environment').textContent)put('environment',environment(navigator.userAgent,navigator.maxTouchPoints));
     put('render-mode',opt[f.mode]);
     put('viewport',resolution(innerWidth,innerHeight)+' CSS px  ·  DPR '+Number(devicePixelRatio.toFixed(2)));
     put('pixels',resolution(f.w,f.h)+' px');

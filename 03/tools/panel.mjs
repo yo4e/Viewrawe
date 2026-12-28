@@ -55,6 +55,7 @@ await studio(async page=>{
              body.scrollWidth>body.clientWidth||body.clientHeight<100;
     });
     if(overflow)result.push('dialog clipped');
+    assert((await page.textContent('#environment')).includes('·'));
     if(dir&&[320,390,568,1280].includes(width))await page.screenshot({path:dir+'/details-'+width+'.png'});
     await page.click('#dismiss');
     if(result.length)failures.push([width,height,result]);

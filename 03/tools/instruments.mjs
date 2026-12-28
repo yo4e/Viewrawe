@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-import {Motion,traffic,monitor} from '../instruments.js';
+import {Motion,traffic,monitor,environment} from '../instruments.js';
+
+assert.equal(environment('Macintosh Chrome/141.0 Safari/567.0'),'Mac  ·  Chrome 141');
+assert.equal(environment('Macintosh Version/19.3 Mobile Safari/600.1',5),'Mac / iPad  ·  Safari 19');
+assert.equal(environment('iPhone like Mac OS X CriOS/152.7 Safari/601'),'iPhone 系  ·  Chrome 152');
+assert.equal(environment('Windows Chrome/152.7 Edg/151.4'),'Windows  ·  Edge 151');
+assert.equal(environment('Android Chrome/151.4 Firefox/124.9'),'Android  ·  Firefox 124');
+assert.equal(environment(''),'端末不明  ·  ブラウザ不明');
 
 const motion=new Motion();
 const frame=(t,extra={},q='auto')=>motion.frame(t,t+3,{

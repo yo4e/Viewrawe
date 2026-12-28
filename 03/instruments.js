@@ -101,3 +101,22 @@ export function monitor(onChange){
     return cache=traffic([...list('navigation'),...list('resource')],location.origin,overflow);
   };
 }
+
+// A coarse label for a screenshot of the readings. Use only the family
+// and a major version volunteered by the browser. Never retain the UA,
+// request high-entropy hints or infer a phone model from screen size.
+export function environment(ua='',touches=0){
+  const family=/iPhone|iPod/.test(ua)?'iPhone 系':/iPad/.test(ua)?'iPad':
+    /Android/.test(ua)?'Android':/Macintosh|Mac OS X/.test(ua)?touches>1?'Mac / iPad':'Mac':
+    /Windows/.test(ua)?'Windows':/CrOS/.test(ua)?'ChromeOS':/Linux/.test(ua)?'Linux':'端末不明';
+  const tokens=[
+    ['Edge',/(?:Edg|EdgA|EdgiOS)\/(\d+)/],['Firefox',/(?:Firefox|FxiOS)\/(\d+)/],
+    ['Opera',/OPR\/(\d+)/],['Samsung Internet',/SamsungBrowser\/(\d+)/],
+    ['Chrome',/(?:Chrome|CriOS)\/(\d+)/],['Safari',/Version\/(\d+)[^]*Safari\//]
+  ];
+  for(const [name,pattern] of tokens){
+    const major=ua.match(pattern)?.[1];
+    if(major)return family+'  ·  '+name+' '+major;
+  }
+  return family+'  ·  ブラウザ不明';
+}
